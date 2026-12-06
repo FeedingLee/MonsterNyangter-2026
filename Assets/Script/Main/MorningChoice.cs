@@ -39,6 +39,13 @@ public static class MorningChoice
     // 맹수의 분노 클리어 보상 (지옥 누적 보상과 별도로 더함)
     public static int BeastClearGems => usedHell.Contains("beast_rage") ? RunConfig.Instance.morningCards.beastClearSpecialGem : 0;
 
+    // 아침 전환 때 (DayNightCycle): 양동 작전을 골랐으면 리롤 지급
+    public static void OnMorning()
+    {
+        if (usedHell.Contains("feint") && LevelUpReroll.Instance != null)
+            LevelUpReroll.Instance.AddUses(RunConfig.Instance.morningCards.feintRerolls);
+    }
+
     private static Canvas canvas;
     private static RectTransform content;                    // 제목·카드·다시 뽑기 묶음 (화면 높이에 맞춰 축소)
     private static Text title;
@@ -86,7 +93,7 @@ public static class MorningChoice
                 GameManager.instance.Heal(GameManager.instance.maxHealth * 2f);
             }),
             G("light_step", "사뿐한 발걸음", "회피 쿨타임 -10%\n(영구)", () => RunStats.Multiply(RunStat.DodgeCooldown, 0.9f)),
-            G("weapon_care", "무기 손질", "가장 높은 무기\n레벨 즉시 +1\n(5레벨이 되면 메인무기 해금)",
+            G("weapon_care", "무기 손질", "가장 높은 무기\n레벨 즉시 +1\n(5레벨 시 메인무기 해금)",
                 () => LevelUpBestWeapon(), () => LevelableWeapons().Count > 0),
             G("pocket_money", "쌈짓돈", "즉시 코인 +30", () => CoinWallet.Add(30)),
             G("sniff", "코끝 킁킁", "경험치 획득 범위 +25%\n(영구)", () => RunStats.Multiply(RunStat.ExpRange, 1.25f)),
@@ -325,7 +332,7 @@ public static class MorningChoice
             {
                 RunStats.Multiply(RunStat.BossHp, v.rageBossHpMul);     // 보상은 결과 화면에서 (BeastClearGems)
             }));
-        Put(H("cursed_gold", "저주받은 금화", "냥냥코인 +" + v.cursedCoins, "레벨업 선택지 " + v.cursedChoices + "장\n(영구, 보너스 선택 포함)", () =>
+        Put(H("cursed_gold", "저주받은 금화", "냥냥코인 +" + v.cursedCoins, "레벨업 카드 " + Mathf.Max(0, LevelUp.CardSlots - v.cursedChoices) + "장 잠김\n(영구, 보너스 선택 포함)", () =>
             {
                 CoinWallet.Add(v.cursedCoins);
                 RunStats.LevelUpChoices = v.cursedChoices;
@@ -377,13 +384,13 @@ public static class MorningChoice
             }));
 
         // 1206 신규 지옥 (카드 목록 끝)
-        Put(H("feint", "양동 작전", "밤 디펜스 몬스터\n이동속도 -" + Mathf.RoundToInt((1f - v.feintDefenseSpeedMul) * 100f) + "% (대장 포함)\n추격 몬스터 처치 경험치",
-            "매일 밤 시야 밖에서\n추격 몬스터 등장\n(코인 없음, 영구)", () =>
+        Put(H("feint", "양동 작전", "리롤 +" + v.feintRerolls + "\n(즉시, 이후 아침마다)\n추격 몬스터 처치 경험치",
+            "매일 밤 추격 몬스터\n추가로 등장\n(코인 없음, 영구)", () =>
             {
-                RunStats.Multiply(RunStat.NightTravelTime, 1f / Mathf.Max(0.01f, v.feintDefenseSpeedMul));   // 이동 시간 = nightTravelTime / 배율 (밤마다, 영구)
+                if (LevelUpReroll.Instance != null) LevelUpReroll.Instance.AddUses(v.feintRerolls);   // 즉시 (이후는 OnMorning)
             }));                                                 // 추격 몬스터는 FeintNight가 UsedHell("feint")로 판단
         Put(H("light_armor", "가벼운 무장", "회피 쿨타임 " + v.lightDodgeCooldown + "초 고정\n회피 거리 x" + v.lightDodgeDistanceMul + ", 무적 " + v.lightDodgeInvincible + "초\n(영구)",
-            "보조무기 전부 비활성\n보조무기 획득·레벨업 불가\n공명·각성 시너지 꺼짐 (영구)", DisableSubWeapons,
+            "보조무기 비활성·획득 불가\n공명·각성 시너지 꺼짐\n(영구)", DisableSubWeapons,
             () => MainWeaponController.Current != null));      // 메인무기가 있을 때만
 
         // 제거 카드 표시는 Put으로 다시 만든 카드까지 포함되게 마지막에
@@ -412,26 +419,61 @@ public static class MorningChoice
             failText = "가방 터짐",
             check = () => true,                                     // 낮 끝까지 진행 중이면 성공
         };
+        // 진행 중: 플레이어 등 뒤에 멘 가방 (기본 그림 1장, 크기 고정, 몸 뒤에 그림)
+        Sprite[] f = v.greedBagFrames;
+        bool hasArt = f != null && f.Length >= 12 && gm.player != null;
+        SpriteRenderer body = gm.player != null ? gm.player.GetComponent<SpriteRenderer>() : null;
+        // 등 위치: 캐릭터 그림은 왼쪽을 보고(flipX면 오른쪽), 가방은 보는 방향 반대쪽
+        System.Func<Vector3> backOffset = () =>
+        {
+            float facing = body != null && body.flipX ? 1f : -1f;
+            return new Vector3(-facing * v.greedBagOffset.x, v.greedBagOffset.y, 0f);
+        };
+        SpriteFxAnimator bag = null;
+        SpriteRenderer bagRenderer = null;
+        if (hasArt)
+        {
+            bag = SpriteFx.Loop(new[] { f[0] }, gm.player.transform, backOffset(), v.greedBagSize, 1f, -1f, v.greedBagSortingOffset, Color.white);
+            if (bag != null)
+            {
+                bag.steady = true;                                  // 숨쉬듯 커졌다 작아지는 효과 끔 (꿀렁임 방지)
+                bagRenderer = bag.GetComponent<SpriteRenderer>();
+            }
+        }
         q.onSuccess = () =>
         {
             RunStats.RemoveTag("greed_bag");                        // 조건은 오늘 낮까지
-            if (DayNightCycle.Instance != null && gm.player != null)
+            SpriteFx.Stop(bag);
+            if (gm.player == null)
+                return;
+            Vector3 p = gm.player.transform.position + backOffset();
+            if (hasArt)
+                SpriteFx.Play(new[] { f[0], f[1], f[2], f[1], f[2], f[1] }, p, v.greedBagSize, v.greedBagShineFps, null, false, 0.1f);   // 빛나며 사라짐
+            if (DayNightCycle.Instance != null)
                 DayNightCycle.Instance.StartCoroutine(ColonyNest.Scatter(gm.player.transform.position, 0, v.greedSuccessCoin));
         };
         q.onFail = () =>
         {
             RunStats.RemoveTag("greed_bag");                        // 조건 즉시 해제, 보상 없음
-            if (gm.player != null)
+            SpriteFx.Stop(bag);
+            if (gm.player != null && hasArt)
             {
-                // [임시] 가방 터짐 연출: 전용 그림이 없어 기존 금빛 반짝임·타격 효과 사용 (HANDOFF 임시 항목)
-                Vector3 p = gm.player.transform.position + Vector3.up * 0.6f;
-                SpriteFx.HitSpark(p, 1.6f);
-                SpriteFx.GoldSpark(p, 1.4f);
+                // 흔들림 → 금 → 터짐 → 조각·코인 흩어짐 (Backpack Frames 3~11)
+                Sprite[] burst = new Sprite[9];
+                System.Array.Copy(f, 3, burst, 0, 9);
+                SpriteFx.Play(burst, gm.player.transform.position + backOffset(), v.greedBagSize * v.greedBagBurstSizeMul, v.greedBagBurstFps, null, false, 0.05f);
             }
             if (DayNightCycle.Instance != null) DayNightCycle.Instance.ShowBanner("가방이 터졌다냥...");
         };
+        q.onCancel = () => SpriteFx.Stop(bag);                     // 보스 등장·새 판: 가방만 치움
         q.tick = () =>
         {
+            // 가방이 캐릭터가 보는 방향 반대쪽(등)에 붙어 있게
+            if (bag != null)
+            {
+                bag.transform.localPosition = backOffset();
+                if (bagRenderer != null && body != null) bagRenderer.flipX = body.flipX;
+            }
             // 최대 체력 변화로 깎인 것은 피격이 아님
             if (gm.health < lastHp - 0.001f && Mathf.Abs(gm.maxHealth - lastMax) < 0.001f)
                 MorningQuest.FailNow(q);
@@ -699,8 +741,10 @@ public static class MorningChoice
         Vector2 tagSize = cat != null ? cat.cardTagSize : new Vector2(214f, 66f);
         Image tag = CardImage("Tag", card, cat != null ? cat.buttonGrey : null, new Vector2(0f, nameY), tagSize, tierColor);
         tag.color = tierColor;
-        Text nameLabel = RunUI.Label("Name", tag.transform, choice.name, cat != null ? cat.cardNameFontSize : 26, Color.white, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0.5f), Vector2.zero, tagSize - new Vector2(24f, 6f), 2f);
+        // 이름은 왼쪽 등급 아이콘을 피해 그 오른쪽 칸 가운데에
+        float inset = config.morningNameIconInset;
+        Text nameLabel = RunUI.Label("Name", tag.transform, choice.name.Replace(' ', ' '), cat != null ? cat.cardNameFontSize : 26, Color.white, TextAnchor.MiddleCenter,
+            new Vector2(0.5f, 0.5f), new Vector2((inset - 12f) * 0.5f, 0f), tagSize - new Vector2(12f + inset, 6f), 2f);
         nameLabel.resizeTextForBestFit = true;
         nameLabel.resizeTextMinSize = 14;
         nameLabel.resizeTextMaxSize = cat != null ? cat.cardNameFontSize : 26;
@@ -713,10 +757,9 @@ public static class MorningChoice
         RunUI.Icon("Icon", card, cardIcon != null ? cardIcon : tierIcon, new Vector2(0.5f, 0.5f), new Vector2(0f, iconY), Vector2.one * iconSize);
         RunUI.Icon("Tier Icon", tag.transform, tierIcon, new Vector2(0f, 0.5f), new Vector2(4f, 4f), new Vector2(34f, 34f));
 
-        // 아래 단계판 자리: 등급 + 지속 시간
+        // 아래 단계판 자리: 등급 이름만 (지속 시간은 각 문구에 적음)
         float stepY = -h * 0.5f + (cat != null ? cat.cardStepFromBottom : 66f);
-        string life = choice.tier == Tier.Growth ? "즉시" : choice.tier == Tier.Challenge ? "아침까지" : "영구";
-        Text tierLabel = RunUI.Label("Tier", card, tierName + " · " + life, 18, new Color(tierColor.r * 0.6f, tierColor.g * 0.6f, tierColor.b * 0.6f, 1f),
+        Text tierLabel = RunUI.Label("Tier", card, tierName, 18, new Color(tierColor.r * 0.6f, tierColor.g * 0.6f, tierColor.b * 0.6f, 1f),
             TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, stepY), new Vector2(w * 0.6f, 30f), 0f);
         RunUI.ApplyPanelFont(tierLabel);
 
@@ -727,7 +770,11 @@ public static class MorningChoice
         Color good = new Color(0.16f, 0.45f, 0.12f), bad = new Color(0.72f, 0.1f, 0.06f);
         if (hasRisk)
         {
-            float mid = (areaTop + areaBottom) * 0.5f;
+            // 줄 수에 비례해 칸을 나눔 (긴 쪽이 반만 쓰다 글씨가 작아지는 것 방지)
+            float rewardLines = choice.reward.Split('\n').Length + 0.6f;   // 머리글은 작아서 0.6줄
+            float riskLines = choice.risk.Split('\n').Length + 0.6f;
+            float share = Mathf.Clamp(rewardLines / (rewardLines + riskLines), config.morningSplitMin, 1f - config.morningSplitMin);
+            float mid = areaTop - (areaTop - areaBottom) * share;
             EffectBlock(card, "Reward", "▲ 보상", choice.reward, good, areaTop, mid + 5f, w);
             Image line = CardImage("Divider", card, cat != null ? cat.divider : null, new Vector2(0f, mid), new Vector2(w * 0.7f, 8f), new Color(dark.r, dark.g, dark.b, 0.3f));
             line.raycastTarget = false;

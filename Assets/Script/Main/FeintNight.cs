@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-// 지옥 '양동 작전': 고른 뒤 매일 밤, 플레이어 밤 시야 바로 바깥에서 그날 낮 몬스터가 나와 플레이어를 쫓는다.
+// 지옥 '양동 작전': 고른 뒤 매일 밤, 카메라 화면 바로 바깥에서 그날 낮 몬스터가 나와 플레이어를 쫓는다.
 // 낮 몬스터 풀(pool 0)을 그대로 쓰고 Enemy.FeintChaser로 표시한다. 코인 없음, 경험치 구슬 1개.
 // 은신 보관·재배치·포탑 표적에서 제외, 아침 전환(NightDefense.ClearNight) 때 보상 없이 소멸.
 // NightDefense.Update가 밤 동안 Tick을 부른다. 수치는 RunConfig.morningCards (feint*)
@@ -15,7 +15,7 @@ public static class FeintNight
     // 확인용 기록 (이번 판)
     public static int SpawnedTotal { get; private set; }
     public static int MaxAliveSeen { get; private set; }
-    public static float MinSpawnGap { get; private set; } = float.MaxValue;   // 소환 거리 - 시야 반경 의 최솟값
+    public static int OnScreenSpawns { get; private set; }   // 화면 안에서 나온 수 (0이어야 정상)
 
     public static int AliveCount
     {
@@ -30,7 +30,7 @@ public static class FeintNight
     {
         SpawnedTotal = 0;
         MaxAliveSeen = 0;
-        MinSpawnGap = float.MaxValue;
+        OnScreenSpawns = 0;
     }
 
     // 밤 시작
@@ -81,12 +81,10 @@ public static class FeintNight
             return false;
 
         Vector2 center = gm.player.transform.position;
-        float vision = VisionRadius;
-        float radius = vision + v.feintSpawnMargin;
         bool hasMap = OffscreenSpawn.TryGetMapRect(out Rect map);
         for (int i = 0; i < 12; i++)
         {
-            Vector2 pos = center + Random.insideUnitCircle.normalized * radius;
+            Vector2 pos = OffscreenSpawn.Edge(center, Random.Range(0f, 360f), v.feintSpawnMargin);   // 카메라 테두리 바로 바깥
             if (hasMap && !map.Contains(pos))
                 continue;                                    // 맵 밖이면 다른 방향
 
@@ -96,10 +94,19 @@ public static class FeintNight
             alive.Add(e);
             SpawnedTotal++;
             MaxAliveSeen = Mathf.Max(MaxAliveSeen, AliveCount);
-            MinSpawnGap = Mathf.Min(MinSpawnGap, Vector2.Distance(pos, center) - vision);
+            if (OnScreen(pos)) OnScreenSpawns++;
             return true;
         }
         return false;
+    }
+
+    private static bool OnScreen(Vector2 pos)
+    {
+        Camera cam = Camera.main;
+        if (cam == null)
+            return false;
+        Vector3 vp = cam.WorldToViewportPoint(pos);
+        return vp.x > 0f && vp.x < 1f && vp.y > 0f && vp.y < 1f;
     }
 
     // 아침 전환·새 판: 보상 없이 소멸

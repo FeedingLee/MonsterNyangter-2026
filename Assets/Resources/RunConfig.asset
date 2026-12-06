@@ -202,6 +202,8 @@ MonoBehaviour:
   - Gate_Open_0
   - Gate_Close_4
   morningContentHeight: 860
+  morningNameIconInset: 30
+  morningSplitMin: 0.3
   morningCardSize: {x: 280, y: 470}
   morningCardSpacing: 300
   bannerSortingOrder: 90
@@ -250,6 +252,47 @@ MonoBehaviour:
     rushTravelTime: 18
     rushSpeedMul: 1.4
     rushSuccessCoin: 150
+    beastClearSpecialGem: 1
+    lastStandBaseHp: 10
+    lastStandAtkAdd: 0.2
+    lastStandStaminaAdd: 0.15
+    openCampTierRate: {x: 40, y: 40, z: 20}
+    openCampSpecialRate: 0.45
+    feintSpawnInterval: 1
+    feintMaxAlive: 20
+    feintSpawnMargin: 1
+    feintHpMul: 0.5
+    feintSpeedMul: 0.91
+    feintRerolls: 3
+    lightDodgeCooldown: 1
+    lightDodgeDistanceMul: 0.5
+    lightDodgeInvincible: 0.2
+    greedMoveSpeedMul: 0.85
+    greedDodgeCdMul: 1.5
+    greedSuccessCoin: 120
+    greedBagFrames:
+    - {fileID: 21300000, guid: 333b2d2fb8d44414b82e5489fb29d1fe, type: 3}
+    - {fileID: 21300000, guid: 4989359ee2705f44581c2fd3be393137, type: 3}
+    - {fileID: 21300000, guid: debe4661722e8a14a8b962d7b88edeaa, type: 3}
+    - {fileID: 21300000, guid: ffb896330f2309f48ae86d0bfe1d2e4a, type: 3}
+    - {fileID: 21300000, guid: e790b5f83f4bfee4fa640d95abffb453, type: 3}
+    - {fileID: 21300000, guid: 7eeb6a891795389459ab7c3988585678, type: 3}
+    - {fileID: 21300000, guid: 722f350829870e74dabef11951a21d96, type: 3}
+    - {fileID: 21300000, guid: d009497ba000e5144b5f1969478d2fad, type: 3}
+    - {fileID: 21300000, guid: 4c9a32f206095e640a31dff77bd0cfaa, type: 3}
+    - {fileID: 21300000, guid: 2b76d2c5322bd8e4c985ccc9197c08b9, type: 3}
+    - {fileID: 21300000, guid: f4506b34afe357140b791140ec4e8134, type: 3}
+    - {fileID: 21300000, guid: fe7d117b47bd63b4eb0cabfc3f343825, type: 3}
+    greedBagOffset: {x: 0.34, y: 0.42}
+    greedBagSize: 1.35
+    greedBagSortingOffset: -1
+    greedBagBurstFps: 12
+    greedBagShineFps: 8
+    greedBagBurstSizeMul: 1.3
+    washAtkAdd: 0.08
+    washStaminaAdd: 0.06
+    washCdrAdd: 0.04
+    washMoveAdd: 0.2
     cardIcons:
     - id: stretch
       icon: {fileID: 7352198978135847951, guid: ee6c9095de630254bb19064e636b5fec, type: 3}

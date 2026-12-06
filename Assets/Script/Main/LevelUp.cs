@@ -287,7 +287,7 @@ public class LevelUp : MonoBehaviour
 
         GimmickCatalog rules = GimmickCatalog.Instance;
         List<Item> chosen = new List<Item>();
-        int count = RunStats.LevelUpChoices;                 // 3장 (저주받은 금화를 고르면 2장)
+        int count = CardSlots;                               // 항상 3장 (저주받은 금화는 아래에서 일부를 잠금)
         int level = GM_Objcet.GetComponent<GameManager>().level;
 
         if (BonusMode)
@@ -341,6 +341,16 @@ public class LevelUp : MonoBehaviour
             }
         }
 
+        // 5. 저주받은 금화: 고를 수 있는 카드가 LevelUpChoices장이 되도록 무작위 카드를 잠금 (검게 표시)
+        cursedLocked.Clear();
+        List<Item> open = chosen.FindAll(item => !IsLocked(item));
+        while (open.Count > Mathf.Max(1, RunStats.LevelUpChoices))
+        {
+            int pick = Random.Range(0, open.Count);
+            cursedLocked.Add(open[pick]);
+            open.RemoveAt(pick);
+        }
+
         CurrentChoices.Clear();
         CurrentChoices.AddRange(chosen);
         foreach (Item item in chosen)
@@ -391,10 +401,16 @@ public class LevelUp : MonoBehaviour
         return item.data.itemType <= ItemData.ItemType.Lance;
     }
 
-    // 고를 수 없는 카드 (가벼운 무장: 보조무기 카드)
+    // 레벨업 카드 칸 수 (LevelUpView 카드 3칸)
+    public const int CardSlots = 3;
+
+    // 저주받은 금화로 이번 선택지에서 잠긴 카드
+    private static readonly HashSet<Item> cursedLocked = new HashSet<Item>();
+
+    // 고를 수 없는 카드 (가벼운 무장: 보조무기 카드, 저주받은 금화: 무작위로 잠긴 카드)
     public static bool IsLocked(Item item)
     {
-        return MorningChoice.LightArmor && IsWeapon(item);
+        return (MorningChoice.LightArmor && IsWeapon(item)) || cursedLocked.Contains(item);
     }
 
     public static bool IsConsumable(Item item)

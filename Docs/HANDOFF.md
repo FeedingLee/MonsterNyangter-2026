@@ -13,8 +13,6 @@
   - `TestMode.cs`의 '포탑 사거리 원 표시 (임시)' 토글, `TurretSystem.ShowRange`, `Turret.cs`의 사거리 원 코드
 - 안 쓰는 코드 — 삭제 조건: 다음 밤 웨이브 작업 때 정리.
   - `NightDefense.BossScheduleText`(대장 예정 시점 텍스트)는 화면 표시가 지워져 쓰는 곳이 없는 속성으로 남아 있다.
-- 욕심쟁이의 가방 '가방 터짐' 연출 — 삭제 조건: 전용 연출 그림이 나오면 교체.
-  - `MorningChoice.GreedQuest`의 onFail에서 기존 `SpriteFx.HitSpark` + `GoldSpark`를 임시로 씀.
 
 ## 2. 알려진 문제·버그 후보
 - `Wood_Fence.png.meta`가 git에 올라가 있지 않다. 스프라이트를 다시 자르면 ID가 바뀌어 참조가 끊길 수 있다.
@@ -129,7 +127,7 @@
 ### 아침 선택지 (MorningChoice)
 - 21장(성장 6 / 도전 7 / 지옥 8), 수치 `RunConfig.morningCards`. 제거 14장(끝없는 밤·무거운 배낭 포함)은 `retired`(데이터 유지, `Rework` 끝에서 표시).
 - 도전 목표 없는 카드(생포 의뢰·엘리트 토벌)는 '의뢰: 이름 (오늘)'. 엘리트 토벌 조건·보상은 밤 시작 때 해제(`RunStats` tag "elite_hunt" + `MorningQuest.onNightStart`).
-- 욕심쟁이의 가방(greed_bag): 오늘 낮 이동속도 x`greedMoveSpeedMul` 0.85·회피 쿨타임 x`greedDodgeCdMul` 1.5(손해, tag "greed_bag"). 목표 낮 피격 0회 = 플레이어 체력이 실제로 줄면 실패(최대 체력 변화로 깎인 것 제외, `MorningQuest.Tick`이 낮 동안 감시) → 즉시 조건 해제·'가방 터짐'·배너, 보상 없음. 낮 끝 성공 시 조건 해제 + 플레이어 주변 코인 `greedSuccessCoin` 120 흩뿌림.
+- 욕심쟁이의 가방(greed_bag): 오늘 낮 이동속도 x`greedMoveSpeedMul` 0.85·회피 쿨타임 x`greedDodgeCdMul` 1.5(손해, tag "greed_bag"). 목표 낮 피격 0회 = 플레이어 체력이 실제로 줄면 실패(최대 체력 변화로 깎인 것 제외, `MorningQuest.Tick`이 낮 동안 감시) → 즉시 조건 해제·'가방 터짐'·배너, 보상 없음. 낮 끝 성공 시 조건 해제 + 플레이어 주변 코인 `greedSuccessCoin` 120 흩뿌림. 연출은 `Backpack Frames/Backpack_00~11`(원본 Backpack.png를 칸별로 잘라 알파 32 미만 제거한 사본, `morningCards.greedBagFrames`): 진행 중 등에 멤 = 0번 그림 1장 고정(크기 고정 `steady`, 반짝임 프레임 없음), 캐릭터가 보는 방향 반대쪽(`greedBagOffset` 0.34,0.42, 크기 `greedBagSize` 1.35), 몸 뒤(`greedBagSortingOffset` -1), 방향 전환은 의뢰 tick에서 따라감, 실패 = 3~11번(흔들림→금→터짐→흩어짐, `greedBagBurstFps` 12, 크기 x`greedBagBurstSizeMul` 1.3), 성공 = 반짝임 후 사라짐(`greedBagShineFps` 8), 보스 등장·새 판은 가방만 치움.
 - 세탁 중!(wash, 메인무기 있을 때만): 오늘 낮 `RunStats.SealGains` = 규칙 능력치 16종의 이득(증가형 양수·감소형 음수·더하기 양수, 출처 무관)과 레벨업 전투 기믹(`ExtraCards.Level`이 `IsStatCard`면 0) 봉인, 손해는 유지. 낮 끝(귀환 준비) 봉인 해제 + '아침 선택지' 출처 영구 공격력 +`washAtkAdd` 0.08·스태미나 +`washStaminaAdd` 0.06·쿨타임 -`washCdrAdd` 0.04·이동속도 +`washMoveAdd` 0.2. 보스 등장·새 판은 `onCancel`로 봉인만 해제. 판 표시 '봉인 중' → '완료'.
 - `RunStats.Multiply/Add`의 tag 인자 + `RemoveTag`로 의뢰 조건을 기간과 관계없이 즉시 지움.
 - 아침 선택지는 2·3·4일 차 3회. 5일 차(LastDay) 아침은 선택지 없이 「아침이 밝았다냥!」 배너 후 바로 낮(아침 전환·NightsSurvived +1은 그대로).
@@ -138,7 +136,7 @@
 - 맹수의 분노: 대가 보스 체력 x1.25, 보상은 클리어 특수 젬(즉시 레벨업 삭제).
 - 배수진: 기지 최대 체력 `lastStandBaseHp` 10 고정(`NightDefense.FixedBaseMaxHp`, 새 판에 0), 현재 체력도 그 이하로. 보상 '아침 선택지' 출처 영구 공격력 +`lastStandAtkAdd` 0.20·스태미나 +`lastStandStaminaAdd` 0.15. 대장 1마리 입구 도달(-10)이면 실패.
 - 무방비 캠프: 포탑 영구 봉인·철거, 보상은 이 판 상점 등급 확률 `openCampTierRate` 40/40/20·골드 특수 선택지 `openCampSpecialRate` 0.45로 덮어씀(`MorningChoice.OpenCampShop`, StatCatalog 기본값 60/30/10·0.3은 그대로).
-- 양동 작전(feint): 고른 뒤 매일 밤 `FeintNight`가 `feintSpawnInterval` 2초마다 1마리, 동시 `feintMaxAlive` 20 이하. 위치 = 플레이어 기준 밤 시야 반경(화면 높이 x `nightVisionRadius` x 밤 시야 배율) + `feintSpawnMargin` 1.0, 맵 밖이면 다른 방향. 그날 낮 몬스터(엘리트 없음, 낮 풀 pool 0) 체력 x`feintHpMul` 0.5·속도 x`feintSpeedMul` 0.7, 플레이어 추격(`Enemy.FeintChaser`, `Spawner.SpawnFeintChaserAt`). 코인 없음·경험치 구슬 1개. 은신 보관·`RePostion` 제외, 포탑은 밤 웨이브만 노려 자동 제외. 아침 전환(`NightDefense.ClearNight`)에 보상 없이 소멸. 디펜스 몬스터 이동 시간 / `feintDefenseSpeedMul` 0.85(대장 포함, 영구) → 25 → 29.4초.
+- 양동 작전(feint): 고른 뒤 매일 밤 `FeintNight`가 `feintSpawnInterval` 1초마다 1마리, 동시 `feintMaxAlive` 20 이하. 위치 = 카메라 화면 테두리 바로 바깥(`OffscreenSpawn.Edge`, 여유 `feintSpawnMargin` 1.0), 맵 밖이면 다른 방향. 그날 낮 몬스터(엘리트 없음, 낮 풀 pool 0) 체력 x`feintHpMul` 0.5·속도 x`feintSpeedMul` 0.91, 플레이어 추격(`Enemy.FeintChaser`, `Spawner.SpawnFeintChaserAt`). 코인 없음·경험치 구슬 1개. 은신 보관·`RePostion` 제외, 포탑은 밤 웨이브만 노려 자동 제외. 아침 전환(`NightDefense.ClearNight`)에 보상 없이 소멸. 보상 = 추격 몬스터 경험치 + 리롤 `feintRerolls` 3(고르는 즉시 + 이후 아침마다 `MorningChoice.OnMorning`, DayNightCycle 아침 전환에서 호출). 리롤은 `LevelUpReroll` 하나를 레벨업·아침 선택지가 같이 쓰고, 상점·젬(`RunStat.Rerolls`)도 같은 곳에 더함. 디펜스 몬스터 감속은 삭제.
 - 가벼운 무장(light_armor, 메인무기 있을 때만): 고르는 즉시 메인이 아닌 `Weapon` 오브젝트 전부 `SetActive(false)` + `WeaponSynergy.DisableAll`(이미 켜진 공명·각성 끔, 이후 `Evaluate` 막힘). 레벨업 보조무기 카드는 `LevelUp.IsLocked` → `LevelUpView`에서 검게(`GimmickCatalog.cardLockedColor`) 선택 불가, `Item.OnClick`도 무시. 세 장 모두 잠기면 무작위 한 장을 소모품으로 교체. `LevelableWeapons`가 빈 목록(무기 손질·엘리트의 행진 대상 없음). 회피: 쿨타임 `lightDodgeCooldown` 1.0초 고정 x 리스크 증가만(`RunStats.PenaltyScale`, 상점·젬 감소 무시), 거리 x`lightDodgeDistanceMul` 0.5, 무적 `lightDodgeInvincible` 0.2초. 능력치 판 회피 쿨타임도 `Player.DodgeCooldownNow`.
 - 기지 수리 등장: 기지 체력 < 현재 기지 최대 체력.
 - 능력치: `TurretCost`(공병 고양이 x0.7), `NightTravelTime`(질주하는 밤 1/`rushSpeedMul` 1.4), `MiniBossHealthToday`(현상금 x`bountyHpMul` 1.5), `MiniBossBounty`(1보다 크면 그때 새로 나온 무리를 현상금 대상으로 표시), `BaseMaxHp`(현재 사용 카드 없음, 배수진은 고정값), `NightHpAdd`(피의 계약 0.3), `NightBossExtra`, `EliteScale`(엘리트의 행진 x1.5). 생포 의뢰 공격력 -25%는 손해로 따로 곱.
@@ -148,7 +146,9 @@
 - 질주하는 밤: 밤 몬스터 이동속도 +40%(대장 포함), 목표 오늘 밤 기지 피해 0(`NightDefense.DamageHits`), 아침 판정 성공 시 기지 입구 주변 코인 `rushSuccessCoin` 150 흩뿌림(`ColonyNest.Scatter` 재사용). 밤 코인 2배 삭제.
 - 카드 아이콘: Day Risk 시트(성장 6·도전 7·지옥 8, `DayRisk_<id>` 21장)를 `morningCards.cardIcons`로 연결, 없으면 기존 능력치 아이콘. 신규 4장(greed_bag·wash·feint·light_armor) 모두 시트 아이콘 사용.
 - 피의 계약 = 레벨업 4·코인 200 / 밤 체력 +30%, 밤마다 대장 +1(2~3일 차 아침에만).
-- 카드 그림은 레벨업 카드와 통일(lv_card 틀, 등급 색 이름표, 효과 아이콘 = `MorningChoice.CardIcon`, 없으면 등급 아이콘), 보상(▲ 초록) / 위험(▼ 빨강), 단계판 '성장 · 즉시 / 도전 · 아침까지 / 지옥 · 영구'. `morningCardSize` 280x470, `morningCardSpacing` 300. 잘림 방지 `UiFitHeight`(`morningContentHeight` 860).
+- 카드 그림은 레벨업 카드와 통일(lv_card 틀, 등급 색 이름표, 효과 아이콘 = `MorningChoice.CardIcon`, 없으면 등급 아이콘), 보상(▲ 초록) / 위험(▼ 빨강), 단계판 '성장 / 도전 / 지옥'(지속 시간은 각 문구에). 이름은 등급 아이콘 오른쪽 칸(`morningNameIconInset` 30)에 한 줄(공백을 줄바꿈 없는 공백으로, 길면 글자 축소). 보상/위험 칸은 줄 수 비례로 나눔(한쪽 최소 `morningSplitMin` 0.3). `morningCardSize` 280x470, `morningCardSpacing` 300. 잘림 방지 `UiFitHeight`(`morningContentHeight` 860).
+- 저주받은 금화: 레벨업 카드는 항상 3장(`LevelUp.CardSlots`), 고를 수 있는 카드가 `RunStats.LevelUpChoices`(`cursedChoices` 2)장이 되게 무작위 카드를 잠금(`LevelUp.IsLocked`, 가벼운 무장과 같은 검은 표시·선택 불가, 리롤마다 다시). 카드 문구 '레벨업 카드 1장 잠김'.
+- Day Risk 시트(`Day risk.png`, 2172x724, 1206 두 번째 교체 그림): 21장 자르는 영역을 그림 테두리(알파 기준)에 맞춰 줄 순서대로 다시 잡음(스프라이트 이름·ID 유지), 최대 텍스처 크기 4096. 그림을 바꾸면 영역을 다시 잡아야 함.
 
 ### HUD·글꼴
 - 글꼴: `RunConfig.panelFont` = 나눔스퀘어라운드 EB(`RunUI.ApplyPanelFont`). MHS FONT에는 나눔스퀘어라운드 TTF(B/EB/L/R)만 남음. 픽셀 글꼴(neodgm)은 레벨업 제목·이름표 등 일부에 유지.

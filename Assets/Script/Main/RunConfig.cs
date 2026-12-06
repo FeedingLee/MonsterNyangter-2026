@@ -266,6 +266,8 @@ public class RunConfig : ScriptableObject
     [Min(0f)] public float baseHitShakeTime = 0.18f;            // 기지 피해 화면 흔들림 시간 (초)
     public string[] gateObjectNames = { "Gate_Open_0", "Gate_Close_4" };   // 흔들 문 오브젝트 (Camp Zone 아래)
     [Min(400f)] public float morningContentHeight = 860f;        // 아침 선택지 내용 높이 (화면이 이보다 낮으면 그만큼 축소)
+    [Min(0f)] public float morningNameIconInset = 30f;           // 카드 이름표 왼쪽 등급 아이콘 자리 (이름 글자가 아이콘과 겹치지 않게)
+    [Range(0.2f, 0.5f)] public float morningSplitMin = 0.3f;     // 보상/위험 칸 나눌 때 한쪽 최소 비율
     public Vector2 morningCardSize = new Vector2(280f, 470f);    // 아침 카드 크기 (레벨업 카드 그림)
     [Min(100f)] public float morningCardSpacing = 300f;          // 아침 카드 간격
     public int bannerSortingOrder = 90;                          // 'N일차 낮/밤' 알림 문구 정렬 (최상단)
@@ -707,12 +709,12 @@ public class MorningCardValues
     [Range(0f, 1f)] public float openCampSpecialRate = 0.45f;    // 무방비 캠프: 이 판 골드 특수 선택지 확률
 
     [Header("지옥: 양동 작전 (매일 밤 추격 몬스터)")]
-    [Min(0.1f)] public float feintSpawnInterval = 2.0f;          // 추격 몬스터 소환 간격 (초)
+    [Min(0.1f)] public float feintSpawnInterval = 1.0f;          // 추격 몬스터 소환 간격 (초)
     [Min(0)] public int feintMaxAlive = 20;                      // 동시 수 상한
-    [Min(0f)] public float feintSpawnMargin = 1.0f;              // 밤 시야 반경 바깥 여유 거리 (월드 단위)
+    [Min(0f)] public float feintSpawnMargin = 1.0f;              // 카메라 화면 테두리 바깥 여유 거리 (월드 단위)
     [Min(0.01f)] public float feintHpMul = 0.5f;                 // 그날 낮 몬스터 체력 배율
-    [Min(0.01f)] public float feintSpeedMul = 0.7f;              // 그날 낮 몬스터 이동속도 배율
-    [Range(0.1f, 1f)] public float feintDefenseSpeedMul = 0.85f; // 디펜스(밤 웨이브) 몬스터 이동속도 배율 (대장 포함)
+    [Min(0.01f)] public float feintSpeedMul = 0.91f;             // 그날 낮 몬스터 이동속도 배율 (1.3에서 30% 낮춤)
+    [Min(0)] public int feintRerolls = 3;                        // 보상: 고르는 즉시 + 이후 아침마다 리롤 (레벨업·아침 선택지 공용)
 
     [Header("지옥: 가벼운 무장 (보조무기 비활성, 회피 변경)")]
     [Min(0.05f)] public float lightDodgeCooldown = 1.0f;         // 회피 쿨타임 고정값 (감소 효과 무시, 리스크 증가는 곱함)
@@ -723,6 +725,13 @@ public class MorningCardValues
     [Range(0.1f, 1f)] public float greedMoveSpeedMul = 0.85f;    // 이동속도 배율 (손해)
     [Min(1f)] public float greedDodgeCdMul = 1.5f;               // 회피 쿨타임 배율 (손해)
     [Min(0)] public int greedSuccessCoin = 120;                  // 피격 0으로 낮 종료 시 플레이어 주변 코인 흩뿌림
+    public Sprite[] greedBagFrames = new Sprite[0];              // Backpack Frames 12장 (0 기본, 1~2 빛남, 3 흔들림, 4~5 금, 6~11 터짐·흩어짐)
+    public Vector2 greedBagOffset = new Vector2(0.34f, 0.42f);     // 등 위치 (x = 보는 방향 반대쪽 거리, y = 높이, 월드 단위)
+    [Min(0.05f)] public float greedBagSize = 1.35f;               // 가방 그림(여백 포함) 가로 크기 (월드 단위)
+    public int greedBagSortingOffset = -1;                       // 캐릭터 기준 그리는 순서 (음수 = 몸 뒤)
+    [Min(0.1f)] public float greedBagBurstFps = 12f;             // 실패(터짐) 재생 속도
+    [Min(0.1f)] public float greedBagShineFps = 8f;              // 성공(빛남) 재생 속도
+    [Min(0.1f)] public float greedBagBurstSizeMul = 1.3f;        // 터질 때 크기 배율
 
     [Header("도전: 세탁 중! (오늘 낮 이득 봉인 → 귀환 준비 때 영구 증가)")]
     [Min(0f)] public float washAtkAdd = 0.08f;                   // 공격력 +8%

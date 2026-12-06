@@ -288,6 +288,7 @@ public class DayNightCycle : MonoBehaviour
         DaySky.NewDay();                              // 아침마다 해 방향이 바뀜
 
         MorningQuest.OnMorning();                     // 밤 끝 의뢰 판정 후 지난 의뢰 줄 삭제
+        MorningChoice.OnMorning();                    // 양동 작전: 아침마다 리롤
         RunStats.Expire(ModifierLife.UntilMorning);   // 도전 선택지의 효과는 아침까지
         ResolveQuest();
         // "아침이 밝았다냥!" 배너는 아침 선택지 제목과 겹쳐서 띄우지 않음

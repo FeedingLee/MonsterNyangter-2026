@@ -31,7 +31,7 @@ TextureImporter:
   cubemapConvolution: 0
   seamlessCubemap: 0
   textureFormat: 1
-  maxTextureSize: 2048
+  maxTextureSize: 4096
   textureSettings:
     serializedVersion: 2
     filterMode: 1
@@ -69,7 +69,7 @@ TextureImporter:
   platformSettings:
   - serializedVersion: 3
     buildTarget: DefaultTexturePlatform
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -82,7 +82,7 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 3
     buildTarget: Standalone
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -95,7 +95,7 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 3
     buildTarget: Android
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -108,7 +108,7 @@ TextureImporter:
     forceMaximumCompressionQuality_BC6H_BC7: 0
   - serializedVersion: 3
     buildTarget: Windows Store Apps
-    maxTextureSize: 2048
+    maxTextureSize: 4096
     resizeAlgorithm: 0
     textureFormat: -1
     textureCompression: 1
@@ -126,10 +126,10 @@ TextureImporter:
       name: DayRisk_stretch
       rect:
         serializedVersion: 2
-        x: 106
-        y: 707
-        width: 207
-        height: 212
+        x: 325
+        y: 490
+        width: 236
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -147,10 +147,10 @@ TextureImporter:
       name: DayRisk_weapon_care
       rect:
         serializedVersion: 2
-        x: 333
-        y: 708
-        width: 208
-        height: 211
+        x: 583
+        y: 490
+        width: 236
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -168,10 +168,10 @@ TextureImporter:
       name: DayRisk_pocket_money
       rect:
         serializedVersion: 2
-        x: 555
-        y: 708
-        width: 208
-        height: 211
+        x: 840
+        y: 490
+        width: 235
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -189,10 +189,10 @@ TextureImporter:
       name: DayRisk_grooming
       rect:
         serializedVersion: 2
-        x: 774
-        y: 708
-        width: 208
-        height: 211
+        x: 1096
+        y: 490
+        width: 237
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -210,10 +210,10 @@ TextureImporter:
       name: DayRisk_base_repair
       rect:
         serializedVersion: 2
-        x: 997
-        y: 708
-        width: 209
-        height: 211
+        x: 1353
+        y: 490
+        width: 238
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -231,10 +231,10 @@ TextureImporter:
       name: DayRisk_engineer_cat
       rect:
         serializedVersion: 2
-        x: 1220
-        y: 708
-        width: 210
-        height: 211
+        x: 1612
+        y: 490
+        width: 236
+        height: 230
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -252,10 +252,10 @@ TextureImporter:
       name: DayRisk_capture_quest
       rect:
         serializedVersion: 2
-        x: 21
-        y: 422
-        width: 209
-        height: 209
+        x: 180
+        y: 250
+        width: 242
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -273,10 +273,10 @@ TextureImporter:
       name: DayRisk_elite_hunt
       rect:
         serializedVersion: 2
-        x: 244
-        y: 422
-        width: 204
-        height: 209
+        x: 444
+        y: 250
+        width: 239
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -294,10 +294,10 @@ TextureImporter:
       name: DayRisk_greed_bag
       rect:
         serializedVersion: 2
-        x: 463
-        y: 422
-        width: 202
-        height: 209
+        x: 706
+        y: 250
+        width: 239
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -315,10 +315,10 @@ TextureImporter:
       name: DayRisk_nest_raid
       rect:
         serializedVersion: 2
-        x: 677
-        y: 421
-        width: 197
-        height: 210
+        x: 967
+        y: 250
+        width: 240
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -336,10 +336,10 @@ TextureImporter:
       name: DayRisk_boss_bounty
       rect:
         serializedVersion: 2
-        x: 887
-        y: 421
-        width: 200
-        height: 210
+        x: 1229
+        y: 250
+        width: 239
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -357,10 +357,10 @@ TextureImporter:
       name: DayRisk_rush_night
       rect:
         serializedVersion: 2
-        x: 1100
-        y: 422
-        width: 198
-        height: 209
+        x: 1490
+        y: 250
+        width: 239
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -378,10 +378,10 @@ TextureImporter:
       name: DayRisk_wash
       rect:
         serializedVersion: 2
-        x: 1312
-        y: 421
-        width: 202
-        height: 210
+        x: 1751
+        y: 250
+        width: 242
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -399,10 +399,10 @@ TextureImporter:
       name: DayRisk_blood_pact
       rect:
         serializedVersion: 2
-        x: 12
-        y: 136
-        width: 184
-        height: 192
+        x: 91
+        y: 12
+        width: 234
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -420,10 +420,10 @@ TextureImporter:
       name: DayRisk_elite_march
       rect:
         serializedVersion: 2
-        x: 207
-        y: 136
-        width: 183
-        height: 191
+        x: 345
+        y: 12
+        width: 234
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -441,10 +441,10 @@ TextureImporter:
       name: DayRisk_beast_rage
       rect:
         serializedVersion: 2
-        x: 401
-        y: 136
-        width: 180
-        height: 191
+        x: 596
+        y: 12
+        width: 233
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -462,10 +462,10 @@ TextureImporter:
       name: DayRisk_cursed_gold
       rect:
         serializedVersion: 2
-        x: 592
-        y: 136
-        width: 174
-        height: 192
+        x: 846
+        y: 12
+        width: 232
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -483,10 +483,10 @@ TextureImporter:
       name: DayRisk_last_stand
       rect:
         serializedVersion: 2
-        x: 778
-        y: 136
-        width: 179
-        height: 192
+        x: 1095
+        y: 12
+        width: 234
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -504,10 +504,10 @@ TextureImporter:
       name: DayRisk_open_camp
       rect:
         serializedVersion: 2
-        x: 967
-        y: 136
-        width: 178
-        height: 192
+        x: 1347
+        y: 12
+        width: 232
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -525,10 +525,10 @@ TextureImporter:
       name: DayRisk_feint
       rect:
         serializedVersion: 2
-        x: 1155
-        y: 136
-        width: 180
-        height: 191
+        x: 1597
+        y: 12
+        width: 235
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -546,10 +546,10 @@ TextureImporter:
       name: DayRisk_light_armor
       rect:
         serializedVersion: 2
-        x: 1345
-        y: 136
-        width: 179
-        height: 191
+        x: 1848
+        y: 12
+        width: 233
+        height: 232
       alignment: 0
       pivot: {x: 0.5, y: 0.5}
       border: {x: 0, y: 0, z: 0, w: 0}
