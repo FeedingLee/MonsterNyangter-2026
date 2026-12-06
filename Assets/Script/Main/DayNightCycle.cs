@@ -610,8 +610,10 @@ public class DayNightCycle : MonoBehaviour
 
         // 주파수는 비율로 줄여야 귀에 자연스럽게 들림 (22000 → nightBgmCutoff)
         float muffle = bossStarted ? 0f : darkness;           // 보스전 배경음은 먹먹하게 하지 않음
-        bgmFilter.cutoffFrequency = 22000f * Mathf.Pow(config.nightBgmCutoff / 22000f, muffle);
-        bgmFilter.enabled = muffle > 0.001f;
+        float cutoff = 22000f * Mathf.Pow(config.nightBgmCutoff / 22000f, muffle);
+        if (muffle <= 0.001f) cutoff = TitleMenu.SettingsBgmCutoff;   // 인게임 설정 창: 낮에만 먹먹하게 (밤에는 밤 먹먹함 그대로, 추가 없음)
+        bgmFilter.cutoffFrequency = cutoff;
+        bgmFilter.enabled = cutoff < 21900f;
     }
 
     // 어둠의 구멍을 캐릭터 위치에 맞추고 크기를 시야 반경에 맞춤

@@ -174,6 +174,7 @@ public partial class TitleMenu
     private void CancelSettings()
     {
         PreviewVolume(MenuCatalog.SavedBgmVolume, MenuCatalog.SavedSfxVolume);
+        if (inGame) { CloseInGame(true); return; }           // 인게임: 창을 닫고 게임 재개
         Show(mainPanel);
     }
 

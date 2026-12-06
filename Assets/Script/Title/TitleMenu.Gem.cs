@@ -479,6 +479,7 @@ public partial class TitleMenu
 
     private void SelectStorageTab(int tab)
     {
+        if (tab != storageTab) ScrollToTop(specialCards);
         storageTab = tab;
         storageTargetSlot = -1;
         storageSpecialTarget = -1;
@@ -609,7 +610,7 @@ public partial class TitleMenu
     private void FillSpecialCards()
     {
         ClearChildren(specialCards);
-        List<GemSave.SpecialGem> list = GemSave.Current.specials;
+        List<GemSave.SpecialGem> list = SortedSpecials();       // 분야 → 같은 증가 옵션끼리
         float w = 450f, h = 140f, gx = 20f, gy = 14f;
         for (int i = 0; i < list.Count; i++)
         {

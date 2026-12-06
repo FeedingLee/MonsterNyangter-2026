@@ -203,6 +203,13 @@ public class GemCatalog : ScriptableObject
     public Sprite arrowRight;
     public Sprite divider;
     public Sprite resultBar;             // 결과 안내 아래 판 (Object_Panel_54)
+    [Header("# 스크롤 바 (보관함·합성·재설정·분해 목록)")]
+    public Sprite scrollTrack;           // 비우면 어두운 칸(slotDark)
+    public Sprite scrollHandle;          // 비우면 갈색 버튼(buttonBrown)
+    [Min(4f)] public float scrollBarWidth = 18f;
+    [Min(0f)] public float scrollBarGap = 2f;                    // 목록 안쪽 오른쪽 끝과 바 사이
+    public Color scrollTrackColor = new Color(0.3f, 0.2f, 0.14f, 0.35f);
+    public Color scrollHandleColor = new Color(1f, 1f, 1f, 1f);
     public Sprite questClear;            // Logo_Title 'Quest Clear'
     public Sprite questFailed;           // Logo_Title 'Quest Failed'
 

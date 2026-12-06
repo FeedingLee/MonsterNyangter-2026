@@ -154,6 +154,13 @@ public class MenuCatalog : ScriptableObject
     public Vector2 referenceResolution = new Vector2(1920f, 1080f);
     [Range(0f, 1f)] public float matchWidthOrHeight = 0.5f;
     public int sortingOrder = 10;                                // 타이틀 연출(빛·나뭇잎) 위에 그림
+    [Header("# 인게임 설정 창 (ESC 옵션: 타이틀 설정 화면 + 포기하기)")]
+    public int inGameSortingOrder = 100;                         // HUD·레벨업 위, 포기 확인 창(120) 아래
+    public Color inGameBackdropColor = new Color(0.07f, 0.045f, 0.03f, 0.8f);   // 뒤판 반투명 (게임 화면이 비침)
+    [Range(200f, 22000f)] public float inGameBgmMuffleCutoff = 1200f;   // 설정 창이 열려 있는 동안 배경음 먹먹하게 (저역 통과 기준 주파수, 낮을수록 먹먹)
+    [Min(0f)] public float inGameBgmMuffleFade = 0.25f;         // 먹먹해지고 돌아오는 시간 (초)
+    public string giveUpLabel = "포기하기";
+    public Sprite iconGiveUp;                                    // 비우면 기존 옵션 창 해골 아이콘
     [Min(0.05f)] public float pixelScale = 1f;                   // 9-slice 테두리 굵기 배율 (작을수록 두껍게)
     [Min(0.05f)] public float frameScale = 1f;                 // 화면 테두리(Panel_2 나무 액자) 굵기 배율 (작을수록 두껍게)
 

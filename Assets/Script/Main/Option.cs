@@ -11,6 +11,7 @@ public class Option : MonoBehaviour
     public GameObject uiJoy;         // JoyStick 오브젝트 배치 필요
     public GameObject GameResult;    // GameResult 오브젝트 배치 필요
     public Button giveUpButton;      // 사망하기(포기) 버튼 (비워두면 패널에서 GiveUpBtn과 연결된 버튼을 자동으로 찾음)
+    public bool useTitleSettings = true;   // 켜면 예전 옵션 판 대신 타이틀 [설정] 화면 + 포기하기 (TitleMenu.InGame)
 
     private bool isPaused = false;
     private bool OptionPanel = false;
@@ -102,7 +103,11 @@ public class Option : MonoBehaviour
         isPaused = !isPaused;
 
         // Option Panel 활성화 상태 전환
-        panel.SetActive(isPaused);
+        if (useTitleSettings)
+        {
+            if (isPaused) OpenTitleSettings();
+        }
+        else panel.SetActive(isPaused);
 
         if (isPaused)
         {
@@ -154,8 +159,22 @@ public class Option : MonoBehaviour
         return null;
     }
 
+    // 타이틀 [설정] 화면을 인게임에서 띄움. 포기하기 = 기존 해골 버튼과 같은 동작(확인 창 → 사망 흐름)
+    private void OpenTitleSettings()
+    {
+        bool inGame = player.gameObject.activeInHierarchy;
+        Sprite icon = null;
+        if (giveUpButton != null)
+            foreach (Image img in giveUpButton.GetComponentsInChildren<Image>(true))
+                if (img.gameObject != giveUpButton.gameObject) { icon = img.sprite; break; }
+        TitleMenu.OpenInGameSettings(inGame && giveUpButton != null, icon,
+            () => giveUpButton.onClick.Invoke(),
+            () => { if (OptionPanel || isPaused) continueButton.onClick.Invoke(); });
+    }
+
     private void ContinueGame()
     {
+        TitleMenu.CloseInGameSettings();
         // 플레이어 오브젝트가 꺼져있으면, 게임 실행중이 아니기 때문에
         if (player.gameObject.activeInHierarchy == false)
         {

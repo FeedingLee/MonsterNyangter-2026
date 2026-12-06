@@ -45,6 +45,7 @@ public partial class TitleMenu : MonoBehaviour
     private void Start()
     {
         cat = MenuCatalog.Instance;
+        if (inGame) { StartInGame(); return; }                // 인게임 설정 창 (TitleMenu.InGame)
         AudioClip oldClick = HideOldTitleUi();
         SetupAudio(oldClick);
         BuildCanvas();
@@ -109,6 +110,7 @@ public partial class TitleMenu : MonoBehaviour
 
     private void Update()
     {
+        if (inGame) { UpdateToast(); return; }               // ESC는 Option이 처리
         UpdateParallax();
         UpdateToast();
         if (busy || launching)
@@ -198,6 +200,7 @@ public partial class TitleMenu : MonoBehaviour
     private void PreviewVolume(float bgm, float sfx)
     {
         sfxPreview = sfx;
+        if (inGame) { PreviewInGameVolume(bgm, sfx); return; }
         if (titleBgmFade == null || titleBgm == null)
             return;
 
@@ -235,7 +238,7 @@ public partial class TitleMenu : MonoBehaviour
         else if (next == stagePanel) OnStageOpen();
         else if (next == settingsPanel) OnSettingsOpen();
         else if (next == gemMainPanel) OnGemMainOpen();
-        else if (next == gemStoragePanel) RefreshGemStorage();
+        else if (next == gemStoragePanel) { ScrollToTop(specialCards); RefreshGemStorage(); }   // 다시 들어오면 목록 맨 위부터
         else if (next == gemCombinePanel) OnGemCombineOpen();
         else if (next == gemRerollPanel) OnGemRerollOpen();
         else if (next == gemDecomposePanel) OnGemDecomposeOpen();

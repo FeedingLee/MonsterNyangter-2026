@@ -49,7 +49,9 @@ public partial class TitleMenu
         Image hit = view.gameObject.AddComponent<Image>();
         hit.color = new Color(1f, 1f, 1f, 0f);
         ScrollRect sr = view.gameObject.AddComponent<ScrollRect>();
-        RectTransform content = NewRect("Content", view, new Vector2(0.5f, 1f), Vector2.zero, size);
+        // 내용은 스크롤 바 자리만큼 좁게 왼쪽으로 (바가 젬 칸을 덮지 않게)
+        float w = gc.scrollBarWidth, barSpace = w + gc.scrollBarGap * 2f;
+        RectTransform content = NewRect("Content", view, new Vector2(0.5f, 1f), new Vector2(-barSpace * 0.5f, 0f), new Vector2(size.x - barSpace, size.y));
         content.pivot = new Vector2(0.5f, 1f);
         sr.content = content;
         sr.viewport = view;
@@ -58,7 +60,73 @@ public partial class TitleMenu
         sr.movementType = ScrollRect.MovementType.Clamped;
         sr.inertia = false;
         sr.scrollSensitivity = 40f;
+
+        // 스크롤 바: 목록 안 오른쪽 끝(목록과 함께 켜지고 꺼짐), 넘칠 때만 보임, 막대를 끌어서도 움직임
+        Image track = GemFrame("Scrollbar", view, gc.scrollTrack != null ? gc.scrollTrack : gc.slotDark,
+            new Vector2(size.x * 0.5f - gc.scrollBarGap - w * 0.5f, 0f), new Vector2(w, size.y), gc.scrollTrackColor);
+        track.raycastTarget = true;                          // 바를 눌러 그 위치로
+        track.color = gc.scrollTrackColor;
+        RectTransform area = Stretch(NewRect("Sliding Area", track.rectTransform), 2f);
+        Image handle = GemFrame("Handle", area, gc.scrollHandle != null ? gc.scrollHandle : gc.buttonBrown, Vector2.zero, Vector2.zero, gc.scrollHandleColor);
+        handle.color = gc.scrollHandleColor;
+        handle.raycastTarget = true;                         // 막대 끌기
+        FitSlicedWidth(track, w);
+        FitSlicedWidth(handle, w - 4f);                      // 모서리 그림이 폭보다 커서 늘어나 보이지 않게
+        handle.rectTransform.anchorMin = Vector2.zero;
+        handle.rectTransform.anchorMax = Vector2.one;
+        handle.rectTransform.sizeDelta = Vector2.zero;
+        Scrollbar bar = track.gameObject.AddComponent<Scrollbar>();
+        bar.handleRect = handle.rectTransform;
+        bar.targetGraphic = handle;
+        bar.direction = Scrollbar.Direction.BottomToTop;
+        sr.verticalScrollbar = bar;
+        sr.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.AutoHide;
         return content;
+    }
+
+    // 9분할 그림의 좌우 모서리가 폭의 80% 안에 들어가도록 모서리 크기를 줄임 (비율 유지, 가운데만 길어짐)
+    private void FitSlicedWidth(Image img, float width)
+    {
+        if (img.sprite == null || img.type != Image.Type.Sliced) return;
+        Vector4 b = img.sprite.border;
+        float borderUnits = (b.x + b.z) * 100f / img.sprite.pixelsPerUnit;
+        if (borderUnits <= 0f) return;
+        img.pixelsPerUnitMultiplier = Mathf.Max(img.pixelsPerUnitMultiplier, borderUnits / (width * 0.8f));
+    }
+
+    // 스크롤 목록을 맨 위로
+    private static void ScrollToTop(RectTransform content)
+    {
+        content.anchoredPosition = new Vector2(content.anchoredPosition.x, 0f);
+        ScrollRect sr = content.GetComponentInParent<ScrollRect>(true);
+        if (sr != null) sr.StopMovement();
+    }
+
+    // 특수 젬 보기 순서: 증가 옵션 분야(공격 → 생존 → 유틸) → 같은 증가 옵션끼리(GemCatalog 증가 옵션 순서) → 수치 높은 순 → 얻은 순
+    private List<GemSave.SpecialGem> SortedSpecials()
+    {
+        List<GemSave.SpecialGem> list = new List<GemSave.SpecialGem>(GemSave.Current.specials);
+        list.Sort((a, b) =>
+        {
+            int c = SpecialSortCategory(a).CompareTo(SpecialSortCategory(b));
+            if (c == 0) c = SpecialSortOption(a).CompareTo(SpecialSortOption(b));
+            if (c == 0) c = Mathf.Abs(b.upValue).CompareTo(Mathf.Abs(a.upValue));   // 효과 큰 순 (감소형 옵션은 음수)
+            if (c == 0) c = a.id.CompareTo(b.id);
+            return c;
+        });
+        return list;
+    }
+
+    private int SpecialSortCategory(GemSave.SpecialGem g)
+    {
+        GemCatalog.SpecialOption o = gc.UpOption(g.up);
+        return o != null ? (int)o.category : 99;
+    }
+
+    private int SpecialSortOption(GemSave.SpecialGem g)
+    {
+        int i = gc.specialUpOptions.FindIndex(o => o.stat == g.up);
+        return i >= 0 ? i : 999;
     }
 
     // 스크롤 목록 안의 칸: 위치를 목록 맨 위 기준으로 (y는 아래로 음수)
@@ -138,7 +206,7 @@ public partial class TitleMenu
     {
         ClearChildren(content);
         float cell = 150f, gap = 22f;
-        List<GemSave.SpecialGem> list = GemSave.Current.specials;
+        List<GemSave.SpecialGem> list = SortedSpecials();
         for (int i = 0; i < list.Count; i++)
         {
             GemSave.SpecialGem g = list[i];
@@ -208,7 +276,7 @@ public partial class TitleMenu
     {
         rerollLock = -1;
         if (GemSave.FindSpecial(rerollSelected) == null)
-            rerollSelected = GemSave.Current.specials.Count > 0 ? GemSave.Current.specials[0].id : -1;
+            rerollSelected = GemSave.Current.specials.Count > 0 ? SortedSpecials()[0].id : -1;
         RefreshGemReroll();
     }
 
@@ -385,7 +453,7 @@ public partial class TitleMenu
         FillSpecialGrid(decomposeGrid, g => false, g => decomposeSelected.Contains(g.id), ToggleDecompose);
 
         ClearChildren(decomposeList);
-        List<GemSave.SpecialGem> list = GemSave.Current.specials;
+        List<GemSave.SpecialGem> list = SortedSpecials();
         float rowH = 100f, gap = 10f;
         for (int i = 0; i < list.Count; i++)
         {
