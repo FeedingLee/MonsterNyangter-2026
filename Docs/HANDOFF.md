@@ -1,4 +1,4 @@
-# 작업 인계 (HANDOFF) — 현재 상태
+﻿# 작업 인계 (HANDOFF) — 현재 상태
 
 지난 경위는 `Docs/CHANGELOG.md`에 있다. 이 문서는 현재 값만 둔다.
 
@@ -167,6 +167,7 @@
 - 길 타일 2x2: `Object_Ground_Path_2/3_2x2_*`(기존 ID 유지), transform으로 1칸(_2 3.33배, _3 2배) + LockTransform(회전 불필요, 사용자 결정). 에셋 `MHS Tile/Path/길 직선 A·B 2x2 (왼쪽 아래 등).asset`, Pal 팔레트 A: x 5~6, B: x 8~9.
 - 식생 랜덤 배치: `MapDecorGenerator.FindArea`가 두께 3 초과 또는 맵 절반 미만 길이의 벽은 가장자리에서 빼고 배치 금지 영역(`interiorWalls`)으로 처리.
 - 이펙트: 보호막·냉기 발자국 = Shield&ice_effact, 연쇄 번개 = lightning_effect. 슈퍼 그물망 아이콘 `Object_Net_Red.png`.
+- 1206 아이템·전투: 슈퍼 그물망은 Q 슬롯에 보관 후 사용(RunConfig.superNetStorable, 보관 중엔 선택지 제외). 비드론 48마리(틈 없는 원)·시작 반경 9·축소 속도 0.275, 소환 이펙트 동안 원 중심이 플레이어를 따라가다 등장 0.15초 전 고정(waspFollowBeforeSpawn·waspSpawnLockTime). 슈퍼 그물망 설명 「사용 시 10초간 경험치 획득 범위가 크게 증가합니다」. 휘청휘청 시작 무기 나무막대기. 대검 R 모아 베기 돌진 중 무적(회전 시간 + chargeDashInvincibleExtra 0.1초).
 - 케스킹 돌진 중 달리기 그림 4장 x`chargeRunAnimMul` 3.5 + 발밑 먼지(`chargeRunFrames`).
 
 ### 테스트 모드 (TestMode.cs)

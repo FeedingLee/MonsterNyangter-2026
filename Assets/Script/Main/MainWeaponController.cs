@@ -342,6 +342,7 @@ public class GreatSwordMainSettings
     [Min(0f)] public float chargeCooldown = 8f;
     public Sprite chargeSprite;                              // 기 모으기 스프라이트 (비우면 원)
     [Min(0.1f)] public float chargeEffectSize = 2.5f;
+    [Min(0f)] public float chargeDashInvincibleExtra = 0.1f;   // 돌진 동작 시간에 더하는 무적 여유 (초)
     public GreatSwordChargeStage[] chargeStages =
     {
         new GreatSwordChargeStage(0f,   2f,   1, 2f, new Color(1f, 1f, 1f, 0.45f)),
@@ -2827,6 +2828,7 @@ public class MainWeaponController : MonoBehaviour
 
         int stageIndex = gsStage;
         SpriteFx.GreatCharge(transform.position, aimDir, stageIndex);   // 출발 지점 땅 갈라짐
+        player.GrantInvincibility(moveTime + Settings.greatSword.chargeDashInvincibleExtra);   // 돌진 중 접촉 피해 무적
         player.ForceMove(aimDir, stage.distance, moveTime, 0f);   // 회전하며 에임 방향으로 전진
         yield return SpinSword(stage.spins, spinSpeed);
 

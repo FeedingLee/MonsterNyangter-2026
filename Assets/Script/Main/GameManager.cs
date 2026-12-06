@@ -121,7 +121,7 @@ public class GameManager : MonoBehaviour
                 weaponcode = 0;
                 break;
             case 3:
-                weaponcode = 2;
+                weaponcode = 0;   // 휘청휘청: 나무막대기로 시작
                 break;
         }
 

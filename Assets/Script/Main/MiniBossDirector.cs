@@ -245,8 +245,27 @@ public class MiniBossDirector : MonoBehaviour
     {
         // 연기 소용돌이 + 불씨 파티클
         float fxRadius = config.spawnFxRadius * Mathf.Max(0.6f, s.size * config.sizeBoost * 0.25f);
-        MiniBossFx.SpawnPortal(point, fxRadius, config.spawnFxTime);
-        yield return new WaitForSeconds(config.spawnFxTime);
+        GameObject portal = MiniBossFx.SpawnPortal(point, fxRadius, config.spawnFxTime);
+        if (s.kind == MiniBossConfig.Kind.Wasp && config.waspFollowBeforeSpawn)
+        {
+            // 말벌: 등장 확정 직전까지 원 중심이 플레이어를 따라가고, 이펙트도 자기 자리를 따라감
+            float followEnd = Time.time + Mathf.Max(0f, config.spawnFxTime - config.waspSpawnLockTime);
+            float spawnTime = Time.time + config.spawnFxTime;
+            while (Time.time < spawnTime)
+            {
+                if (GameManager.instance == null)
+                    yield break;
+                if (Time.time < followEnd)
+                    group.waspCenter = GameManager.instance.player.transform.position;
+                if (portal != null)
+                    portal.transform.position = group.WaspSlot(index);
+                yield return null;
+            }
+        }
+        else
+        {
+            yield return new WaitForSeconds(config.spawnFxTime);
+        }
 
         if (GameManager.instance == null)
             yield break;

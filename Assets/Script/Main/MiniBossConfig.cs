@@ -117,14 +117,16 @@ public class MiniBossConfig : ScriptableObject
     [Min(1f)] public float chargeWallRideDistanceMul = 1.6f;   // 벽 타기 돌진(예고 중 울타리 뒤로 숨은 플레이어를 향함)의 거리 배율
 
     [Header("# 말벌 원 대형")]
-    [Min(0.5f)] public float waspStartRadius = 6f;
+    [Min(0.5f)] public float waspStartRadius = 9f;
     [Min(0.3f)] public float waspMinRadius = 0.8f;
     [Min(0.3f)] public float waspChaseRadius = 2.5f;              // 원 반경이 이만큼 줄면 대형을 풀고 각자 플레이어 추적                 // 끝까지 조여 오는 최소 반경
-    [Min(0f)] public float waspShrinkSpeed = 0.3f;
+    [Min(0f)] public float waspShrinkSpeed = 0.275f;
     [Min(0.05f)] public float waspHitInterval = 0.5f;
     [Min(0.5f)] public float waspWallOverlap = 1.15f;           // 몸 충돌 폭 = 처음 원에서 옆 말벌까지 간격 x 이 값 (1 이상이면 빈틈 없음)
     [Min(0f)] public float waspSpinSpeed = 0f;                  // 원을 따라 도는 속도 (도/초, 0이면 돌지 않음)
     [Min(0f)] public float waspCenterFollowSpeed = 0f;          // 원 중심이 플레이어를 따라가는 속도 (0이면 등장 위치에 고정)
+    public bool waspFollowBeforeSpawn = true;                   // 소환 이펙트 동안 원 중심이 플레이어를 따라감
+    [Min(0f)] public float waspSpawnLockTime = 0.15f;           // 등장 확정 이 시간(초) 전에 원 위치 고정
 
     [Header("# 사슴벌레")]
     [Min(0f)] public float rallyRadius = 5f;

@@ -12,6 +12,7 @@ public static class ExtraCards
 
     // 보관 슬롯에 들어 있는 카드 (없으면 null)
     public static ItemData.ItemType? Stored { get; private set; }
+    private static Item storedItem;                         // 보관한 카드 (아이콘·이름 표시용)
 
     private static RunConfig Config => RunConfig.Instance;
 
@@ -231,6 +232,8 @@ public static class ExtraCards
     public static bool CanOffer(Item item)
     {
         ItemData.ItemType type = item.data.itemType;
+        if (type == ItemData.ItemType.Super_Magnet && Config.superNetStorable && Stored == type)
+            return false;                                       // 슈퍼 그물망을 이미 보관 중이면 안 나옴
         if (!IsExtra(type))
             return true;
 
@@ -321,9 +324,16 @@ public static class ExtraCards
             case ItemData.ItemType.BombBarrel:
             case ItemData.ItemType.ParalysisToad:
             case ItemData.ItemType.Food:
-                Stored = item.data.itemType;
+                Store(item);
                 break;
         }
+    }
+
+    // 보관 슬롯에 넣기 (이미 있으면 교체)
+    public static void Store(Item item)
+    {
+        Stored = item.data.itemType;
+        storedItem = item;
     }
 
     // ---------------------------------------------------------------
@@ -333,9 +343,10 @@ public static class ExtraCards
     {
         get
         {
-            if (Stored == null || !cards.TryGetValue(Stored.Value, out Item item) || item == null)
-                return null;
-            return item.data.itemIcon;
+            if (Stored == ItemData.ItemType.Super_Magnet && GimmickCatalog.Instance.superMagnetIcon != null)
+                return GimmickCatalog.Instance.superMagnetIcon;   // 붉은 그물
+            Item item = StoredItem;
+            return item != null ? item.data.itemIcon : null;
         }
     }
 
@@ -343,9 +354,20 @@ public static class ExtraCards
     {
         get
         {
-            if (Stored == null || !cards.TryGetValue(Stored.Value, out Item item) || item == null)
-                return "";
-            return item.data.itemName;
+            Item item = StoredItem;
+            return item != null ? item.data.itemName : "";
+        }
+    }
+
+    private static Item StoredItem
+    {
+        get
+        {
+            if (Stored == null)
+                return null;
+            if (cards.TryGetValue(Stored.Value, out Item item) && item != null)
+                return item;
+            return storedItem;
         }
     }
 
@@ -370,6 +392,10 @@ public static class ExtraCards
                 foodEndTime = Time.time + c.foodDuration;
                 PlayClip(c.foodSound);
                 SpriteFx.FoodAura(gm.player.transform, c.foodDuration);   // 버프 동안 발밑 금빛 고리 + 작은 불꽃
+                break;
+            case ItemData.ItemType.Super_Magnet:
+                Item.Super_Magnet = 1;                          // 슈퍼 그물망 발동 (GameManager에서 피버 시작)
+                GameManager.supermagnetcheck = 0;
                 break;
         }
 

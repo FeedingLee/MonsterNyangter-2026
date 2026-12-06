@@ -105,7 +105,7 @@ MonoBehaviour:
     - {fileID: 75895356, guid: 372f1e8cf948f8244822895bf102fdf1, type: 3}
   - displayName: "\uBE44\uB4DC\uB860"
     kind: 2
-    count: 20
+    count: 48
     healthMul: 10
     attackMul: 1.5
     speedMul: 1
@@ -180,10 +180,10 @@ MonoBehaviour:
   chargeReaimOnRelease: 0
   chargeChainWarnTime: 0.5
   chargeWallRideDistanceMul: 1.6
-  waspStartRadius: 6
+  waspStartRadius: 9
   waspMinRadius: 0.8
   waspChaseRadius: 2.5
-  waspShrinkSpeed: 0.3
+  waspShrinkSpeed: 0.275
   waspHitInterval: 0.5
   waspWallOverlap: 1.15
   waspSpinSpeed: 0

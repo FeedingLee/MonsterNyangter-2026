@@ -309,6 +309,11 @@ public class Item : MonoBehaviour
                 GameManager.expbonuscheck = 0;
                 break;
             case ItemData.ItemType.Super_Magnet:
+                if (RunConfig.Instance.superNetStorable)
+                {
+                    ExtraCards.Store(this);   // Q 슬롯에 보관, 사용할 때 발동
+                    break;
+                }
                 Super_Magnet = 1;
                 GameManager.supermagnetcheck = 0;
                 break;

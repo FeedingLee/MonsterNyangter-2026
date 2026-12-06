@@ -545,6 +545,7 @@ public class RunConfig : ScriptableObject
     public Color toadFlashColor = new Color(0.4f, 0.85f, 1f, 0.7f);
     public Color stunnedTint = new Color(0.6f, 0.8f, 1f, 1f);                 // 마비된 적 색
 
+    public bool superNetStorable = true;                                       // 슈퍼 그물망을 고르면 Q 슬롯에 보관 (끄면 즉시 발동)
     [Min(0.5f)] public float foodDuration = 20f;                               // 음식 섭취: 지속 시간
     [Min(0f)] public float foodDamage = 0.3f;                                  // 공격력 +30%
     [Min(0f)] public float foodMoveSpeed = 0.15f;                              // 이동속도 +15%
