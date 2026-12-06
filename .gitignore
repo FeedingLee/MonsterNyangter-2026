@@ -36,3 +36,6 @@ mono_crash.*
 
 # 기타 파일 무시
 .DS_Store
+
+# 플레이 녹화 영상 (Gemini 검토용, 공유하지 않음)
+/Recordings/
