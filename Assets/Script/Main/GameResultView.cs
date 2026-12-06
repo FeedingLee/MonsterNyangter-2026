@@ -49,7 +49,7 @@ public class GameResultView : MonoBehaviour
         counting = false;
         GameManager gm = GameManager.instance;
         int nights = Nights;
-        int hellGems = cleared ? RunConfig.Instance.morningCards.HellClearGems(MorningChoice.UsedHellCount) : 0;   // 실패는 지급 없음
+        int hellGems = cleared ? RunConfig.Instance.morningCards.HellClearGems(MorningChoice.UsedHellCount) + MorningChoice.BeastClearGems : 0;   // 실패는 지급 없음, 맹수의 분노는 별도로 더함
         List<int> gems = GemSave.GrantRunReward(cleared, nights, hellGems, out List<GemSave.SpecialGem> specials);
 
         if (gm != null && gm.uiResult != null)

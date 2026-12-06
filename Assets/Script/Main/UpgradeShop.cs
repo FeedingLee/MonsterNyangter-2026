@@ -492,7 +492,8 @@ public class UpgradeShop : MonoBehaviour
         while (RunStats.ShopOffer.Count < count && guard++ < 200)
         {
             ShopCard card = new ShopCard { grade = RollGrade() };
-            if (card.grade == ShopGrade.Gold && cat.specials.Count > 0 && Random.value < cat.goldSpecialRate)
+            float specialRate = MorningChoice.OpenCampShop ? RunConfig.Instance.morningCards.openCampSpecialRate : cat.goldSpecialRate;   // 무방비 캠프: 이 판만 덮어씀
+            if (card.grade == ShopGrade.Gold && cat.specials.Count > 0 && Random.value < specialRate)
             {
                 card.specialIndex = Random.Range(0, cat.specials.Count);
             }
@@ -515,7 +516,7 @@ public class UpgradeShop : MonoBehaviour
 
     private ShopGrade RollGrade()
     {
-        Vector3 r = cat.gradeRates;
+        Vector3 r = MorningChoice.OpenCampShop ? RunConfig.Instance.morningCards.openCampTierRate : cat.gradeRates;   // 무방비 캠프: StatCatalog 기본값은 그대로
         float total = Mathf.Max(0.0001f, r.x + r.y + r.z);
         float roll = Random.value * total;
         if (roll < r.x) return ShopGrade.Bronze;

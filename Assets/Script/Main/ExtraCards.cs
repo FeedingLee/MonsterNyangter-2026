@@ -133,6 +133,7 @@ public static class ExtraCards
 
     public static int Level(ItemData.ItemType type)
     {
+        if (RunStats.SealGains && IsStatCard(type)) return 0;   // 세탁 중!: 레벨업 전투 기믹 효과 봉인 (카드 단계는 그대로)
         return cards.TryGetValue(type, out Item item) && item != null ? item.level : 0;
     }
 

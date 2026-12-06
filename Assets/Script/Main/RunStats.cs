@@ -32,9 +32,25 @@ public static class RunStats
         public StatSource source;
         public float value;          // 규칙 능력치: 변화량 (+0.04 = +4%) / 그 외: 곱할 배율 또는 더할 값
         public ModifierLife life;
+        public string tag;           // 묶어서 지울 때 쓰는 이름 (의뢰 조건 즉시 해제 등)
     }
 
     private static readonly List<Entry> entries = new List<Entry>();
+
+    // 세탁 중!: 규칙 능력치(16종)의 이득만 봉인 (손해는 그대로). 전투 기믹 효과는 ExtraCards.Level에서 봉인
+    private static bool sealGains;
+    public static bool SealGains
+    {
+        get => sealGains;
+        set { if (sealGains != value) { sealGains = value; dirty = true; } }
+    }
+
+    // 이 값이 봉인 대상 이득인지 (증가형 양수, 감소형 음수, 더하기 양수)
+    private static bool IsSealedGain(StatCatalog.StatDef def, float value)
+    {
+        if (!sealGains || def == null) return false;
+        return def.direction == StatDirection.Decrease ? value < 0f : value > 0f;
+    }
     private static float[] cache;
     private static bool dirty = true;
 
@@ -78,6 +94,7 @@ public static class RunStats
         ShopOffer.Clear();
         ShopPurchases = 0;
         LevelUpChoices = 3;
+        sealGains = false;
         dirty = true;
     }
 
@@ -99,18 +116,28 @@ public static class RunStats
 
     // 아침 선택지: 배율 곱하기 (예: 1.08 = +8%, 0 = 사용 불가)
     // 규칙 능력치는 아침 선택지 출처의 변화량(1.08 → +8%)으로 바꿔 규칙대로 계산한다.
-    public static void Multiply(RunStat stat, float value, ModifierLife life = ModifierLife.Permanent)
+    public static void Multiply(RunStat stat, float value, ModifierLife life = ModifierLife.Permanent, string tag = null)
     {
         bool rule = StatCatalog.Instance.Def(stat) != null && !IsAdditive(stat);
-        entries.Add(new Entry { stat = stat, source = StatSource.Morning, value = rule ? value - 1f : value, life = life });
+        entries.Add(new Entry { stat = stat, source = StatSource.Morning, value = rule ? value - 1f : value, life = life, tag = tag });
         dirty = true;
     }
 
     // 아침 선택지: 값 더하기 (Regen, EliteBonusCoins 등)
-    public static void Add(RunStat stat, float value, ModifierLife life = ModifierLife.Permanent)
+    public static void Add(RunStat stat, float value, ModifierLife life = ModifierLife.Permanent, string tag = null)
     {
-        entries.Add(new Entry { stat = stat, source = StatSource.Morning, value = value, life = life });
+        entries.Add(new Entry { stat = stat, source = StatSource.Morning, value = value, life = life, tag = tag });
         dirty = true;
+    }
+
+    // 같은 이름으로 넣은 효과를 기간과 관계없이 지금 제거 (의뢰 조건 즉시 해제)
+    public static void RemoveTag(string tag)
+    {
+        if (string.IsNullOrEmpty(tag)) return;
+        if (entries.RemoveAll(m => m.tag == tag) > 0)
+        {
+            dirty = true;
+        }
     }
 
     // 기간이 끝난 효과 제거
@@ -127,9 +154,10 @@ public static class RunStats
     public static float SourceTotal(RunStat stat, StatSource source)
     {
         float sum = 0f;
+        StatCatalog.StatDef def = StatCatalog.Instance.Def(stat);
         foreach (Entry e in entries)
         {
-            if (e.stat == stat && e.source == source) sum += e.value;
+            if (e.stat == stat && e.source == source && !IsSealedGain(def, e.value)) sum += e.value;
         }
         return sum;
     }
@@ -186,7 +214,7 @@ public static class RunStats
                 float sum = withExtra ? extra : 0f;
                 foreach (Entry e in entries)
                 {
-                    if (e.stat == stat) sum += e.value;
+                    if (e.stat == stat && !IsSealedGain(def, e.value)) sum += e.value;
                 }
                 return sum;
             }
@@ -201,7 +229,7 @@ public static class RunStats
                     float sum = withExtra && extra <= 0f && source == extraSource ? extra : 0f;
                     foreach (Entry e in entries)
                     {
-                        if (e.stat != stat || e.source != source) continue;
+                        if (e.stat != stat || e.source != source || IsSealedGain(def, e.value)) continue;
                         if (e.value > 0f) penalty *= 1f + e.value;
                         else sum += e.value;
                     }
@@ -219,7 +247,7 @@ public static class RunStats
                 float penalty = withExtra && extra < 0f ? Mathf.Max(floor, 1f + extra) : 1f;
                 foreach (Entry e in entries)
                 {
-                    if (e.stat != stat) continue;
+                    if (e.stat != stat || IsSealedGain(def, e.value)) continue;
                     if (e.value < 0f) penalty *= Mathf.Max(floor, 1f + e.value);
                     else sum += e.value;
                 }

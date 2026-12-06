@@ -14,7 +14,8 @@ public class NightDefense : MonoBehaviour
     public int BaseHp { get; private set; }
     public int DamageHits { get; private set; }               // 이번 판 기지 피해 횟수 (질주하는 밤 의뢰: 오늘 밤 피해 0 판정)
     // 기지 최대 체력 (아침 선택지 배수진: 영구 x0.5)
-    public int BaseMaxHp => Mathf.Max(1, Mathf.RoundToInt(RunConfig.Instance.baseMaxHp * RunStats.Get(RunStat.BaseMaxHp)));
+    public int BaseMaxHp => FixedBaseMaxHp > 0 ? FixedBaseMaxHp : Mathf.Max(1, Mathf.RoundToInt(RunConfig.Instance.baseMaxHp * RunStats.Get(RunStat.BaseMaxHp)));
+    public static int FixedBaseMaxHp { get; set; }           // 아침 선택지 배수진: 기지 최대 체력 고정값 (0 = 없음, 새 판에 MorningChoice.ResetRun이 0으로)
 
     // 아침 선택지 기지 수리: 최대치를 넘지 않게 회복
     public void Repair(int amount)
@@ -66,7 +67,7 @@ public class NightDefense : MonoBehaviour
     // 새 판 시작 (DayNightCycle.StartRun)
     public void ResetRun()
     {
-        BaseHp = config.baseMaxHp;
+        BaseHp = BaseMaxHp;                                  // 배수진 고정값이 이미 있으면 그 값으로
         DamageHits = 0;
         spawnTimer = 0f;
         ClearNight();

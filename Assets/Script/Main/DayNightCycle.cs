@@ -208,6 +208,7 @@ public class DayNightCycle : MonoBehaviour
 
             if (!bossStarted)
             {
+                if (phase == Phase.Day) MorningQuest.Tick();        // 낮 의뢰 감시 (욕심쟁이의 가방 피격)
                 phaseTime += Time.deltaTime;
                 if (phase == Phase.Day && phaseTime >= DayLength && dayCount < LastDay)
                 {
@@ -270,6 +271,7 @@ public class DayNightCycle : MonoBehaviour
         phase = Phase.Night;
         phaseTime = 0f;
         nightIndex++;
+        MorningQuest.OnNightStart();                         // 밤 시작 시 해제되는 의뢰 조건 (엘리트 토벌)
         ShowBanner(endless ? "끝없는 밤이 이어진다냥..." : dayCount + "일차 밤이 찾아왔다냥!");
     }
 

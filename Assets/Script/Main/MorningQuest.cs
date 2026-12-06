@@ -18,6 +18,9 @@ public static class MorningQuest
         public System.Func<bool> check;                      // 판정 시 성공 여부
         public System.Action onSuccess;
         public System.Action onFail;
+        public System.Action tick;                           // 낮 동안 매 프레임 (욕심쟁이의 가방 피격 감시)
+        public System.Action onNightStart;                   // 밤 시작 (엘리트 토벌 조건 해제)
+        public System.Action onCancel;                       // 보스 등장·새 판으로 판정 없이 지울 때 (세탁 중! 봉인 해제)
         public string successText = "성공";
         public string failText = "실패";
 
@@ -32,7 +35,25 @@ public static class MorningQuest
     // 새 판
     public static void Reset()
     {
-        quests.Clear();
+        CancelAll();
+    }
+
+    // 낮 동안 매 프레임 (DayNightCycle.Update)
+    public static void Tick()
+    {
+        foreach (Quest q in new List<Quest>(quests))
+            if (q.state == State.Active) q.tick?.Invoke();
+    }
+
+    // 밤 시작 (BeginNight)
+    public static void OnNightStart()
+    {
+        foreach (Quest q in new List<Quest>(quests))
+        {
+            System.Action a = q.onNightStart;
+            q.onNightStart = null;                           // 끝없는 밤처럼 밤이 이어져도 한 번만
+            a?.Invoke();
+        }
     }
 
     public static void Start(Quest q)
@@ -54,6 +75,12 @@ public static class MorningQuest
     // 보스 등장: 판정 없이 삭제 (도전 효과 즉시 해제와 같이)
     public static void CancelAll()
     {
+        foreach (Quest q in new List<Quest>(quests))
+        {
+            System.Action a = q.onCancel;
+            q.onCancel = null;
+            a?.Invoke();
+        }
         quests.Clear();
     }
 

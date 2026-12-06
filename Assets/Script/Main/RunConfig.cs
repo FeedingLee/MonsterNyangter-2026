@@ -698,6 +698,25 @@ public class MorningCardValues
     [Min(1f)] public float rushSpeedMul = 1.4f;              // 질주하는 밤: 밤 몬스터 이동속도 배율 (이동 시간 = nightTravelTime / 배율, 대장 포함)
     [Min(0)] public int rushSuccessCoin = 150;               // 질주하는 밤 성공: 아침에 기지 주변 코인 흩뿌림
 
+    [Header("지옥 보상 (1206 수정)")]
+    [Min(0)] public int beastClearSpecialGem = 1;                // 맹수의 분노: 클리어 시 특수 젬 (지옥 누적 보상과 별도로 더함)
+    [Min(1)] public int lastStandBaseHp = 10;                    // 배수진: 기지 최대 체력 고정값
+    [Min(0f)] public float lastStandAtkAdd = 0.20f;              // 배수진: 공격력 +20% (아침 선택지 출처 영구)
+    [Min(0f)] public float lastStandStaminaAdd = 0.15f;          // 배수진: 스태미나 +15%
+    public Vector3 openCampTierRate = new Vector3(40f, 40f, 20f);  // 무방비 캠프: 이 판 상점 등급 확률 (브론즈/실버/골드)
+    [Range(0f, 1f)] public float openCampSpecialRate = 0.45f;    // 무방비 캠프: 이 판 골드 특수 선택지 확률
+
+    [Header("도전: 욕심쟁이의 가방 (오늘 낮)")]
+    [Range(0.1f, 1f)] public float greedMoveSpeedMul = 0.85f;    // 이동속도 배율 (손해)
+    [Min(1f)] public float greedDodgeCdMul = 1.5f;               // 회피 쿨타임 배율 (손해)
+    [Min(0)] public int greedSuccessCoin = 120;                  // 피격 0으로 낮 종료 시 플레이어 주변 코인 흩뿌림
+
+    [Header("도전: 세탁 중! (오늘 낮 이득 봉인 → 귀환 준비 때 영구 증가)")]
+    [Min(0f)] public float washAtkAdd = 0.08f;                   // 공격력 +8%
+    [Min(0f)] public float washStaminaAdd = 0.06f;               // 스태미나(공격 속도) +6%
+    [Min(0f)] public float washCdrAdd = 0.04f;                   // 공격 쿨타임 -4%
+    [Min(0f)] public float washMoveAdd = 0.2f;                   // 이동속도 +20%
+
     [System.Serializable]
     public class CardIconEntry
     {

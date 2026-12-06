@@ -33,6 +33,10 @@ public static class MorningChoice
     private static List<Choice> choices;
     private static readonly HashSet<string> usedHell = new HashSet<string>();
     public static int UsedHellCount => usedHell.Count;      // 이 판에서 고른 지옥 카드 수 (클리어 보상 기준)
+    public static bool UsedHell(string id) => usedHell.Contains(id);
+    public static bool OpenCampShop => usedHell.Contains("open_camp");   // 무방비 캠프: 이 판 상점 확률 덮어씀
+    // 맹수의 분노 클리어 보상 (지옥 누적 보상과 별도로 더함)
+    public static int BeastClearGems => usedHell.Contains("beast_rage") ? RunConfig.Instance.morningCards.beastClearSpecialGem : 0;
 
     private static Canvas canvas;
     private static RectTransform content;                    // 제목·카드·다시 뽑기 묶음 (화면 높이에 맞춰 축소)
@@ -44,6 +48,7 @@ public static class MorningChoice
     public static void ResetRun()
     {
         usedHell.Clear();
+        NightDefense.FixedBaseMaxHp = 0;                     // 배수진 고정값 해제
         MorningQuest.Reset();
         IsOpen = false;
     }
@@ -196,14 +201,13 @@ public static class MorningChoice
     {
         "claws", "light_step", "sniff", "cat_sense", "drive_hunt", "fasting", "seal_ultimate",
         "dark_hunt", "kill_quest", "dream_training", "glass_claws", "frenzy", "endless_night",
+        "heavy_bag",                                          // 1206: 욕심쟁이의 가방으로 대체
     };
 
     private static void Rework(List<Choice> list)
     {
         MorningCardValues v = RunConfig.Instance.morningCards;
         const ModifierLife Today = ModifierLife.UntilMorning;
-        foreach (Choice c in list)
-            if (System.Array.IndexOf(RetiredIds, c.id) >= 0) c.retired = true;
 
         void Put(Choice c, bool lastDayBan = false)
         {
@@ -230,12 +234,16 @@ public static class MorningChoice
                 RunStats.Multiply(RunStat.ExpGain, v.captureExpMul, Today);
                 RunStats.Multiply(RunStat.Damage, v.captureDamageMul, Today);   // 손해: 따로 곱
             }));
-        Put(C("elite_hunt", "엘리트 토벌", "오늘 낮 엘리트 처치 시\n냥냥코인 +" + v.eliteHuntCoins,
-            "오늘 낮 엘리트 " + v.eliteHuntChanceMul + "배 등장\n체력 " + v.eliteHuntHealthMul + "배", () =>
+        Put(WithQuest(C("elite_hunt", "엘리트 토벌", "오늘 낮 엘리트 처치 시\n냥냥코인 +" + v.eliteHuntCoins,
+            "오늘 낮 엘리트 " + v.eliteHuntChanceMul + "배 등장\n체력 " + v.eliteHuntHealthMul + "배\n(밤이 되면 해제)", () =>
             {
-                RunStats.Add(RunStat.EliteBonusCoins, v.eliteHuntCoins, Today);
-                RunStats.Multiply(RunStat.EliteChance, v.eliteHuntChanceMul, Today);
-                RunStats.Multiply(RunStat.EliteHealth, v.eliteHuntHealthMul, Today);
+                RunStats.Add(RunStat.EliteBonusCoins, v.eliteHuntCoins, Today, "elite_hunt");
+                RunStats.Multiply(RunStat.EliteChance, v.eliteHuntChanceMul, Today, "elite_hunt");
+                RunStats.Multiply(RunStat.EliteHealth, v.eliteHuntHealthMul, Today, "elite_hunt");
+            }), () => new MorningQuest.Quest
+            {
+                name = "엘리트 토벌",                                   // 목표 없음: '오늘'
+                onNightStart = () => RunStats.RemoveTag("elite_hunt"),  // 조건·보상은 밤 시작 때 해제
             }));
         Put(C("heavy_bag", "무거운 배낭", "즉시 냥냥코인 +" + v.heavyBagCoins,
             "이동속도 -" + Mathf.RoundToInt((1f - v.heavyBagMoveMul) * 100f) + "%\n(오늘)", () =>
@@ -311,31 +319,114 @@ public static class MorningChoice
                 RunStats.Multiply(RunStat.EliteHealth, v.marchEliteHealthMul);
                 RunStats.Multiply(RunStat.EliteDamage, v.marchEliteDamageMul);
             }, () => LevelableWeapons().Count > 0));
-        Put(H("beast_rage", "맹수의 분노", "즉시 레벨업 " + v.rageLevels + "회", "보스 체력 x" + v.rageBossHpMul + "\n(영구)", () =>
+        Put(H("beast_rage", "맹수의 분노", "클리어 시\n특수 젬 +" + v.beastClearSpecialGem, "보스 체력 x" + v.rageBossHpMul + "\n(영구)", () =>
             {
-                Levels(v.rageLevels);
-                RunStats.Multiply(RunStat.BossHp, v.rageBossHpMul);
+                RunStats.Multiply(RunStat.BossHp, v.rageBossHpMul);     // 보상은 결과 화면에서 (BeastClearGems)
             }));
         Put(H("cursed_gold", "저주받은 금화", "냥냥코인 +" + v.cursedCoins, "레벨업 선택지 " + v.cursedChoices + "장\n(영구, 보너스 선택 포함)", () =>
             {
                 CoinWallet.Add(v.cursedCoins);
                 RunStats.LevelUpChoices = v.cursedChoices;
             }, () => RunStats.LevelUpChoices > v.cursedChoices));
-        Put(H("last_stand", "배수진", "즉시 레벨업 " + v.lastStandLevels + "회\n냥냥코인 +" + v.lastStandCoins,
-            "기지 최대 체력 x" + v.lastStandBaseMul + "\n(영구)", () =>
+        Put(H("last_stand", "배수진", "공격력 +" + Pct(v.lastStandAtkAdd) + "%\n스태미나 +" + Pct(v.lastStandStaminaAdd) + "%\n(영구)",
+            "기지 최대 체력\n" + v.lastStandBaseHp + "으로 고정\n(영구)", () =>
             {
-                Levels(v.lastStandLevels);
-                CoinWallet.Add(v.lastStandCoins);
-                RunStats.Multiply(RunStat.BaseMaxHp, v.lastStandBaseMul);
-                if (NightDefense.Instance != null) NightDefense.Instance.ClampBaseHp();   // 넘으면 새 최대치로
+                NightDefense.FixedBaseMaxHp = v.lastStandBaseHp;                         // 기지 최대 체력 고정값
+                if (NightDefense.Instance != null) NightDefense.Instance.ClampBaseHp();   // 현재 체력도 그 값 이하로
+                RunStats.AddValue(RunStat.Damage, v.lastStandAtkAdd, StatSource.Morning);
+                RunStats.AddValue(RunStat.AttackSpeed, v.lastStandStaminaAdd, StatSource.Morning);
             }), true);
-        Put(H("open_camp", "무방비 캠프", "즉시 레벨업 " + v.openCampLevels + "회\n냥냥코인 +" + v.openCampCoins,
+        Put(H("open_camp", "무방비 캠프", "이 판 상점 등급 확률\n" + v.openCampTierRate.x + " / " + v.openCampTierRate.y + " / " + v.openCampTierRate.z + "%\n특수 선택지 " + Pct(v.openCampSpecialRate) + "%",
             "포탑 발판 영구 봉인\n지은 포탑 철거\n(영구)", () =>
             {
-                Levels(v.openCampLevels);
-                CoinWallet.Add(v.openCampCoins);
-                if (TurretSystem.Instance != null) TurretSystem.Instance.Seal();
+                if (TurretSystem.Instance != null) TurretSystem.Instance.Seal();        // 상점 확률은 UpgradeShop이 OpenCampShop으로 덮어씀
             }, () => TurretSystem.Instance != null && !TurretSystem.Instance.Sealed), true);
+
+        // 1206 신규 도전 (카드 목록 끝)
+        Put(Q("greed_bag", "욕심쟁이의 가방", "오늘 낮 피격 0회", "냥냥코인 " + v.greedSuccessCoin,
+            "오늘 낮 이동속도 -" + Mathf.RoundToInt((1f - v.greedMoveSpeedMul) * 100f) + "%,\n회피 쿨타임 +" + Mathf.RoundToInt((v.greedDodgeCdMul - 1f) * 100f) + "%",
+            "첫 피격 시 가방 터짐\n(조건 해제, 보상 없음)",
+            () =>
+            {
+                RunStats.Multiply(RunStat.MoveSpeed, v.greedMoveSpeedMul, Today, "greed_bag");      // 손해: 따로 곱
+                RunStats.Multiply(RunStat.DodgeCooldown, v.greedDodgeCdMul, Today, "greed_bag");
+            },
+            () => GreedQuest(v)));
+        Put(WithQuest(C("wash", "세탁 중!",
+            "귀환 준비 때 영구 증가\n공격력 +" + Pct(v.washAtkAdd) + "%, 스태미나 +" + Pct(v.washStaminaAdd) + "%\n쿨타임 -" + Pct(v.washCdrAdd) + "%, 이동속도 +" + Pct(v.washMoveAdd) + "%",
+            "오늘 낮 상점·젬·아침 선택지\n능력치 이득과\n전투 기믹 효과 봉인", () => RunStats.SealGains = true,
+            () => MainWeaponController.Current != null),          // 메인무기가 있을 때만
+            () => new MorningQuest.Quest
+            {
+                name = "세탁 중!",
+                judge = MorningQuest.Judge.DayEnd,
+                progress = () => "봉인 중",
+                successText = "완료",
+                check = () => true,                                 // 낮이 끝나면 완료
+                onSuccess = () =>
+                {
+                    RunStats.SealGains = false;
+                    RunStats.AddValue(RunStat.Damage, v.washAtkAdd, StatSource.Morning);
+                    RunStats.AddValue(RunStat.AttackSpeed, v.washStaminaAdd, StatSource.Morning);
+                    RunStats.AddValue(RunStat.Cooldown, -v.washCdrAdd, StatSource.Morning);
+                    RunStats.AddValue(RunStat.MoveSpeed, v.washMoveAdd, StatSource.Morning);
+                },
+                onCancel = () => RunStats.SealGains = false,       // 보스 등장·새 판: 봉인만 풀고 보상 없음
+            }));
+
+        // 제거 카드 표시는 Put으로 다시 만든 카드까지 포함되게 마지막에
+        foreach (Choice c in list)
+            if (System.Array.IndexOf(RetiredIds, c.id) >= 0) c.retired = true;
+    }
+
+    private static int Pct(float delta) => Mathf.RoundToInt(delta * 100f);
+
+    private static Choice WithQuest(Choice c, System.Func<MorningQuest.Quest> quest)
+    {
+        c.quest = quest;
+        return c;
+    }
+
+    // 욕심쟁이의 가방: 플레이어 체력이 실제로 줄면 즉시 실패 (보호막·패링·무적으로 막은 공격은 체력이 안 줄어 제외)
+    private static MorningQuest.Quest GreedQuest(MorningCardValues v)
+    {
+        GameManager gm = GameManager.instance;
+        float lastHp = gm.health, lastMax = gm.maxHealth;
+        MorningQuest.Quest q = new MorningQuest.Quest
+        {
+            name = "욕심쟁이의 가방",
+            judge = MorningQuest.Judge.DayEnd,
+            progress = () => "피격 0",
+            failText = "가방 터짐",
+            check = () => true,                                     // 낮 끝까지 진행 중이면 성공
+        };
+        q.onSuccess = () =>
+        {
+            RunStats.RemoveTag("greed_bag");                        // 조건은 오늘 낮까지
+            if (DayNightCycle.Instance != null && gm.player != null)
+                DayNightCycle.Instance.StartCoroutine(ColonyNest.Scatter(gm.player.transform.position, 0, v.greedSuccessCoin));
+        };
+        q.onFail = () =>
+        {
+            RunStats.RemoveTag("greed_bag");                        // 조건 즉시 해제, 보상 없음
+            if (gm.player != null)
+            {
+                // [임시] 가방 터짐 연출: 전용 그림이 없어 기존 금빛 반짝임·타격 효과 사용 (HANDOFF 임시 항목)
+                Vector3 p = gm.player.transform.position + Vector3.up * 0.6f;
+                SpriteFx.HitSpark(p, 1.6f);
+                SpriteFx.GoldSpark(p, 1.4f);
+            }
+            if (DayNightCycle.Instance != null) DayNightCycle.Instance.ShowBanner("가방이 터졌다냥...");
+        };
+        q.tick = () =>
+        {
+            // 최대 체력 변화로 깎인 것은 피격이 아님
+            if (gm.health < lastHp - 0.001f && Mathf.Abs(gm.maxHealth - lastMax) < 0.001f)
+                MorningQuest.FailNow(q);
+            lastHp = gm.health;
+            lastMax = gm.maxHealth;
+        };
+        return q;
     }
 
     // 5일 차(마지막 날) 아침인지
