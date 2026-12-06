@@ -693,6 +693,13 @@ public class MainWeaponController : MonoBehaviour
         awakening = true;
     }
 
+    // 시너지 공명·각성 끄기 (지옥 '가벼운 무장', WeaponSynergy.DisableAll에서 호출)
+    public void DisableSynergy()
+    {
+        resonance = false;
+        awakening = false;
+    }
+
     // 시너지 공명 효과 켜기 (WeaponSynergy.OnResonance에서 호출)
     public void EnableResonance()
     {

@@ -18,7 +18,7 @@ public static class DayMonsterStash
         RunConfig c = RunConfig.Instance;
         foreach (Enemy e in Object.FindObjectsOfType<Enemy>())
         {
-            if (!e.IsAlive || e.NightWave || e.ColonyGuard || e.Hiding)
+            if (!e.IsAlive || e.NightWave || e.ColonyGuard || e.Hiding || e.FeintChaser)   // 양동 작전 추격 몬스터도 제외
                 continue;
             monsters.Add(e.CaptureDayState());
             e.HideForNight(c.hideFxTime, c.hideSinkDistance);

@@ -102,6 +102,17 @@ public class Spawner : MonoBehaviour
         }
     }
 
+    // 양동 작전 추격 몬스터: 지정 위치에 그날 낮 일반 몬스터 (엘리트 없음, 체력·속도 배율)
+    public Enemy SpawnFeintChaserAt(Vector2 position, float hpMul, float speedMul)
+    {
+        GameObject go = GameManager.instance.pool.Get(0);
+        go.transform.position = position;
+        Enemy enemy = go.GetComponent<Enemy>();
+        enemy.Init(CurrentData, 1);                          // 일반 몬스터 경험치 구슬 1개
+        enemy.MakeFeintChaser(hpMul, speedMul);
+        return enemy;
+    }
+
     // 지정 위치에 그날 낮 일반 몬스터 하나 (엘리트 확률은 Spawn과 같은 규칙, 군락 호위용)
     public Enemy SpawnDayMonsterAt(Vector2 position)
     {

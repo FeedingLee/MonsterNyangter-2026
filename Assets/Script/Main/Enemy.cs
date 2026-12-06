@@ -314,6 +314,7 @@ public class Enemy : MonoBehaviour
     {
         IgnorePlayer(false);
         NightWave = false;
+        FeintChaser = false;
         nightPath = null;
         anim.speed = 1f;
         turretSlowUntil = 0f;
@@ -488,7 +489,7 @@ public class Enemy : MonoBehaviour
             if (GameManager.instance.isLive && !NoReward)
             {
                 if (NightWave) NightDefense.DropCoins(transform.position);   // 밤 웨이브: 냥냥코인 100%
-                else CoinWallet.OnEnemyKilled(transform.position, IsElite);
+                else if (!FeintChaser) CoinWallet.OnEnemyKilled(transform.position, IsElite);   // 양동 작전 추격 몬스터: 코인 없음
             }
             if (NightWave)
             {
@@ -759,6 +760,7 @@ public class Enemy : MonoBehaviour
         ClearGuard();
         IgnorePlayer(false);
         NightWave = false;
+        FeintChaser = false;
         nightPath = null;
         anim.speed = 1f;
         if (rallyFx != null) Destroy(rallyFx);
@@ -777,6 +779,17 @@ public class Enemy : MonoBehaviour
     // 풀 오브젝트는 밤 웨이브가 다시 꺼내 쓰므로 상태를 기록으로 저장하고, 다음 날 새로 꺼내 되돌림
     // ---------------------------------------------------------------
     public bool ColonyGuard { get; set; }                     // 군락 호위 몬스터 (은신 보관 제외)
+
+    // 양동 작전 추격 몬스터 (FeintNight): 코인 없음, 은신 보관·재배치·포탑 표적 제외
+    public bool FeintChaser { get; private set; }
+
+    public void MakeFeintChaser(float hpMul, float speedMul)
+    {
+        FeintChaser = true;
+        maxHealth *= hpMul;
+        health = maxHealth;
+        speed *= speedMul;
+    }
 
     // ---------------------------------------------------------------
     // 군락 호위 (ColonySystem): 플레이어가 다가오거나 무리가 공격받기 전까지 둥지 근처에서 서성임, 머리 위 붉은 표시

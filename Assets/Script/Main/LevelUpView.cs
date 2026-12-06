@@ -259,6 +259,8 @@ public class LevelUpView : MonoBehaviour
     {
         if (levelUp == null || index >= levelUp.CurrentChoices.Count)
             return;
+        if (LevelUp.IsLocked(levelUp.CurrentChoices[index]))
+            return;                                                  // 가벼운 무장: 검은 보조무기 카드는 선택 불가
         CardView v = cards[index];
         bool doubleClick = selected == index && Time.unscaledTime - v.lastClick < 0.35f;
         v.lastClick = Time.unscaledTime;
@@ -275,6 +277,8 @@ public class LevelUpView : MonoBehaviour
         if (levelUp == null || selected < 0 || selected >= levelUp.CurrentChoices.Count)
             return;
         Item item = levelUp.CurrentChoices[selected];
+        if (LevelUp.IsLocked(item))
+            return;
         Button button = item.GetComponent<Button>();
         if (button != null && button.interactable)
         {
@@ -302,7 +306,9 @@ public class LevelUpView : MonoBehaviour
             CardView v = cards[i];
             float goal = i == selected ? cat.cardSelectedScale : 1f + (cat.cardHoverScale - 1f) * v.hover;
             v.rect.localScale = Vector3.Lerp(v.rect.localScale, Vector3.one * goal, k);
-            v.frame.color = selected >= 0 && i != selected ? cat.cardDimColor : Color.white;
+            bool locked = levelUp != null && i < levelUp.CurrentChoices.Count && LevelUp.IsLocked(levelUp.CurrentChoices[i]);
+            v.frame.color = locked ? cat.cardLockedColor : selected >= 0 && i != selected ? cat.cardDimColor : Color.white;   // 가벼운 무장: 보조무기 카드는 검게
+            v.icon.color = locked ? cat.cardLockedColor : Color.white;
         }
         confirm.interactable = selected >= 0;
 

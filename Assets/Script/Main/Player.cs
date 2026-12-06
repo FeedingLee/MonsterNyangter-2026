@@ -287,6 +287,11 @@ public class Player : MonoBehaviour
         lastHitSoundTime = Time.time;
     }
 
+    // 지금 회피 쿨타임 (상점 강화·아침 선택지 반영, 가벼운 무장이면 고정값 x 리스크 증가만)
+    public float DodgeCooldownNow => MorningChoice.LightArmor
+        ? RunConfig.Instance.morningCards.lightDodgeCooldown * RunStats.PenaltyScale(RunStat.DodgeCooldown)
+        : dodgeCooldown * RunStats.Get(RunStat.DodgeCooldown);
+
     // 회피 시작 (게임 정지, 넉백 중, 회피 중, 고정 중, 쿨타임 중에는 무시)
     public void TryDodge()
     {
@@ -295,11 +300,15 @@ public class Player : MonoBehaviour
 
         isDodging = true;
         dodgeDir = lastMoveDir;               // 입력이 있으면 현재 방향, 없으면 마지막 이동 방향
-        dodgeRemaining = dodgeDistance;
-        dodgeSpeed = dodgeDistance / dodgeMoveTime;
-        invincibleEndTime = Time.time + dodgeInvincibleTime;
+        // 지옥 '가벼운 무장': 쿨타임 고정값(감소 효과 무시, 리스크 증가만 곱함)·거리 배율·무적 시간 변경
+        bool light = MorningChoice.LightArmor;
+        MorningCardValues lv = RunConfig.Instance.morningCards;
+        float distance = dodgeDistance * (light ? lv.lightDodgeDistanceMul : 1f);
+        dodgeRemaining = distance;
+        dodgeSpeed = distance / dodgeMoveTime;
+        invincibleEndTime = Time.time + (light ? lv.lightDodgeInvincible : dodgeInvincibleTime);
         GimmickCards.OnDodge();                              // 회피 반격
-        float cooldown = dodgeCooldown * RunStats.Get(RunStat.DodgeCooldown);   // 상점 강화, 아침 선택지 반영
+        float cooldown = DodgeCooldownNow;
         dodgeReadyTime = Time.time + cooldown;
         appliedCooldown = cooldown;
 

@@ -211,6 +211,7 @@ public class GimmickCatalog : ScriptableObject
     [Min(1f)] public float cardHoverScale = 1.03f;
     [Min(1f)] public float cardSelectedScale = 1.06f;
     public Color cardDimColor = new Color(0.8f, 0.77f, 0.73f, 1f);
+    public Color cardLockedColor = new Color(0.25f, 0.25f, 0.25f, 1f);   // 고를 수 없는 카드 (가벼운 무장: 보조무기 카드)
     public Color textDark = new Color(0.27f, 0.15f, 0.07f, 1f);
     public Color textLight = new Color(0.97f, 0.91f, 0.79f, 1f);
     public Color textAccent = new Color(0.2f, 0.5f, 0.12f, 1f);

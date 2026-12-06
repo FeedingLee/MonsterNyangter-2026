@@ -68,6 +68,8 @@ public class WeaponSynergy : MonoBehaviour
     // 단계 판정 (단계는 올라가기만 함)
     public static void Evaluate()
     {
+        if (MorningChoice.LightArmor)
+            return;                                          // 가벼운 무장: 보조무기 레벨이 남아 있어도 시너지 발동 안 함
         MainWeaponController main = MainWeaponController.Current;
         WeaponSynergyData.Entry entry = CurrentEntry;
         if (main == null || entry == null)
@@ -97,6 +99,14 @@ public class WeaponSynergy : MonoBehaviour
             pendingPopup = stage;
         }
         EnsureInstance();
+    }
+
+    // 지옥 '가벼운 무장': 이미 켜진 공명·각성까지 전부 끔 (이후 Evaluate도 막힘)
+    public static void DisableAll()
+    {
+        Current = Stage.None;
+        pendingPopup = Stage.None;
+        if (MainWeaponController.Current != null) MainWeaponController.Current.DisableSynergy();
     }
 
     // 새 판 시작 시 초기화

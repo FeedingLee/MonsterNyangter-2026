@@ -706,6 +706,19 @@ public class MorningCardValues
     public Vector3 openCampTierRate = new Vector3(40f, 40f, 20f);  // 무방비 캠프: 이 판 상점 등급 확률 (브론즈/실버/골드)
     [Range(0f, 1f)] public float openCampSpecialRate = 0.45f;    // 무방비 캠프: 이 판 골드 특수 선택지 확률
 
+    [Header("지옥: 양동 작전 (매일 밤 추격 몬스터)")]
+    [Min(0.1f)] public float feintSpawnInterval = 2.0f;          // 추격 몬스터 소환 간격 (초)
+    [Min(0)] public int feintMaxAlive = 20;                      // 동시 수 상한
+    [Min(0f)] public float feintSpawnMargin = 1.0f;              // 밤 시야 반경 바깥 여유 거리 (월드 단위)
+    [Min(0.01f)] public float feintHpMul = 0.5f;                 // 그날 낮 몬스터 체력 배율
+    [Min(0.01f)] public float feintSpeedMul = 0.7f;              // 그날 낮 몬스터 이동속도 배율
+    [Range(0.1f, 1f)] public float feintDefenseSpeedMul = 0.85f; // 디펜스(밤 웨이브) 몬스터 이동속도 배율 (대장 포함)
+
+    [Header("지옥: 가벼운 무장 (보조무기 비활성, 회피 변경)")]
+    [Min(0.05f)] public float lightDodgeCooldown = 1.0f;         // 회피 쿨타임 고정값 (감소 효과 무시, 리스크 증가는 곱함)
+    [Min(0f)] public float lightDodgeDistanceMul = 0.5f;         // 회피 거리 배율
+    [Min(0f)] public float lightDodgeInvincible = 0.2f;          // 회피 무적 시간 (기본 0.3)
+
     [Header("도전: 욕심쟁이의 가방 (오늘 낮)")]
     [Range(0.1f, 1f)] public float greedMoveSpeedMul = 0.85f;    // 이동속도 배율 (손해)
     [Min(1f)] public float greedDodgeCdMul = 1.5f;               // 회피 쿨타임 배율 (손해)

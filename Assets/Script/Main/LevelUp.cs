@@ -330,6 +330,17 @@ public class LevelUp : MonoBehaviour
         // 3. 장수가 모자라면 남은 소모품으로 채움
         TakeRandom(consumables, chosen, count);
 
+        // 4. 가벼운 무장: 보조무기 카드는 검게 나오고 못 고름. 전부 못 고르면 한 장을 빼고 그 자리에 소모품
+        if (chosen.Count > 0 && chosen.TrueForAll(IsLocked))
+        {
+            List<Item> left = consumables.FindAll(item => !chosen.Contains(item));
+            if (left.Count > 0)
+            {
+                int slot = Random.Range(0, chosen.Count);
+                chosen[slot] = left[Random.Range(0, left.Count)];
+            }
+        }
+
         CurrentChoices.Clear();
         CurrentChoices.AddRange(chosen);
         foreach (Item item in chosen)
@@ -378,6 +389,12 @@ public class LevelUp : MonoBehaviour
     public static bool IsWeapon(Item item)
     {
         return item.data.itemType <= ItemData.ItemType.Lance;
+    }
+
+    // 고를 수 없는 카드 (가벼운 무장: 보조무기 카드)
+    public static bool IsLocked(Item item)
+    {
+        return MorningChoice.LightArmor && IsWeapon(item);
     }
 
     public static bool IsConsumable(Item item)

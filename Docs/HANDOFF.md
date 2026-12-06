@@ -127,7 +127,7 @@
 - R 정밀 저격: 사거리 `sniperRadius` 2, 스코프 렌즈 지름을 피해 지름에 맞춤(`scopeFitRange`, `scopeRangeFit` 1), 어둠 그림 바깥 어둠 판 4장(`darkEdges`), 어두움은 Firing·Idle에서도 0.25초에 걸쳐 끝까지. 소리: 조준 시작음 없음(`scopeInSound` 비움), 발사 `[MHS]HeavyBow_R_Shoot`를 `sniperShotSoundStart` 0.5초부터, 한 발 뒤 `shellDropDelay` 0.6초에 `[MHS]HeavyBow_R_Reload`(마지막 탄 뒤 없음), 종료음 없음(`scopeOutSound` 비움).
 
 ### 아침 선택지 (MorningChoice)
-- 19장(성장 6 / 도전 7 / 지옥 6), 수치 `RunConfig.morningCards`. 제거 14장(끝없는 밤·무거운 배낭 포함)은 `retired`(데이터 유지, `Rework` 끝에서 표시).
+- 21장(성장 6 / 도전 7 / 지옥 8), 수치 `RunConfig.morningCards`. 제거 14장(끝없는 밤·무거운 배낭 포함)은 `retired`(데이터 유지, `Rework` 끝에서 표시).
 - 도전 목표 없는 카드(생포 의뢰·엘리트 토벌)는 '의뢰: 이름 (오늘)'. 엘리트 토벌 조건·보상은 밤 시작 때 해제(`RunStats` tag "elite_hunt" + `MorningQuest.onNightStart`).
 - 욕심쟁이의 가방(greed_bag): 오늘 낮 이동속도 x`greedMoveSpeedMul` 0.85·회피 쿨타임 x`greedDodgeCdMul` 1.5(손해, tag "greed_bag"). 목표 낮 피격 0회 = 플레이어 체력이 실제로 줄면 실패(최대 체력 변화로 깎인 것 제외, `MorningQuest.Tick`이 낮 동안 감시) → 즉시 조건 해제·'가방 터짐'·배너, 보상 없음. 낮 끝 성공 시 조건 해제 + 플레이어 주변 코인 `greedSuccessCoin` 120 흩뿌림.
 - 세탁 중!(wash, 메인무기 있을 때만): 오늘 낮 `RunStats.SealGains` = 규칙 능력치 16종의 이득(증가형 양수·감소형 음수·더하기 양수, 출처 무관)과 레벨업 전투 기믹(`ExtraCards.Level`이 `IsStatCard`면 0) 봉인, 손해는 유지. 낮 끝(귀환 준비) 봉인 해제 + '아침 선택지' 출처 영구 공격력 +`washAtkAdd` 0.08·스태미나 +`washStaminaAdd` 0.06·쿨타임 -`washCdrAdd` 0.04·이동속도 +`washMoveAdd` 0.2. 보스 등장·새 판은 `onCancel`로 봉인만 해제. 판 표시 '봉인 중' → '완료'.
@@ -138,13 +138,15 @@
 - 맹수의 분노: 대가 보스 체력 x1.25, 보상은 클리어 특수 젬(즉시 레벨업 삭제).
 - 배수진: 기지 최대 체력 `lastStandBaseHp` 10 고정(`NightDefense.FixedBaseMaxHp`, 새 판에 0), 현재 체력도 그 이하로. 보상 '아침 선택지' 출처 영구 공격력 +`lastStandAtkAdd` 0.20·스태미나 +`lastStandStaminaAdd` 0.15. 대장 1마리 입구 도달(-10)이면 실패.
 - 무방비 캠프: 포탑 영구 봉인·철거, 보상은 이 판 상점 등급 확률 `openCampTierRate` 40/40/20·골드 특수 선택지 `openCampSpecialRate` 0.45로 덮어씀(`MorningChoice.OpenCampShop`, StatCatalog 기본값 60/30/10·0.3은 그대로).
+- 양동 작전(feint): 고른 뒤 매일 밤 `FeintNight`가 `feintSpawnInterval` 2초마다 1마리, 동시 `feintMaxAlive` 20 이하. 위치 = 플레이어 기준 밤 시야 반경(화면 높이 x `nightVisionRadius` x 밤 시야 배율) + `feintSpawnMargin` 1.0, 맵 밖이면 다른 방향. 그날 낮 몬스터(엘리트 없음, 낮 풀 pool 0) 체력 x`feintHpMul` 0.5·속도 x`feintSpeedMul` 0.7, 플레이어 추격(`Enemy.FeintChaser`, `Spawner.SpawnFeintChaserAt`). 코인 없음·경험치 구슬 1개. 은신 보관·`RePostion` 제외, 포탑은 밤 웨이브만 노려 자동 제외. 아침 전환(`NightDefense.ClearNight`)에 보상 없이 소멸. 디펜스 몬스터 이동 시간 / `feintDefenseSpeedMul` 0.85(대장 포함, 영구) → 25 → 29.4초.
+- 가벼운 무장(light_armor, 메인무기 있을 때만): 고르는 즉시 메인이 아닌 `Weapon` 오브젝트 전부 `SetActive(false)` + `WeaponSynergy.DisableAll`(이미 켜진 공명·각성 끔, 이후 `Evaluate` 막힘). 레벨업 보조무기 카드는 `LevelUp.IsLocked` → `LevelUpView`에서 검게(`GimmickCatalog.cardLockedColor`) 선택 불가, `Item.OnClick`도 무시. 세 장 모두 잠기면 무작위 한 장을 소모품으로 교체. `LevelableWeapons`가 빈 목록(무기 손질·엘리트의 행진 대상 없음). 회피: 쿨타임 `lightDodgeCooldown` 1.0초 고정 x 리스크 증가만(`RunStats.PenaltyScale`, 상점·젬 감소 무시), 거리 x`lightDodgeDistanceMul` 0.5, 무적 `lightDodgeInvincible` 0.2초. 능력치 판 회피 쿨타임도 `Player.DodgeCooldownNow`.
 - 기지 수리 등장: 기지 체력 < 현재 기지 최대 체력.
 - 능력치: `TurretCost`(공병 고양이 x0.7), `NightTravelTime`(질주하는 밤 1/`rushSpeedMul` 1.4), `MiniBossHealthToday`(현상금 x`bountyHpMul` 1.5), `MiniBossBounty`(1보다 크면 그때 새로 나온 무리를 현상금 대상으로 표시), `BaseMaxHp`(현재 사용 카드 없음, 배수진은 고정값), `NightHpAdd`(피의 계약 0.3), `NightBossExtra`, `EliteScale`(엘리트의 행진 x1.5). 생포 의뢰 공격력 -25%는 손해로 따로 곱.
 - 의뢰 판정 `MorningQuest`: 도전 카드를 고르면 의뢰 1개(목표·판정 시점·성공/실패 처리). 판정 = 낮 끝(귀환 준비 시작) 또는 밤 끝(아침 전환), 아침마다 줄 삭제, 보스 등장 시 판정 없이 삭제. 능력치 판 효과 영역 '의뢰: 이름 (진행)' 진행 주황 / 성공 초록 / 실패 회색(`questColor` 등), 목표 없는 카드는 '(오늘)'. 카드 문구 ▲ '목표/성공', ▼ '조건/실패'(`MorningChoice.Q`).
 - 둥지 습격: 목표 둥지 2곳 파괴('둥지 n/2'), 낮 끝 판정, 성공 코인 +`raidBothBonusCoin` 50(지갑 직접), 실패 손해는 기존 못 깬 곳마다 밤 체력 +30%.
 - 우두머리 현상금: 그날 새로 나온 무리만 대상(`Group.bounty`, 은신 후 재등장 무리 제외), 체력 x1.5·공격 x`bountyAtkMul` 1.2(`Group.attackMul`, 실패 뒤에도 유지), 머리 위 표식 `bountyMarker`(Day Risk 현상금 수배지). '무리 n/m', 낮 끝 판정. 대상 무리 전멸 시 상자 코인 x2 + 레벨업 1. 실패 시 표식·현상금만 해제. 대상이 하나도 안 나오면 '대상 없음'(보상·손해 없음).
 - 질주하는 밤: 밤 몬스터 이동속도 +40%(대장 포함), 목표 오늘 밤 기지 피해 0(`NightDefense.DamageHits`), 아침 판정 성공 시 기지 입구 주변 코인 `rushSuccessCoin` 150 흩뿌림(`ColonyNest.Scatter` 재사용). 밤 코인 2배 삭제.
-- 카드 아이콘: Day Risk 시트(성장 6·도전 7·지옥 8, `DayRisk_<id>` 21장)를 `morningCards.cardIcons`로 연결, 없으면 기존 능력치 아이콘. greed_bag·wash 사용 중, feint·light_armor는 02-5·02-6용으로 연결만 됨.
+- 카드 아이콘: Day Risk 시트(성장 6·도전 7·지옥 8, `DayRisk_<id>` 21장)를 `morningCards.cardIcons`로 연결, 없으면 기존 능력치 아이콘. 신규 4장(greed_bag·wash·feint·light_armor) 모두 시트 아이콘 사용.
 - 피의 계약 = 레벨업 4·코인 200 / 밤 체력 +30%, 밤마다 대장 +1(2~3일 차 아침에만).
 - 카드 그림은 레벨업 카드와 통일(lv_card 틀, 등급 색 이름표, 효과 아이콘 = `MorningChoice.CardIcon`, 없으면 등급 아이콘), 보상(▲ 초록) / 위험(▼ 빨강), 단계판 '성장 · 즉시 / 도전 · 아침까지 / 지옥 · 영구'. `morningCardSize` 280x470, `morningCardSpacing` 300. 잘림 방지 `UiFitHeight`(`morningContentHeight` 860).
 

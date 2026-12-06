@@ -55,7 +55,7 @@ public class RePostion : MonoBehaviour
                 break;
             */
             case "Enemy":
-                if (TryGetComponent(out Enemy guard) && (guard.GuardIdle || guard.NightWave))
+                if (TryGetComponent(out Enemy guard) && (guard.GuardIdle || guard.NightWave || guard.FeintChaser))   // 추격 몬스터: 시야 안으로 옮겨지지 않게
                     break;                                   // 군락 호위 대기 중·밤 웨이브(경로로만 이동): 플레이어 쪽으로 재배치 안 함
                                                              // (밤 몬스터가 한 프레임 엉뚱한 곳·맵 밖으로 옮겨져 포탑이 빈 곳을 조준·발사하던 원인)
                 if (coll.enabled)

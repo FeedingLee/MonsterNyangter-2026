@@ -142,6 +142,7 @@ public class NightDefense : MonoBehaviour
         int day = DayNightCycle.Instance != null ? DayNightCycle.Instance.DayCount : 1;
         UpdateBossUnits(day);
         UpdateSpawnPhase(day);
+        FeintNight.Tick(Time.deltaTime);                     // 지옥 양동 작전: 시야 밖 추격 몬스터
     }
 
     // ---------------------------------------------------------------
@@ -164,6 +165,7 @@ public class NightDefense : MonoBehaviour
         spawnTimer = 0f;
         noRushUntil = 0f;
         SetPhase(SpawnPhase.Normal);                          // 첫 단계는 보통
+        FeintNight.BeginNight();
     }
 
     private void SetPhase(SpawnPhase p)
@@ -474,6 +476,7 @@ public class NightDefense : MonoBehaviour
             if (e != null && e.IsAlive && e.NightWave) e.Vanish();
         }
         alive.Clear();
+        FeintNight.ClearAll();                               // 양동 작전 추격 몬스터도 보상 없이 소멸
     }
 
     // 밤 몬스터 처치 보상: 냥냥코인 100% (코인 획득량 배율만큼 추가)

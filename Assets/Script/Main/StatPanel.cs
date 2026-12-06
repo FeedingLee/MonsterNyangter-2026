@@ -292,7 +292,7 @@ public class StatPanel : MonoBehaviour
         float attackSpeed = Character.WeaponSpeed * (1f + Gear.stamina_stat) * PlayerBuff.Stamina;
         float cooldown = 1f - Character.WeaponRate * Mathf.Max(0.05f, 1f - Gear.rate_stat) * PlayerBuff.RateScale;
         float move = player.memoryspeed * PlayerBuff.MoveSpeed * MainWeaponController.MoveSpeedScale;
-        float dodge = player.dodgeCooldown * RunStats.Get(RunStat.DodgeCooldown);
+        float dodge = player.DodgeCooldownNow;                // 가벼운 무장 고정값 포함
 
         Add("체력\t" + Mathf.CeilToInt(gm.health) + " / " + Mathf.CeilToInt(gm.maxHealth), Icon(RunStat.MaxHealthFlat));
         Add("공격력\t" + Percent(attack), Icon(RunStat.Damage));

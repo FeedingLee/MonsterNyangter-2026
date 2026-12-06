@@ -35,6 +35,7 @@ public static class MorningChoice
     public static int UsedHellCount => usedHell.Count;      // 이 판에서 고른 지옥 카드 수 (클리어 보상 기준)
     public static bool UsedHell(string id) => usedHell.Contains(id);
     public static bool OpenCampShop => usedHell.Contains("open_camp");   // 무방비 캠프: 이 판 상점 확률 덮어씀
+    public static bool LightArmor => usedHell.Contains("light_armor");   // 가벼운 무장: 보조무기·시너지 비활성, 회피 변경
     // 맹수의 분노 클리어 보상 (지옥 누적 보상과 별도로 더함)
     public static int BeastClearGems => usedHell.Contains("beast_rage") ? RunConfig.Instance.morningCards.beastClearSpecialGem : 0;
 
@@ -49,6 +50,7 @@ public static class MorningChoice
     {
         usedHell.Clear();
         NightDefense.FixedBaseMaxHp = 0;                     // 배수진 고정값 해제
+        FeintNight.ResetStats();
         MorningQuest.Reset();
         IsOpen = false;
     }
@@ -374,6 +376,16 @@ public static class MorningChoice
                 onCancel = () => RunStats.SealGains = false,       // 보스 등장·새 판: 봉인만 풀고 보상 없음
             }));
 
+        // 1206 신규 지옥 (카드 목록 끝)
+        Put(H("feint", "양동 작전", "밤 디펜스 몬스터\n이동속도 -" + Mathf.RoundToInt((1f - v.feintDefenseSpeedMul) * 100f) + "% (대장 포함)\n추격 몬스터 처치 경험치",
+            "매일 밤 시야 밖에서\n추격 몬스터 등장\n(코인 없음, 영구)", () =>
+            {
+                RunStats.Multiply(RunStat.NightTravelTime, 1f / Mathf.Max(0.01f, v.feintDefenseSpeedMul));   // 이동 시간 = nightTravelTime / 배율 (밤마다, 영구)
+            }));                                                 // 추격 몬스터는 FeintNight가 UsedHell("feint")로 판단
+        Put(H("light_armor", "가벼운 무장", "회피 쿨타임 " + v.lightDodgeCooldown + "초 고정\n회피 거리 x" + v.lightDodgeDistanceMul + ", 무적 " + v.lightDodgeInvincible + "초\n(영구)",
+            "보조무기 전부 비활성\n보조무기 획득·레벨업 불가\n공명·각성 시너지 꺼짐 (영구)", DisableSubWeapons,
+            () => MainWeaponController.Current != null));      // 메인무기가 있을 때만
+
         // 제거 카드 표시는 Put으로 다시 만든 카드까지 포함되게 마지막에
         foreach (Choice c in list)
             if (System.Array.IndexOf(RetiredIds, c.id) >= 0) c.retired = true;
@@ -482,7 +494,7 @@ public static class MorningChoice
     public static List<Item> LevelableWeapons()
     {
         List<Item> result = new List<Item>();
-        if (LevelUp.instance == null)
+        if (LevelUp.instance == null || LightArmor)          // 가벼운 무장: 무기 손질·엘리트의 행진 강화 대상 없음
             return result;
 
         foreach (Item item in LevelUp.instance.Items)
@@ -494,6 +506,16 @@ public static class MorningChoice
             }
         }
         return result;
+    }
+
+    // 가벼운 무장: 메인무기가 아닌 무기를 전부 끔 (공격·표시 중지) + 공명·각성 시너지 끔
+    private static void DisableSubWeapons()
+    {
+        foreach (Weapon w in Object.FindObjectsOfType<Weapon>())
+        {
+            if (w != null && !w.IsMain) w.gameObject.SetActive(false);
+        }
+        WeaponSynergy.DisableAll();
     }
 
     // 레벨이 가장 높은 무기 레벨 +1 (같으면 무작위)

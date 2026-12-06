@@ -257,6 +257,9 @@ public class Item : MonoBehaviour
 
     public void OnClick()
     {
+        if (LevelUp.IsLocked(this))
+            return;                                          // 가벼운 무장: 보조무기 획득·레벨업 불가
+
         switch(data.itemType)
         {
             case ItemData.ItemType.DualBlades:

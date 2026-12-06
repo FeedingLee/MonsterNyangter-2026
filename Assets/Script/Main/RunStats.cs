@@ -162,6 +162,22 @@ public static class RunStats
         return sum;
     }
 
+    // 손해(감소형의 양수, 증가형의 음수)만 곱한 배율 (가벼운 무장 회피 쿨타임: 감소 효과는 무시하고 리스크 증가만)
+    public static float PenaltyScale(RunStat stat)
+    {
+        StatCatalog cat = StatCatalog.Instance;
+        StatCatalog.StatDef def = cat.Def(stat);
+        if (def == null || def.direction == StatDirection.Additive) return 1f;
+        float scale = 1f;
+        foreach (Entry e in entries)
+        {
+            if (e.stat != stat) continue;
+            if (def.direction == StatDirection.Decrease && e.value > 0f) scale *= 1f + e.value;
+            else if (def.direction != StatDirection.Decrease && e.value < 0f) scale *= Mathf.Max(cat.minimumScale, 1f + e.value);
+        }
+        return scale;
+    }
+
     // 이 값을 더 얻었을 때의 최종값 (상점 카드의 누적 효과 표시용)
     public static float Preview(RunStat stat, float extraDelta, StatSource source = StatSource.Shop)
     {
