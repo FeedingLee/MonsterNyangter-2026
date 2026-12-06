@@ -99,6 +99,20 @@ MonoBehaviour:
   returnBuffIconGap: 4
   nightWalkAnimMul: 0.7
   nightKnockbackMinTime: 0.3
+  speedTypeRate: {x: 0.65, y: 0.2, z: 0.15}
+  normalSpeedJitter: 0.1
+  chargerWalkMul: 0.8
+  chargerDashMul: 2.5
+  chargerDashTime: 1.5
+  chargerDashRange: {x: 0.3, y: 0.7}
+  slowpokeMul: 0.6
+  phaseIntervalMul: {x: 1.6, y: 1, z: 0.4}
+  phaseCalmTime: {x: 4, y: 6}
+  phaseNormalTime: {x: 6, y: 10}
+  phaseRushTime: {x: 3, y: 5}
+  phaseWeight: {x: 1, y: 1, z: 1}
+  noRushAfterBoss: 3
+  phasePaceSlack: 4
   colonyPenaltyRate: 0.3
   colonyFirstDay: 2
   colonyLastDay: 4
@@ -149,7 +163,8 @@ MonoBehaviour:
   colonyWarningTime: 3
   colonyWarningFontSize: 38
   colonyWarningColor: {r: 1, g: 0.35, b: 0.3, a: 1}
-  colonyFailText: "\uAD70\uB77D\uC9C0 \uD30C\uAD34 \uC2E4\uD328 : \uC774\uBC88 \uBC24 \uBAAC\uC2A4\uD130 \uCCB4\uB825 +{0}%"
+  colonyFailText: "\uAD70\uB77D\uC9C0 \uD30C\uAD34 \uC2E4\uD328 : \uC774\uBC88 \uBC24
+    \uBAAC\uC2A4\uD130 \uCCB4\uB825 +{0}%"
   colonyPanelColor: {r: 0.55, g: 0.04, b: 0.03, a: 1}
   colonyPanelSize: {x: 880, y: 96}
   colonyTextOutline: 2
@@ -207,6 +222,7 @@ MonoBehaviour:
   baseHpColor: {r: 0.9, g: 0.3, b: 0.25, a: 1}
   returnTextY: -215
   morningCards:
+    hellClearGemTable: 00000000000000000100000002000000
     stretchLevels: 1
     pocketMoneyCoins: 30
     baseRepair: 25
@@ -220,11 +236,68 @@ MonoBehaviour:
     heavyBagMoveMul: 0.85
     nestRewardMul: 2
     nestCount: 2
+    raidNestHpMul: 1.5
+    raidBothBonusCoin: 50
     bountyBoxCoinMul: 2
     bountyLevels: 1
     bountyHealthMul: 1.5
+    bountyHpMul: 1.5
+    bountyAtkMul: 1.2
+    bountyMarker: {fileID: 5553664012559667796, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    bountyMarkerSize: 0.8
+    bountyMarkerHeight: 0.4
     rushCoinMul: 2
     rushTravelTime: 18
+    rushSpeedMul: 1.4
+    rushSuccessCoin: 150
+    cardIcons:
+    - id: stretch
+      icon: {fileID: 7352198978135847951, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: weapon_care
+      icon: {fileID: -7202727522814531969, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: pocket_money
+      icon: {fileID: 3829491384544436265, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: grooming
+      icon: {fileID: -4441165194202568599, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: base_repair
+      icon: {fileID: 4701230950614487382, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: engineer_cat
+      icon: {fileID: 8278934406090093493, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: capture_quest
+      icon: {fileID: 3060235060547563688, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: elite_hunt
+      icon: {fileID: 5677690229566922711, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: greed_bag
+      icon: {fileID: -914595366649171463, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: nest_raid
+      icon: {fileID: -3368179023648861241, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: boss_bounty
+      icon: {fileID: 5553664012559667796, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: rush_night
+      icon: {fileID: 3536975190204128559, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: wash
+      icon: {fileID: -668008998125703874, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: blood_pact
+      icon: {fileID: -826924450005887958, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: elite_march
+      icon: {fileID: -5019551955537409377, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: beast_rage
+      icon: {fileID: -589991279631399973, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: cursed_gold
+      icon: {fileID: 6141797951153684109, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: last_stand
+      icon: {fileID: -8395434425829478502, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: open_camp
+      icon: {fileID: 1390025296010599203, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: feint
+      icon: {fileID: -3387993975572274224, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: light_armor
+      icon: {fileID: -492582355672990122, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    - id: heavy_bag
+      icon: {fileID: -914595366649171463, guid: ee6c9095de630254bb19064e636b5fec, type: 3}
+    questColor: {r: 0.85, g: 0.45, b: 0.05, a: 1}
+    questSuccessColor: {r: 0.15, g: 0.55, b: 0.15, a: 1}
+    questFailColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
     bloodLevels: 4
     bloodCoins: 200
     bloodNightBuffMul: 1.5
@@ -621,6 +694,7 @@ MonoBehaviour:
   toadSound: {fileID: 8300000, guid: 7821d11a42eae4b839cc23092fd00c9f, type: 3}
   toadFlashColor: {r: 0.4, g: 0.85, b: 1, a: 0.7}
   stunnedTint: {r: 0.6, g: 0.8, b: 1, a: 1}
+  superNetStorable: 1
   foodDuration: 20
   foodDamage: 0.3
   foodMoveSpeed: 0.15

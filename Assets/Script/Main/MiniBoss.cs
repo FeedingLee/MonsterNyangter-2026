@@ -16,7 +16,8 @@ public class MiniBoss : MonoBehaviour
     public float Health { get; private set; }
 
     // 플레이어 접촉 피해 배율 (말벌은 자체 간격 피해라 0)
-    public float ContactDamageScale => Data != null && Data.kind != MiniBossConfig.Kind.Wasp ? Data.attackMul : 0f;
+    public float ContactDamageScale => Data != null && Data.kind != MiniBossConfig.Kind.Wasp ? Data.attackMul * GroupAttackMul : 0f;
+    private float GroupAttackMul => Group != null ? Group.attackMul : 1f;   // 우두머리 현상금 공격 강화
 
     private enum State { Chase, Warn, Charge, Summon }
 
@@ -318,6 +319,32 @@ public class MiniBoss : MonoBehaviour
         if (Data.kind == MiniBossConfig.Kind.Wasp && Group != null) Group.waspChasing = true;
         IsLive = true;
         if (!Alive.Contains(this)) Alive.Add(this);
+    }
+
+    // 우두머리 현상금 표식: 머리 위 (대상일 때만)
+    private SpriteRenderer bountyMark;
+    private void LateUpdate()
+    {
+        MorningCardValues v = RunConfig.Instance.morningCards;
+        bool show = Group != null && Group.bounty && v.bountyMarker != null && sr != null && sr.enabled;
+        if (!show)
+        {
+            if (bountyMark != null) bountyMark.enabled = false;
+            return;
+        }
+        if (bountyMark == null)
+        {
+            bountyMark = new GameObject("Bounty Mark").AddComponent<SpriteRenderer>();
+            bountyMark.transform.SetParent(transform, false);
+            bountyMark.sprite = v.bountyMarker;
+            bountyMark.sortingLayerID = sr.sortingLayerID;
+            bountyMark.sortingOrder = sr.sortingOrder + 5;
+        }
+        bountyMark.enabled = true;
+        float w = Mathf.Max(0.01f, v.bountyMarker.bounds.size.x);
+        Vector3 ls = transform.lossyScale;
+        bountyMark.transform.localScale = new Vector3(v.bountyMarkerSize / w / Mathf.Max(0.01f, Mathf.Abs(ls.x)), v.bountyMarkerSize / w / Mathf.Max(0.01f, Mathf.Abs(ls.y)), 1f);
+        bountyMark.transform.position = new Vector3(sr.bounds.center.x, sr.bounds.max.y + v.bountyMarkerHeight, transform.position.z);
     }
 
     private void Update()
@@ -970,7 +997,7 @@ public class MiniBoss : MonoBehaviour
         nextWaspHit = Time.time + config.waspHitInterval;
         if (p.IsInvincible || GimmickCards.TryShield())          // 보호막이면 이번 1회는 막음
             return;
-        gm.health -= config.contactDps * Data.attackMul * config.waspHitInterval * MainWeaponController.DamageTakenScale;
+        gm.health -= config.contactDps * Data.attackMul * GroupAttackMul * config.waspHitInterval * MainWeaponController.DamageTakenScale;
     }
 
     private void Die()

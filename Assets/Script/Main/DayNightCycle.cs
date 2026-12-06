@@ -256,12 +256,17 @@ public class DayNightCycle : MonoBehaviour
         phaseTime = 0f;
         DayMonsterStash.HideAll();                           // 낮 일반 몬스터·중간보스 땅속으로 (다음 날 낮에 다시 등장)
         if (config.returnPrepSound != null && AudioManager.instance != null) AudioManager.instance.PlayClip(config.returnPrepSound);
+        MorningQuest.OnDayEnd();                             // 낮 끝 의뢰 판정
         ReturnPrepStarted?.Invoke();
     }
 
     private void BeginNight(bool endless)
     {
-        if (phase != Phase.ReturnPrep) DayMonsterStash.HideAll();   // 끝없는 밤처럼 귀환 준비 없이 밤이 되면 지금 숨김
+        if (phase != Phase.ReturnPrep)
+        {
+            DayMonsterStash.HideAll();                       // 끝없는 밤처럼 귀환 준비 없이 밤이 되면 지금 숨김
+            MorningQuest.OnDayEnd();
+        }
         phase = Phase.Night;
         phaseTime = 0f;
         nightIndex++;
@@ -280,6 +285,7 @@ public class DayNightCycle : MonoBehaviour
         NightEnded?.Invoke();
         DaySky.NewDay();                              // 아침마다 해 방향이 바뀜
 
+        MorningQuest.OnMorning();                     // 밤 끝 의뢰 판정 후 지난 의뢰 줄 삭제
         RunStats.Expire(ModifierLife.UntilMorning);   // 도전 선택지의 효과는 아침까지
         ResolveQuest();
         // "아침이 밝았다냥!" 배너는 아침 선택지 제목과 겹쳐서 띄우지 않음
@@ -301,6 +307,7 @@ public class DayNightCycle : MonoBehaviour
         BossStarted?.Invoke();
         phase = Phase.Day;
         questActive = false;                         // 보스가 나오면 남은 도전 리스크는 즉시 해제
+        MorningQuest.CancelAll();
         RunStats.Expire(ModifierLife.UntilMorning);
     }
 

@@ -681,13 +681,43 @@ public class MorningCardValues
     [Min(1f)] public float eliteHuntHealthMul = 2f;
     [Min(0)] public int heavyBagCoins = 80;                  // 무거운 배낭
     [Range(0f, 1f)] public float heavyBagMoveMul = 0.85f;
-    [Min(1f)] public float nestRewardMul = 2f;               // 둥지 습격 (군락이 생기면 사용)
-    [Min(0)] public int nestCount = 2;
-    [Min(1f)] public float bountyBoxCoinMul = 2f;            // 우두머리 현상금
-    [Min(0)] public int bountyLevels = 1;
-    [Min(1f)] public float bountyHealthMul = 1.5f;
-    [Min(1f)] public float rushCoinMul = 2f;                 // 질주하는 밤
-    [Min(1f)] public float rushTravelTime = 18f;             // 밤 몬스터 도착 시간 (기본 nightTravelTime 25)
+    [Min(1f)] public float nestRewardMul = 2f;               // (1206 이후 쓰지 않음: 둥지 습격 보상 2배 삭제)
+    [Min(0)] public int nestCount = 2;                       // 둥지 습격: 오늘 군락 수 = 목표 파괴 수
+    [Min(1f)] public float raidNestHpMul = 1.5f;             // 둥지 습격: 둥지 체력 배율
+    [Min(0)] public int raidBothBonusCoin = 50;              // 둥지 습격 성공: 추가 코인
+    [Min(1f)] public float bountyBoxCoinMul = 2f;            // 우두머리 현상금: 대상 무리 전멸 시 상자 코인 배율
+    [Min(0)] public int bountyLevels = 1;                    // 우두머리 현상금: 대상 무리 전멸 시 레벨업
+    [Min(1f)] public float bountyHealthMul = 1.5f;           // (1206 이후 bountyHpMul 사용)
+    [Min(1f)] public float bountyHpMul = 1.5f;               // 우두머리 현상금: 오늘 새 무리 체력
+    [Min(1f)] public float bountyAtkMul = 1.2f;              // 우두머리 현상금: 오늘 새 무리 공격
+    public Sprite bountyMarker;                              // 현상금 무리 머리 위 표식 (붉은 계열 금지)
+    [Min(0.1f)] public float bountyMarkerSize = 0.8f;        // 표식 크기 (월드 단위)
+    [Min(0f)] public float bountyMarkerHeight = 0.4f;        // 몸 위 끝에서 표식까지 높이
+    [Min(1f)] public float rushCoinMul = 2f;                 // (1206 이후 쓰지 않음: 밤 코인 2배 삭제)
+    [Min(1f)] public float rushTravelTime = 18f;             // (1206 이후 rushSpeedMul 사용)
+    [Min(1f)] public float rushSpeedMul = 1.4f;              // 질주하는 밤: 밤 몬스터 이동속도 배율 (이동 시간 = nightTravelTime / 배율, 대장 포함)
+    [Min(0)] public int rushSuccessCoin = 150;               // 질주하는 밤 성공: 아침에 기지 주변 코인 흩뿌림
+
+    [System.Serializable]
+    public class CardIconEntry
+    {
+        public string id;                                    // MorningChoice 카드 id
+        public Sprite icon;
+    }
+    [Header("카드 아이콘 (Day Risk 시트, 비우면 기존 능력치 아이콘)")]
+    public System.Collections.Generic.List<CardIconEntry> cardIcons = new System.Collections.Generic.List<CardIconEntry>();
+
+    public Sprite CardIcon(string id)
+    {
+        foreach (CardIconEntry e in cardIcons)
+            if (e != null && e.id == id && e.icon != null) return e.icon;
+        return null;
+    }
+
+    [Header("의뢰 표시 (능력치 판)")]
+    public Color questColor = new Color(0.85f, 0.45f, 0.05f, 1f);        // 진행 중 주황
+    public Color questSuccessColor = new Color(0.15f, 0.55f, 0.15f, 1f); // 성공 초록
+    public Color questFailColor = new Color(0.5f, 0.5f, 0.5f, 1f);       // 실패 회색
 
     [Header("지옥 (영구)")]
     [Min(0)] public int bloodLevels = 4;                     // 피의 계약

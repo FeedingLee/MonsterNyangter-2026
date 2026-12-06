@@ -20,6 +20,8 @@ public class MiniBossDirector : MonoBehaviour
         public int total;
         public int dead;
         public readonly List<MiniBoss> members = new List<MiniBoss>();
+        public bool bounty;                                      // 우두머리 현상금 대상 (오늘 새로 나온 무리, 실패하면 해제)
+        public float attackMul = 1f;                             // 현상금 공격 강화 (실패 뒤에도 유지)
 
         // 말벌 원 대형
         public Vector2 waspCenter;
@@ -38,12 +40,17 @@ public class MiniBossDirector : MonoBehaviour
             dead++;
             if (dead >= total)
             {
-                // 아침 선택지 우두머리 현상금: 상자 코인 배율, 무리 전멸 시 레벨업
-                float bounty = RunStats.Get(RunStat.MiniBossBounty);
+                // 아침 선택지 우두머리 현상금 대상 무리: 상자 코인 배율, 무리 전멸 시 레벨업
+                MorningCardValues v = RunConfig.Instance.morningCards;
                 Vector2Int coins = species.rewardCoins;
-                if (bounty > 1f) coins = new Vector2Int(Mathf.RoundToInt(coins.x * bounty), Mathf.RoundToInt(coins.y * bounty));
+                if (bounty) coins = new Vector2Int(Mathf.RoundToInt(coins.x * v.bountyBoxCoinMul), Mathf.RoundToInt(coins.y * v.bountyBoxCoinMul));
                 RewardBox.Spawn(boss.transform.position, coins);   // 마지막으로 처치된 개체 발밑
-                if (bounty > 1f && DayNightCycle.Instance != null) DayNightCycle.Instance.QueueLevelUps(RunConfig.Instance.morningCards.bountyLevels);
+                if (bounty)
+                {
+                    BountyCleared++;
+                    bounty = false;
+                    if (DayNightCycle.Instance != null) DayNightCycle.Instance.QueueLevelUps(v.bountyLevels);
+                }
                 if (instance != null)
                 {
                     instance.groups.Remove(this);
@@ -53,6 +60,23 @@ public class MiniBossDirector : MonoBehaviour
     }
 
     private readonly List<Group> groups = new List<Group>();
+
+    // 우두머리 현상금 진행: 오늘 새로 나온 대상 무리 수 / 전멸시킨 수
+    public static int BountyTotal { get; private set; }
+    public static int BountyCleared { get; private set; }
+
+    public static void ResetBounty()
+    {
+        BountyTotal = 0;
+        BountyCleared = 0;
+    }
+
+    // 의뢰 판정 뒤: 남은 무리의 현상금·표식 해제 (강화는 유지)
+    public static void EndBounty()
+    {
+        if (instance == null) return;
+        foreach (Group g in instance.groups) g.bounty = false;
+    }
     private int nextStage;
     private MiniBossConfig config;
 
@@ -146,6 +170,12 @@ public class MiniBossDirector : MonoBehaviour
 
         MiniBossConfig.Species s = config.species[stage];
         Group group = new Group { species = s, stage = stage, total = s.count };
+        if (RunStats.Get(RunStat.MiniBossBounty) > 1f)       // 우두머리 현상금 진행 중: 오늘 새 무리만 대상 (은신 후 재등장 무리 제외)
+        {
+            group.bounty = true;
+            group.attackMul = RunConfig.Instance.morningCards.bountyAtkMul;
+            BountyTotal++;
+        }
         groups.Add(group);
 
         // 능력치 기준: 지금 일반 몬스터

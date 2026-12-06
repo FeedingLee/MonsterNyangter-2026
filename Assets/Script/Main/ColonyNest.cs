@@ -169,7 +169,7 @@ public class ColonyNest : MonoBehaviour
         if (health <= 0f) Break();
     }
 
-    // D: 파괴 연출 + 효과음 + 경험치 구슬·냥냥코인 흩뿌림 (둥지 습격이면 x2)
+    // D: 파괴 연출 + 효과음 + 경험치 구슬·냥냥코인 흩뿌림 (둥지 습격이어도 정상 보상)
     public void Break()
     {
         if (!IsLive)
@@ -184,15 +184,15 @@ public class ColonyNest : MonoBehaviour
         SpriteFx.EnemyPop(pos);
         if (rc.colonyBreakSound != null && AudioManager.instance != null) AudioManager.instance.PlayClip(rc.colonyBreakSound);
 
-        float mul = ColonySystem.RaidActive ? RunConfig.Instance.morningCards.nestRewardMul : 1f;
-        int orbs = Mathf.RoundToInt(rc.colonyExpMul * mul);
-        int coins = Mathf.RoundToInt(Random.Range(rc.colonyCoinMin, rc.colonyCoinMax + 1) * mul);
+        ColonySystem.OnNestBroken();                         // 둥지 습격 의뢰 진행
+        int orbs = Mathf.RoundToInt(rc.colonyExpMul);
+        int coins = Random.Range(rc.colonyCoinMin, rc.colonyCoinMax + 1);
         if (ColonySystem.Instance != null) ColonySystem.Instance.StartCoroutine(Scatter(pos, orbs, coins));   // 둥지가 사라져도 끝까지 뿌리게
         StartCoroutine(FadeOut(Color.white, rc.colonyBreakFadeTime));
     }
 
     // 둥지 주변에 조금씩 시간을 두고 흩뿌림 (보상 상자처럼)
-    private static IEnumerator Scatter(Vector3 pos, int orbs, int coins)
+    public static IEnumerator Scatter(Vector3 pos, int orbs, int coins)
     {
         RunConfig rc = RunConfig.Instance;
         int total = Mathf.Max(1, orbs + coins);

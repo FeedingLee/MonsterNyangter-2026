@@ -12,6 +12,8 @@ public class ColonySystem : MonoBehaviour
 
     // 오늘 둥지 습격 적용 중 (아침 선택지, 아침에 해제)
     public static bool RaidActive => RunStats.Get(RunStat.ColonyRaid) > 0f;
+    public static int BrokenToday { get; private set; }      // 오늘 파괴한 둥지 수 (둥지 습격 의뢰 진행)
+    public static void OnNestBroken() => BrokenToday++;
 
     // 둥지 하나의 호위 무리
     public class Group
@@ -75,6 +77,7 @@ public class ColonySystem : MonoBehaviour
             && generatedDay != dn.DayCount && dn.DayCount >= rc.colonyFirstDay && dn.DayCount <= rc.colonyLastDay && !gm.isBossSpawn)
         {
             generatedDay = dn.DayCount;
+            BrokenToday = 0;
             Generate(RaidActive ? RunConfig.Instance.morningCards.nestCount : rc.colonyCount);
         }
         // 귀환 준비 없이 밤이 된 경우(끝없는 밤 등)에도 정리
@@ -117,7 +120,8 @@ public class ColonySystem : MonoBehaviour
             placed.Add(pos);
             Group group = new Group { home = pos };
             groups.Add(group);
-            ColonyNest.Create(pos, data.health * rc.colonyHpMul, FramesFor(data.spriteType), group);   // 그날 몬스터 종류의 둥지 그림
+            float raidHp = RaidActive ? RunConfig.Instance.morningCards.raidNestHpMul : 1f;   // 둥지 습격: 둥지 체력 x1.5
+            ColonyNest.Create(pos, data.health * rc.colonyHpMul * raidHp, FramesFor(data.spriteType), group);   // 그날 몬스터 종류의 둥지 그림
             made++;
             for (int k = 0; k < rc.colonySpawnCount; k++)
             {

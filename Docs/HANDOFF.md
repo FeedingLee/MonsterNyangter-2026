@@ -32,7 +32,7 @@
 ### 밤 웨이브 (NightDefense)
 - 경로: Main 씬 `Wave Path`(숲 (-41.4,-8.9) → 모서리 (0,-8.9) → 입구 문 (0,1.85)), 길이 52.15칸. 길 폭 `nightLaneWidth` 안에서만 흩어지고, 꺾이는 곳 앞뒤 `cornerBlend` 1.2 동안 방향을 섞는다.
 - 체력 = `nightHp[일차]`(6/60/96/120) x (1 + `RunStat.NightHpAdd`). 밤에는 엘리트 없음. 처치 시 코인 100% + 경험치 구슬 1개.
-- 속도 3종(`speedTypeRate` 65/20/15%): 일반 x(1±0.1), 돌격 x0.8 → 경로 30~70% 지점에서 1.5초 x2.5 돌진, 굼벵이 x0.6. 기본 속도는 가중 평균 이동 시간이 `nightTravelTime`(25, 질주하는 밤 18)이 되게 `BaseNightSpeed`로 계산. 걷기 애니 x`nightWalkAnimMul` 0.7.
+- 속도 3종(`speedTypeRate` 65/20/15%): 일반 x(1±0.1), 돌격 x0.8 → 경로 30~70% 지점에서 1.5초 x2.5 돌진, 굼벵이 x0.6. 기본 속도는 가중 평균 이동 시간이 `nightTravelTime`(25, 질주하는 밤 25/1.4 ≈ 17.9)이 되게 `BaseNightSpeed`로 계산. 걷기 애니 x`nightWalkAnimMul` 0.7.
 - 스폰 단계: 잔잔 x1.6 4~6초 / 보통 x1.0 6~10초 / 러시 x0.4 3~5초, 첫 단계 보통, 같은 확률, 러시 연속 금지, 대장 직후 3초 러시 금지. 총 수 = floor(밤 길이 / 기존 간격 1.2/1.0/0.8/0.6) = 66/80/100/133, 다 내면 종료. 남은 수를 러시로만 낼 수 있으면 러시 고정, 예정보다 `phasePaceSlack` 4마리 넘게 앞서면 잔잔.
 - 플레이어와 물리 충돌 없음(`Physics2D.IgnoreCollision`), 겹침으로 `Player.ContactHit`(기존 접촉 피해). 밤 동안 Rigidbody2D Kinematic + useFullKinematicContacts + Interpolate. 재배치(`RePostion`) 제외.
 - 넉백: 경로를 거슬러 `넉백 거리 x nightKnockbackMul`(0.5), 시작점보다 뒤·길 밖으로는 안 감, 최소 `nightKnockbackMinTime` 0.3초.
@@ -42,7 +42,7 @@
 
 ### 대장 몬스터 (Enemy.BossUnit)
 - `RunConfig.bossUnitPlans`(구간 하나 = 한 마리) + 피의 계약 `NightBossExtra`마다 `bossUnitExtraWindow`. 구간 1~2일 차 5~15초, 3~4일 차 5~10/12~15초. 밤 시작부터 잰 시간(게임 정지 시 멈춤, 밤 시작은 낮/밤 전환만 봄).
-- 스폰 마감 `BossDeadline` = 밤 길이 - 대장 이동 시간 x `bossArrivalMargin` 1.3 (기본 15초, 질주하는 밤 33초). 마감이 지나면 남은 대장 즉시.
+- 스폰 마감 `BossDeadline` = 밤 길이 - 대장 이동 시간 x `bossArrivalMargin` 1.3 (기본 15초, 질주하는 밤은 이동 시간 단축만큼 늦어짐). 마감이 지나면 남은 대장 즉시.
 - 체력 x`bossUnitHpMul` 20, 이동 시간 x`bossUnitTravelMul` 2, 크기 `bossUnitScale` 2.08, 보라 색·발밑 오라, 넉백·밀침 면역, 감속은 적용, `bossIgnoreHitStall`로 맞아도 이동. 입구 도달 시 기지 -`bossUnitGateDamage` 10. 보상은 일반 밤 몬스터와 같음. 그리기 순서 `bossUnitSortingOrder` 3.
 - `IsElite`가 아니라 엘리트 관련 배율은 적용 안 됨. 사냥 본능만 `Enemy.HuntKind`(엘리트 또는 대장 → Elite).
 - 등장 알림 '대장 몬스터 출현!!' + 아이콘(special_icon_3), 화면 가운데 기준 y `bossUnitTextY` 170, 글자 `bossUnitFontSize` 40, 문구만 깜빡임. 등장음 [MHS] King_wave Sound.
@@ -57,7 +57,7 @@
 - 그림 크기 A 1.0 / B 0.95 / 발리스타 0.74 / 화룡포 0.86, 투사체 0.85 / 0.75 / 1.8 / 1.3. headOffset A 1.62 / 발리스타 1.77 / 화룡포 1.82, 끈적이 0. 대기 꾸물거림 끔(`idleAnimate` false). A·C·D 머리 그림은 회전 중심 아래 72/75/78px까지만 잘라 받침 깃발 하나만 보임.
 
 ### 군락 (ColonySystem / ColonyNest)
-- 2~4일 차 낮(아침 선택 닫힌 뒤) `colonyCount`곳, 둥지 습격(`RunStat.ColonyRaid`)이면 `nestCount`곳·보상 x`nestRewardMul`. 위치: 맵 벽 범위 - `colonyEdgeMargin`, 기지·둥지끼리 `colonyMinDist`, 캠프+6, 밤 길 4, 포탑 발판 4, 플레이어 10 밖.
+- 2~4일 차 낮(아침 선택 닫힌 뒤) `colonyCount`곳, 둥지 습격(`RunStat.ColonyRaid`)이면 `nestCount`곳·둥지 체력 x`raidNestHpMul`(1.5), 보상은 정상(`nestRewardMul`은 쓰지 않음). 오늘 파괴 수 `ColonySystem.BrokenToday`. 위치: 맵 벽 범위 - `colonyEdgeMargin`, 기지·둥지끼리 `colonyMinDist`, 캠프+6, 밤 길 4, 포탑 발판 4, 플레이어 10 밖.
 - 둥지 그림 줄 = 그날 몬스터 종류(`colonyRowBySpriteType`), 크기 `colonyNestWidth` 6.6, `colonyNestFps` 0(첫 프레임 고정), 그림자 끔. 접촉 피해 없음. 파괴 시 경험치 구슬 `colonyExpMul`개 + 코인(Anj_Rock).
 - 호위: `Spawner.SpawnDayMonsterAt`, 머리 위 붉은 stat_icon_1, 둥지에서 2.2~4.5 거리 무작위 자리, 대기 중 반경 1.2 안 서성임. 둥지 `colonyAggroRange` 진입·피격 시 무리 전체 추적. 대기 중 재배치 제외.
 - 둥지 피해: 발사체·범위 공격(CombatUtil)·연쇄 번개·시너지 발사체만. 사냥 본능·처치 폭발·생명의 일격 처치 수 없음.
@@ -130,8 +130,13 @@
 - `lastDayBan` 데이터·코드는 유지(5일 차 선택지가 없어 현재 쓰이지 않음): 기지 수리, 공병 고양이, 둥지 습격, 우두머리 현상금, 질주하는 밤, 피의 계약, 배수진, 무방비 캠프.
 - 지옥 누적 클리어 보상: 클리어 시 그 판에서 고른 지옥 수(`MorningChoice.UsedHellCount`)로 `morningCards.hellClearGemTable` {0,0,1,2}(넘으면 마지막 값)만큼 특수 젬 확정 지급. 실패는 없음. 기존 10% 드롭과 별도. 결과 화면 큰 칸은 첫 젬, 젬 줄에 전부 표시.
 - 기지 수리 등장: 기지 체력 < 현재 기지 최대 체력.
-- 능력치: `TurretCost`(공병 고양이 x0.7), `NightTravelTime`(질주하는 밤 18/25), `MiniBossHealthToday`, `MiniBossBounty`(1보다 크면 무리 전멸 시 레벨업), `BaseMaxHp`(배수진 x0.5), `NightHpAdd`(피의 계약 0.3), `NightBossExtra`, `EliteScale`(엘리트의 행진 x1.5). 질주하는 밤 코인은 `NightCoinDrop`. 생포 의뢰 공격력 -25%는 손해로 따로 곱.
-- 피의 계약 = 레벨업 4·코인 200 / 밤 체력 +30%, 밤마다 대장 +1(2~3일 차 아침에만). 둥지 습격 문구: 보상 '오늘 군락 파괴 보상 2배', 위험 '오늘 군락 2곳 생성, 못 깬 곳마다 밤 체력 +30%'.
+- 능력치: `TurretCost`(공병 고양이 x0.7), `NightTravelTime`(질주하는 밤 1/`rushSpeedMul` 1.4), `MiniBossHealthToday`(현상금 x`bountyHpMul` 1.5), `MiniBossBounty`(1보다 크면 그때 새로 나온 무리를 현상금 대상으로 표시), `BaseMaxHp`(배수진 x0.5), `NightHpAdd`(피의 계약 0.3), `NightBossExtra`, `EliteScale`(엘리트의 행진 x1.5). 생포 의뢰 공격력 -25%는 손해로 따로 곱.
+- 의뢰 판정 `MorningQuest`: 도전 카드를 고르면 의뢰 1개(목표·판정 시점·성공/실패 처리). 판정 = 낮 끝(귀환 준비 시작) 또는 밤 끝(아침 전환), 아침마다 줄 삭제, 보스 등장 시 판정 없이 삭제. 능력치 판 효과 영역 '의뢰: 이름 (진행)' 진행 주황 / 성공 초록 / 실패 회색(`questColor` 등), 목표 없는 카드는 '(오늘)'. 카드 문구 ▲ '목표/성공', ▼ '조건/실패'(`MorningChoice.Q`).
+- 둥지 습격: 목표 둥지 2곳 파괴('둥지 n/2'), 낮 끝 판정, 성공 코인 +`raidBothBonusCoin` 50(지갑 직접), 실패 손해는 기존 못 깬 곳마다 밤 체력 +30%.
+- 우두머리 현상금: 그날 새로 나온 무리만 대상(`Group.bounty`, 은신 후 재등장 무리 제외), 체력 x1.5·공격 x`bountyAtkMul` 1.2(`Group.attackMul`, 실패 뒤에도 유지), 머리 위 표식 `bountyMarker`(Day Risk 현상금 수배지). '무리 n/m', 낮 끝 판정. 대상 무리 전멸 시 상자 코인 x2 + 레벨업 1. 실패 시 표식·현상금만 해제. 대상이 하나도 안 나오면 '대상 없음'(보상·손해 없음).
+- 질주하는 밤: 밤 몬스터 이동속도 +40%(대장 포함), 목표 오늘 밤 기지 피해 0(`NightDefense.DamageHits`), 아침 판정 성공 시 기지 입구 주변 코인 `rushSuccessCoin` 150 흩뿌림(`ColonyNest.Scatter` 재사용). 밤 코인 2배 삭제.
+- 카드 아이콘: Day Risk 시트(성장 6·도전 7·지옥 8, `DayRisk_<id>` 21장)를 `morningCards.cardIcons`로 연결, 없으면 기존 능력치 아이콘. 신규 카드 id 예약: greed_bag, wash, feint, light_armor.
+- 피의 계약 = 레벨업 4·코인 200 / 밤 체력 +30%, 밤마다 대장 +1(2~3일 차 아침에만).
 - 카드 그림은 레벨업 카드와 통일(lv_card 틀, 등급 색 이름표, 효과 아이콘 = `MorningChoice.CardIcon`, 없으면 등급 아이콘), 보상(▲ 초록) / 위험(▼ 빨강), 단계판 '성장 · 즉시 / 도전 · 아침까지 / 지옥 · 영구'. `morningCardSize` 280x470, `morningCardSpacing` 300. 잘림 방지 `UiFitHeight`(`morningContentHeight` 860).
 
 ### HUD·글꼴

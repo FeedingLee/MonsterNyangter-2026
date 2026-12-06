@@ -21,6 +21,11 @@ public static class MorningChoice
         public System.Action apply;
         public bool retired;                                 // 풀에서 제외 (데이터는 남김)
         public bool lastDayBan;                              // 5일 차(마지막 날) 아침에는 나오지 않음
+        // 의뢰(도전) 판정: 목표 / 성공 보상 / 실패 손해 (목표 없는 카드는 비워 둠)
+        public string goal;
+        public string success;
+        public string fail;
+        public System.Func<MorningQuest.Quest> quest;        // 고를 때 만들 의뢰 (null이면 '오늘' 표시만)
     }
 
     public static bool IsOpen { get; private set; }
@@ -39,6 +44,7 @@ public static class MorningChoice
     public static void ResetRun()
     {
         usedHell.Clear();
+        MorningQuest.Reset();
         IsOpen = false;
     }
 
@@ -237,21 +243,54 @@ public static class MorningChoice
                 CoinWallet.Add(v.heavyBagCoins);
                 RunStats.Multiply(RunStat.MoveSpeed, v.heavyBagMoveMul, Today);
             }));
-        Put(C("nest_raid", "둥지 습격", "오늘 군락 파괴 보상\n" + v.nestRewardMul + "배",
-            "오늘 군락 " + v.nestCount + "곳 생성,\n못 깬 곳마다 밤 체력\n+" + Mathf.RoundToInt(RunConfig.Instance.colonyPenaltyRate * 100f) + "%", () => RunStats.Add(RunStat.ColonyRaid, 1f, Today),   // 오늘 군락 nestCount곳·보상 x nestRewardMul
+        Put(Q("nest_raid", "둥지 습격", "둥지 " + v.nestCount + "곳 파괴", "냥냥코인 +" + v.raidBothBonusCoin,
+            "오늘 군락 " + v.nestCount + "곳,\n둥지 체력 x" + v.raidNestHpMul, "못 깬 곳마다\n밤 체력 +" + Mathf.RoundToInt(RunConfig.Instance.colonyPenaltyRate * 100f) + "%",
+            () => RunStats.Add(RunStat.ColonyRaid, 1f, Today),   // 오늘 군락 nestCount곳, 둥지 체력 x raidNestHpMul
+            () => new MorningQuest.Quest
+            {
+                name = "둥지 습격",
+                judge = MorningQuest.Judge.DayEnd,
+                progress = () => "둥지 " + Mathf.Min(ColonySystem.BrokenToday, v.nestCount) + "/" + v.nestCount,
+                check = () => ColonySystem.BrokenToday >= v.nestCount,
+                onSuccess = () => CoinWallet.Add(v.raidBothBonusCoin),   // 실패 손해(밤 체력 +30%)는 ColonySystem 낮 종료에서 기존대로
+            },
             () => ColonySystem.Instance != null && DayNightCycle.Instance != null
                   && DayNightCycle.Instance.DayCount >= RunConfig.Instance.colonyFirstDay && DayNightCycle.Instance.DayCount <= RunConfig.Instance.colonyLastDay), true);   // 군락이 생기는 2~4일 차 아침
-        Put(C("boss_bounty", "우두머리 현상금", "오늘 낮 중간보스\n보상 상자 코인 " + v.bountyBoxCoinMul + "배,\n무리 처치 시 레벨업",
-            "오늘 낮 중간보스\n체력 " + v.bountyHealthMul + "배", () =>
+        Put(Q("boss_bounty", "우두머리 현상금", "새 중간보스 무리 전멸", "상자 코인 x" + v.bountyBoxCoinMul + ", 레벨업 " + v.bountyLevels,
+            "오늘 새 중간보스 무리\n체력 x" + v.bountyHpMul + ", 공격 x" + v.bountyAtkMul, "강화된 채\n다음 날 재등장",
+            () =>
             {
-                RunStats.Multiply(RunStat.MiniBossBounty, v.bountyBoxCoinMul, Today);
-                RunStats.Multiply(RunStat.MiniBossHealthToday, v.bountyHealthMul, Today);
+                RunStats.Multiply(RunStat.MiniBossBounty, v.bountyBoxCoinMul, Today);       // 오늘 새로 나오는 무리에 현상금 표시·강화
+                RunStats.Multiply(RunStat.MiniBossHealthToday, v.bountyHpMul, Today);
+            },
+            () =>
+            {
+                MiniBossDirector.ResetBounty();
+                MorningQuest.Quest q = new MorningQuest.Quest { name = "우두머리 현상금", judge = MorningQuest.Judge.DayEnd };
+                q.progress = () => "무리 " + MiniBossDirector.BountyCleared + "/" + MiniBossDirector.BountyTotal;
+                q.check = () =>
+                {
+                    if (MiniBossDirector.BountyTotal == 0) q.failText = "대상 없음";   // 오늘 새 무리가 안 나옴: 보상·손해 없음
+                    return MiniBossDirector.BountyTotal > 0 && MiniBossDirector.BountyCleared >= MiniBossDirector.BountyTotal;
+                };
+                q.onSuccess = MiniBossDirector.EndBounty;
+                q.onFail = MiniBossDirector.EndBounty;          // 남은 무리는 강화 유지, 표식·현상금만 제거
+                return q;
             }), true);
-        Put(C("rush_night", "질주하는 밤", "오늘 밤 냥냥코인 " + v.rushCoinMul + "배",
-            "오늘 밤 몬스터가\n더 빨리 돌진\n(대장 포함)", () =>
+        Put(Q("rush_night", "질주하는 밤", "오늘 밤 기지 피해 0", "아침에 냥냥코인 " + v.rushSuccessCoin,
+            "밤 몬스터 이동속도 +" + Mathf.RoundToInt((v.rushSpeedMul - 1f) * 100f) + "%\n(대장 포함)", "",
+            () => RunStats.Multiply(RunStat.NightTravelTime, 1f / Mathf.Max(0.01f, v.rushSpeedMul), Today),   // 이동 시간 = nightTravelTime / 배율
+            () =>
             {
-                RunStats.Multiply(RunStat.NightCoinDrop, v.rushCoinMul, Today);
-                RunStats.Multiply(RunStat.NightTravelTime, v.rushTravelTime / Mathf.Max(1f, RunConfig.Instance.nightTravelTime), Today);
+                int startHits = NightDefense.Instance != null ? NightDefense.Instance.DamageHits : 0;
+                return new MorningQuest.Quest
+                {
+                    name = "질주하는 밤",
+                    judge = MorningQuest.Judge.NightEnd,
+                    progress = () => "기지 피해 " + ((NightDefense.Instance != null ? NightDefense.Instance.DamageHits : 0) - startHits),
+                    check = () => NightDefense.Instance != null && NightDefense.Instance.DamageHits == startHits,
+                    onSuccess = () => { if (NightDefense.Instance != null) NightDefense.Instance.ScatterCoins(v.rushSuccessCoin); },   // 기지 주변 흩뿌림
+                };
             }), true);
 
         // 지옥: 영구, 한 판 1회
@@ -323,6 +362,16 @@ public static class MorningChoice
     private static Choice C(string id, string name, string reward, string risk, System.Action apply, System.Func<bool> available = null)
     {
         return new Choice { id = id, tier = Tier.Challenge, name = name, reward = reward, risk = risk, apply = apply, available = available };
+    }
+
+    // 판정 의뢰: 카드 ▲ 칸 = 목표·성공, ▼ 칸 = 조건·실패
+    private static Choice Q(string id, string name, string goal, string success, string condition, string fail, System.Action apply,
+        System.Func<MorningQuest.Quest> quest, System.Func<bool> available = null)
+    {
+        string reward = "목표: " + goal + "\n성공: " + success;
+        string risk = condition + (string.IsNullOrEmpty(fail) ? "" : "\n실패: " + fail);
+        return new Choice { id = id, tier = Tier.Challenge, name = name, reward = reward, risk = risk, apply = apply, available = available,
+            goal = goal, success = success, fail = fail, quest = quest };
     }
 
     private static Choice H(string id, string name, string reward, string risk, System.Action apply, System.Func<bool> available = null)
@@ -678,6 +727,8 @@ public static class MorningChoice
     private static Sprite CardIcon(string id)
     {
         RunConfig rc = RunConfig.Instance;
+        Sprite sheetIcon = rc.morningCards.CardIcon(id);       // Day Risk 카드 아이콘 우선
+        if (sheetIcon != null) return sheetIcon;
         TurretConfig tc = TurretConfig.Instance;
         switch (id)
         {
@@ -722,7 +773,8 @@ public static class MorningChoice
         }
         else if (choice.tier == Tier.Challenge)
         {
-            RunStats.AddLabel(choice.name, ModifierLife.UntilMorning);    // 능력치 창: 도전 효과 (아침까지)
+            // 능력치 창: 의뢰 줄 (목표 없는 카드는 '오늘')
+            MorningQuest.Start(choice.quest != null ? choice.quest() : new MorningQuest.Quest { name = choice.name });
         }
         choice.apply();
 

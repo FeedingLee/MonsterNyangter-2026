@@ -222,6 +222,8 @@ public class GemCatalog : ScriptableObject
     public Vector2 resultBarSize = new Vector2(600f, 110f);
     [Min(1)] public int resultBarFontSize = 40;
     [Min(10f)] public float resultFailedIconHeight = 460f;      // Quest Failed 아이콘 높이 (Clear보다 크게)
+    [Min(20f)] public float resultSpecialCell = 150f;           // 결과 화면 특수 젬 판: 칸 크기 (많으면 판 폭에 맞게 줄어듦)
+    [Range(0.3f, 1.2f)] public float resultSpecialIconScale = 0.95f;   // 칸 대비 특수 젬 그림 크기
 
     [Header("# 판 제목 (양피지 위 띠 / 발바닥 띠)")]
     public float paperBandCenter = 35f;                          // 판 위 끝에서 제목 띠 가운데까지 (제목 글자 세로 위치)

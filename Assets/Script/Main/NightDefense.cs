@@ -12,6 +12,7 @@ public class NightDefense : MonoBehaviour
     public static NightDefense Instance { get; private set; }
 
     public int BaseHp { get; private set; }
+    public int DamageHits { get; private set; }               // 이번 판 기지 피해 횟수 (질주하는 밤 의뢰: 오늘 밤 피해 0 판정)
     // 기지 최대 체력 (아침 선택지 배수진: 영구 x0.5)
     public int BaseMaxHp => Mathf.Max(1, Mathf.RoundToInt(RunConfig.Instance.baseMaxHp * RunStats.Get(RunStat.BaseMaxHp)));
 
@@ -66,6 +67,7 @@ public class NightDefense : MonoBehaviour
     public void ResetRun()
     {
         BaseHp = config.baseMaxHp;
+        DamageHits = 0;
         spawnTimer = 0f;
         ClearNight();
     }
@@ -429,11 +431,30 @@ public class NightDefense : MonoBehaviour
         }
     }
 
+    // 기지 입구 주변에 냥냥코인 흩뿌림 (질주하는 밤 성공, 둥지 파괴와 같은 방식)
+    public void ScatterCoins(int coins)
+    {
+        if (coins <= 0) return;
+        if (gates.Count == 0) FindGates();
+        Vector3 pos = Vector3.zero;
+        if (gateHome.Count > 0)
+        {
+            foreach (Vector3 g in gateHome) pos += g;
+            pos /= gateHome.Count;
+        }
+        else if (CampZone.Instance != null)
+        {
+            pos = CampZone.Area.center;
+        }
+        StartCoroutine(ColonyNest.Scatter(pos, 0, coins));
+    }
+
     public void Damage(int amount)
     {
         if (gm == null || !gm.isLive || BaseHp <= 0)
             return;
         BaseHp = Mathf.Max(0, BaseHp - amount);
+        if (amount > 0) DamageHits++;
         panelHitAt = Time.unscaledTime;                      // 기지 체력 판: 붉게 번쩍 + 좌우 흔들림
         CameraShake.Play(config.baseHitShakePower, config.baseHitShakeTime);   // 기지 피해: 화면 살짝 흔들림
         if (BaseHp <= 0)

@@ -364,6 +364,11 @@ public class StatPanel : MonoBehaviour
         {
             effects.Add(Paint("밤: 몬스터 체력 +" + Mathf.RoundToInt(RunStats.Get(RunStat.NightHpAdd) * 100f) + "%", config.statRiskColor));
         }
+        foreach (MorningQuest.Quest q in MorningQuest.Quests)   // 의뢰: 진행 중 주황 / 성공 초록 / 실패 회색
+        {
+            string line = MorningQuest.Line(q, out Color qc);
+            effects.Add(Paint(line, qc));
+        }
         foreach (RunStats.EffectLabel label in RunStats.Labels)
         {
             string text = label.life == ModifierLife.UntilMorning ? label.name + " (아침까지)" : "지옥: " + label.name;
