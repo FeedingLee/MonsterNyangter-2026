@@ -266,10 +266,37 @@ public class RunConfig : ScriptableObject
     [Min(0f)] public float baseHitShakeTime = 0.18f;            // 기지 피해 화면 흔들림 시간 (초)
     public string[] gateObjectNames = { "Gate_Open_0", "Gate_Close_4" };   // 흔들 문 오브젝트 (Camp Zone 아래)
     [Min(400f)] public float morningContentHeight = 860f;        // 아침 선택지 내용 높이 (화면이 이보다 낮으면 그만큼 축소)
-    [Min(0f)] public float morningNameIconInset = 30f;           // 카드 이름표 왼쪽 등급 아이콘 자리 (이름 글자가 아이콘과 겹치지 않게)
     [Range(0.2f, 0.5f)] public float morningSplitMin = 0.3f;     // 보상/위험 칸 나눌 때 한쪽 최소 비율
-    public Vector2 morningCardSize = new Vector2(280f, 470f);    // 아침 카드 크기 (레벨업 카드 그림)
-    [Min(100f)] public float morningCardSpacing = 300f;          // 아침 카드 간격
+    public Vector2 morningCardSize = new Vector2(320f, 530f);    // 아침 카드 크기 (레벨업 카드 그림)
+    [Min(100f)] public float morningCardSpacing = 340f;          // 아침 카드 간격
+
+    [Header("아침 카드 줄 (1207 브리핑형: 이름표 + 내용)")]
+    [Min(16f)] public float morningCardIconSize = 100f;           // 줄 카드의 효과 아이콘 크기
+    [Range(0.5f, 1f)] public float morningRowWidthRatio = 0.82f; // 줄 묶음 폭 (카드 폭 대비)
+    public Vector2 morningRowLabelSize = new Vector2(58f, 30f);  // 줄 이름표 크기
+    [Min(0f)] public float morningRowLabelGap = 6f;              // 이름표와 내용 사이
+    [Range(0.5f, 1f)] public float morningRowTextFill = 0.95f;   // 가장 긴 줄이 내용 폭의 이 비율을 넘으면 글자 크기를 줄임 (테두리 여유)
+    [Min(0f)] public float morningRowGap = 16f;                   // 줄 사이 (가운데에 구분선)
+    [Min(8)] public int morningRowLabelFont = 17;                // 이름표 글자 크기
+    [Min(8)] public int morningRowFontMax = 21;                  // 내용 글자 최대 크기
+    [Min(8)] public int morningRowFontMin = 15;                  // 내용 글자 최소 크기 (넘치면 여기까지 줄임)
+    public Color morningRowGoodColor = new Color(0.45f, 0.85f, 0.35f, 1f);      // 효과·성공·보상 (초록)
+    public Color morningRowConditionColor = new Color(0.45f, 0.70f, 0.95f, 1f); // 조건 (청회색)
+    public Color morningRowGoalColor = new Color(0.75f, 0.55f, 1.00f, 1f);      // 목표 (보라)
+    public Color morningRowCostColor = new Color(0.95f, 0.50f, 0.30f, 1f);      // 대가 (적갈색)
+    public Color morningRowFailColor = new Color(1.00f, 0.25f, 0.22f, 1f);      // 실패 (짙은 빨강)
+    public Color morningRowBadTextColor = new Color(0.62f, 0.12f, 0.08f, 1f);   // 대가·실패 줄 내용 글자색
+    public Sprite[] morningRowIcons = new Sprite[0];             // 이름표 아이콘 (RowKind 순서: 효과/조건/목표/성공/보상/대가/실패), 비우면 글자만
+
+    public Vector2 morningDividerSize = new Vector2(220f, 8f);   // 구분선 크기 (아이콘 아래·줄 사이, lv_divider)
+    [Range(0f, 1f)] public float morningDividerAlpha = 1f;        // 구분선 진하기 (그림 색에 곱함)
+    [Min(0f)] public float morningIconDividerGap = 10f;          // 아이콘과 그 아래 구분선 사이
+    [Range(0f, 1f)] public float morningRowDividerAlpha = 0.6f;  // 줄 사이 구분선 진하기 (0이면 줄 사이 선 없음)
+    [Min(0f)] public float morningNamePadding = 44f;             // 카드 이름 글자 칸 = 이름표 폭 - 이 값 (클수록 긴 이름이 작아져 여유)
+    public Color morningRowRewardTextColor = new Color(0.10f, 0.45f, 0.08f, 1f); // 보상·성공 줄 내용 글자색 (진한 초록)
+    [Min(8)] public int morningTierFont = 26;                    // 카드 아래 등급 글자(성장/도전/지옥) 크기
+    [Range(0.2f, 1f)] public float morningTierShade = 0.6f;     // 등급 글자색 = 등급 색 x 이 값 (작을수록 진함)
+    public float morningTierOffsetY = 0f;                        // 등급 글자 세로 위치 보정
     public int bannerSortingOrder = 90;                          // 'N일차 낮/밤' 알림 문구 정렬 (최상단)
     [Min(4f)] public float shopSignPawSize = 18f;                // 상인 머리 위 '상점' 표지 발바닥 아이콘 크기
     [Range(0f, 1f)] public float shopPromptAlpha = 0.6f;         // '상점 열기 [F]' 판 배경 투명도

@@ -26,7 +26,19 @@ public static class MorningChoice
         public string success;
         public string fail;
         public System.Func<MorningQuest.Quest> quest;        // 고를 때 만들 의뢰 (null이면 '오늘' 표시만)
+        public List<Row> rows;                               // 카드에 보일 줄 (비면 예전 보상/위험 두 칸)
     }
+
+    // 카드 줄 종류: 성장 = 효과 / 도전 = 조건 → 목표 → 성공 → 실패 (목표 없으면 조건 → 보상) / 지옥 = 대가 → 보상
+    public enum RowKind { Effect, Condition, Goal, Success, Reward, Cost, Fail }
+
+    private class Row
+    {
+        public RowKind kind;
+        public string text;
+    }
+
+    private static readonly string[] RowLabels = { "효과", "조건", "목표", "성공", "보상", "대가", "실패" };
 
     public static bool IsOpen { get; private set; }
 
@@ -396,6 +408,97 @@ public static class MorningChoice
         // 제거 카드 표시는 Put으로 다시 만든 카드까지 포함되게 마지막에
         foreach (Choice c in list)
             if (System.Array.IndexOf(RetiredIds, c.id) >= 0) c.retired = true;
+
+        AssignRows(list, v);
+    }
+
+    // 카드 줄 문구 (1207 카드 개편). 기간 표기: (낮 동안) = 낮이 끝나는 귀환 준비 시작까지, 지옥은 안내 띠의 '게임 끝까지'
+    private static void AssignRows(List<Choice> list, MorningCardValues v)
+    {
+        void Set(string id, params object[] kindText)
+        {
+            Choice c = list.Find(x => x.id == id);
+            if (c == null)
+                return;
+            c.rows = new List<Row>();
+            for (int i = 0; i + 1 < kindText.Length; i += 2)
+                c.rows.Add(new Row { kind = (RowKind)kindText[i], text = (string)kindText[i + 1] });
+        }
+        const RowKind E = RowKind.Effect, Cd = RowKind.Condition, Go = RowKind.Goal, Su = RowKind.Success,
+            Rw = RowKind.Reward, Co = RowKind.Cost, Fa = RowKind.Fail;
+
+        // 성장 (1207 사용자 문구 통일: \n은 문장·구절 단위로만, 구절 안에서는 끊지 않음)
+        Set("stretch", E, "즉시 레벨업 " + v.stretchLevels + "회");
+        Set("weapon_care", E, "가장 레벨이 높은\n무기 레벨업");
+        Set("pocket_money", E, "냥냥코인 +" + v.pocketMoneyCoins + " 획득");
+        Set("grooming", E, "체력 전부 회복");
+        Set("base_repair", E, "기지 체력 +" + v.baseRepair + " 회복\n(최대치까지)");
+        Set("engineer_cat", E, "포탑 건설 비용 -" + Mathf.RoundToInt((1f - v.engineerCostMul) * 100f) + "%\n(오늘 밤)");
+
+        // 도전
+        Set("capture_quest",
+            Cd, "캐릭터의 공격력 -" + Mathf.RoundToInt((1f - v.captureDamageMul) * 100f) + "%\n(다음 날 아침까지)",
+            Rw, "경험치 획득량 +" + Mathf.RoundToInt((v.captureExpMul - 1f) * 100f) + "%\n(다음 날 아침까지)");
+        Set("elite_hunt",
+            Cd, "엘리트 스폰율 " + v.eliteHuntChanceMul + "배,\n엘리트 체력 " + v.eliteHuntHealthMul + "배\n(낮 동안)",
+            Rw, "엘리트 처치 시\n냥냥코인 +" + v.eliteHuntCoins + " 획득");
+        Set("nest_raid",
+            Cd, "오늘 군락 " + v.nestCount + "개 스폰,\n둥지 체력 x" + v.raidNestHpMul,
+            Go, "둥지 " + v.nestCount + "곳 파괴\n(낮 동안)",
+            Su, "냥냥코인 +" + v.raidBothBonusCoin + " 획득",
+            Fa, "파괴하지 못한 둥지마다\n밤 몬스터 체력 +" + Mathf.RoundToInt(RunConfig.Instance.colonyPenaltyRate * 100f) + "% 추가");
+        Set("boss_bounty",
+            Cd, "오늘의 중간보스\n체력 x" + v.bountyHpMul + ", 공격력 x" + v.bountyAtkMul,
+            Go, "오늘의 중간보스 전부 처치\n(낮 동안)",
+            Su, "상자 코인 x" + v.bountyBoxCoinMul + ",\n레벨업 " + v.bountyLevels + "회",
+            Fa, "강화된 채로\n다음 날 다시 등장");
+        Set("rush_night",
+            Cd, "밤에 모든 몬스터\n이동속도 +" + Mathf.RoundToInt((v.rushSpeedMul - 1f) * 100f) + "%",
+            Go, "밤 동안 기지 피해 0",
+            Su, "아침에\n냥냥코인 +" + v.rushSuccessCoin + " 획득");
+        Set("greed_bag",
+            Cd, "이동속도 -" + Mathf.RoundToInt((1f - v.greedMoveSpeedMul) * 100f) + "%,\n회피 쿨타임 +" + Mathf.RoundToInt((v.greedDodgeCdMul - 1f) * 100f) + "%\n(낮 동안)",
+            Go, "피격 0회\n(낮 동안)",
+            Su, "냥냥코인 +" + v.greedSuccessCoin + " 획득",
+            Fa, "피격 시 보상 소멸");
+        Set("wash",
+            Cd, "무기를 제외한\n모든 능력치 이득과\n기믹 효과 봉인 (낮 동안)",
+            Rw, "낮이 끝나면 영구적으로\n공격력 +" + Pct(v.washAtkAdd) + "%,\n스태미나 +" + Pct(v.washStaminaAdd) + "%,\n쿨타임 -" + Pct(v.washCdrAdd) + "%,\n이동속도 +" + Pct(v.washMoveAdd) + "%");
+
+        // 지옥 (영구)
+        Set("blood_pact",
+            Co, "밤에 몬스터 체력 +" + Mathf.RoundToInt(v.bloodPactHpAdd * 100f) + "%,\n밤마다 대장 몬스터\n" + Count(v.bloodPactExtraUnit) + " 마리 추가 등장",
+            Rw, "레벨업 " + v.bloodLevels + "회,\n냥냥코인 +" + v.bloodCoins + " 획득");
+        Set("elite_march",
+            Co, Mathf.Approximately(v.marchEliteChanceMul, v.marchEliteHealthMul)
+                ? "낮에 엘리트\n공격력·체력·스폰율 " + v.marchEliteHealthMul + "배"
+                : "낮에 엘리트\n공격력·체력 " + v.marchEliteHealthMul + "배,\n스폰율 " + v.marchEliteChanceMul + "배",
+            Rw, "보유한 무기 모두 레벨업");
+        Set("beast_rage",
+            Co, "보스 체력 x" + v.rageBossHpMul,
+            Rw, "클리어 시\n특수 젬 +" + v.beastClearSpecialGem + " 획득");
+        Set("cursed_gold",
+            Co, "레벨업 선택지\n" + Count(Mathf.Max(0, LevelUp.CardSlots - v.cursedChoices)) + " 장 봉인",
+            Rw, "냥냥코인 +" + v.cursedCoins + " 획득");
+        Set("last_stand",
+            Co, "기지 최대 체력이\n" + v.lastStandBaseHp + "으로 고정",
+            Rw, "공격력 +" + Pct(v.lastStandAtkAdd) + "%,\n스태미나 +" + Pct(v.lastStandStaminaAdd) + "%");
+        Set("open_camp",
+            Co, "포탑 발판 봉인,\n지은 포탑 철거",
+            Rw, "능력치 상점에서\n더 좋은 능력치가\n나올 확률 증가!");
+        Set("feint",
+            Co, "매일 밤\n추격 몬스터 추가 등장",
+            Rw, "리롤 횟수 +" + v.feintRerolls + ",\n이후 아침마다\n리롤 횟수 +" + v.feintRerolls);
+        Set("light_armor",
+            Co, "보조무기 비활성화,\n획득 불가, 시너지 제거",
+            Rw, "회피 쿨타임 " + v.lightDodgeCooldown + "초로 고정,\n이동 거리 x" + v.lightDodgeDistanceMul + ",\n무적 " + v.lightDodgeInvincible + "초");
+    }
+
+    // 1~4는 한글 수 (한, 두, 세, 네), 그 밖은 숫자
+    private static string Count(int n)
+    {
+        string[] words = { "한", "두", "세", "네" };
+        return n >= 1 && n <= 4 ? words[n - 1] : n.ToString();
     }
 
     private static int Pct(float delta) => Mathf.RoundToInt(delta * 100f);
@@ -628,11 +731,6 @@ public static class MorningChoice
         title = RunUI.Label("Title", root, "", 38, new Color(1f, 0.9f, 0.55f), TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(0f, 330f), new Vector2(700f, 110f), 3f);
 
-        // 지속 시간 규칙 안내
-        RunUI.Label("Rule", root, "도전 리스크 : 다음 아침까지 (보스 등장 시 해제)\n지옥 리스크 : 게임 끝까지", 18,
-            new Color(1f, 0.95f, 0.85f, 0.85f), TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, 262f), new Vector2(700f, 30f), 2f);
-
         // 다시 뽑기: 무늬 양피지 바 + 진한 갈색 글자 (없으면 기존 갈색 버튼)
         RunConfig rc = RunConfig.Instance;
         bool parchment = rc.rerollPanel != null;
@@ -741,34 +839,44 @@ public static class MorningChoice
         Vector2 tagSize = cat != null ? cat.cardTagSize : new Vector2(214f, 66f);
         Image tag = CardImage("Tag", card, cat != null ? cat.buttonGrey : null, new Vector2(0f, nameY), tagSize, tierColor);
         tag.color = tierColor;
-        // 이름은 왼쪽 등급 아이콘을 피해 그 오른쪽 칸 가운데에
-        float inset = config.morningNameIconInset;
+        // 이름은 이름표 가운데 한 줄 (등급 아이콘 없음: 아래 등급 띠로 구분)
         Text nameLabel = RunUI.Label("Name", tag.transform, choice.name.Replace(' ', ' '), cat != null ? cat.cardNameFontSize : 26, Color.white, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0.5f), new Vector2((inset - 12f) * 0.5f, 0f), tagSize - new Vector2(12f + inset, 6f), 2f);
+            new Vector2(0.5f, 0.5f), Vector2.zero, tagSize - new Vector2(config.morningNamePadding, 6f), 2f);
         nameLabel.resizeTextForBestFit = true;
         nameLabel.resizeTextMinSize = 14;
         nameLabel.resizeTextMaxSize = cat != null ? cat.cardNameFontSize : 26;
 
         // 큰 효과 아이콘 + 왼쪽 위 등급 표시
-        float iconSize = cat != null ? cat.cardIconSize : 84f;
+        bool hasRows = choice.rows != null && choice.rows.Count > 0;
+        float iconSize = hasRows ? config.morningCardIconSize : cat != null ? cat.cardIconSize : 84f;
         float iconTop = nameY - tagSize.y * 0.5f - 10f;
         float iconY = iconTop - iconSize * 0.5f;
         Sprite cardIcon = CardIcon(choice.id);
         RunUI.Icon("Icon", card, cardIcon != null ? cardIcon : tierIcon, new Vector2(0.5f, 0.5f), new Vector2(0f, iconY), Vector2.one * iconSize);
-        RunUI.Icon("Tier Icon", tag.transform, tierIcon, new Vector2(0f, 0.5f), new Vector2(4f, 4f), new Vector2(34f, 34f));
+        // 아이콘 아래 구분선 (설명과 아이콘 구역 나눔)
+        float iconLineY = iconTop - iconSize - config.morningIconDividerGap;
+        Image iconLine = CardImage("Icon Divider", card, cat != null ? cat.divider : null, new Vector2(0f, iconLineY), config.morningDividerSize,
+            new Color(dark.r, dark.g, dark.b, config.morningDividerAlpha));
+        if (iconLine.sprite != null)
+            iconLine.color = new Color(1f, 1f, 1f, config.morningDividerAlpha);
 
-        // 아래 단계판 자리: 등급 이름만 (지속 시간은 각 문구에 적음)
+        // 아래 단계판 자리: 등급 이름만
         float stepY = -h * 0.5f + (cat != null ? cat.cardStepFromBottom : 66f);
-        Text tierLabel = RunUI.Label("Tier", card, tierName, 18, new Color(tierColor.r * 0.6f, tierColor.g * 0.6f, tierColor.b * 0.6f, 1f),
-            TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, stepY), new Vector2(w * 0.6f, 30f), 0f);
+        float shade = config.morningTierShade;
+        Text tierLabel = RunUI.Label("Tier", card, tierName, config.morningTierFont, new Color(tierColor.r * shade, tierColor.g * shade, tierColor.b * shade, 1f),
+            TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), new Vector2(0f, stepY + config.morningTierOffsetY), new Vector2(w * 0.6f, config.morningTierFont + 12f), 0f);
         RunUI.ApplyPanelFont(tierLabel);
 
         // 가운데: 보상(위) / 구분선 / 위험(아래), 각 구역 안에서 세로 가운데
-        float areaTop = iconTop - iconSize - 8f;
+        float areaTop = iconLineY - config.morningDividerSize.y * 0.5f - 8f;
         float areaBottom = stepY + 36f;                         // 아래 단계판과 겹치지 않게
         bool hasRisk = !string.IsNullOrEmpty(choice.risk);
         Color good = new Color(0.16f, 0.45f, 0.12f), bad = new Color(0.72f, 0.1f, 0.06f);
-        if (hasRisk)
+        if (hasRows)
+        {
+            DrawRows(card, choice.rows, areaTop, areaBottom, w, dark);   // 1207: 줄 이름표 + 내용 (브리핑형)
+        }
+        else if (hasRisk)
         {
             // 줄 수에 비례해 칸을 나눔 (긴 쪽이 반만 쓰다 글씨가 작아지는 것 방지)
             float rewardLines = choice.reward.Split('\n').Length + 0.6f;   // 머리글은 작아서 0.6줄
@@ -817,7 +925,140 @@ public static class MorningChoice
         return image;
     }
 
-    // 보상·위험 한 구역: 작은 머리글 + 내용, 구역(top~bottom) 안에서 세로 가운데
+    // 카드 줄 목록: 왼쪽 색 이름표(효과/조건/목표/성공/보상/대가/실패) + 오른쪽 내용.
+    // 줄 높이는 내용이 최대 글자 크기로 차지하는 높이에 비례, 구역을 넘으면 같은 비율로 줄이고 글자는 최소 크기까지 축소
+    private static void DrawRows(Transform card, List<Row> rows, float top, float bottom, float width, Color textColor)
+    {
+        RunConfig rc = RunConfig.Instance;
+        GimmickCatalog cat = GimmickCatalog.Instance;
+        float inner = width * rc.morningRowWidthRatio;
+        float left = -inner * 0.5f;
+        Vector2 chip = rc.morningRowLabelSize;
+        float textW = inner - chip.x - rc.morningRowLabelGap;
+        float gap = rc.morningRowGap;
+
+        // 1) 문구의 \n(문장·구절 단위)으로만 줄을 나눔: 한 구절은 한 줄에 (중간에서 끊지 않음)
+        float wrapW = textW * rc.morningRowTextFill;
+        List<Text> texts = new List<Text>();
+        for (int i = 0; i < rows.Count; i++)
+        {
+            Text t = RunUI.Label("Row " + i, card, rows[i].text.Replace(' ', ' '), rc.morningRowFontMax, textColor, TextAnchor.MiddleLeft,
+                new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(wrapW, 40f), 0f);
+            RunUI.ApplyPanelFont(t);
+            t.lineSpacing = 1f;
+            t.resizeTextForBestFit = false;
+            t.horizontalOverflow = HorizontalWrapMode.Overflow;
+            texts.Add(t);
+        }
+
+        // 2) 카드 안 모든 줄이 같은 글자 크기: 가장 긴 구절이 폭에 들고 전체 높이가 맞을 때까지 줄임
+        float area = top - bottom;
+        float[] need = new float[rows.Count];
+        float total = 0f;
+        bool fits = false;
+        for (int size = rc.morningRowFontMax; size >= rc.morningRowFontMin && !fits; size--)
+            fits = Measure(texts, size, chip.y, gap, wrapW, need, out total) && total <= area;
+
+        // 최소 크기에서도 구절이 넘치면: 낱말 단위 자동 줄바꿈으로 (숫자·괄호는 붙여서)
+        if (!fits)
+        {
+            for (int i = 0; i < rows.Count; i++)
+            {
+                texts[i].text = KeepTogether(rows[i].text);
+                texts[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+            }
+            for (int size = rc.morningRowFontMax; size >= rc.morningRowFontMin; size--)
+            {
+                Measure(texts, size, chip.y, gap, float.MaxValue, need, out total);
+                if (total <= area)
+                    break;
+            }
+        }
+
+        // 3) 구역에 맞춤 (최소 크기에서도 넘치면 비율대로 줄임), 세로 가운데
+        float k = total > area ? area / total : 1f;
+        float y = (top + bottom) * 0.5f + Mathf.Min(total, area) * 0.5f;
+        for (int i = 0; i < rows.Count; i++)
+        {
+            float rowH = need[i] * k;
+            float cy = y - rowH * 0.5f;
+            Color kindColor = RowColor(rows[i].kind);
+
+            // 이름표: 레벨업 이름표 그림에 종류 색
+            Image tag = CardImage("Row Tag " + i, card, cat != null ? cat.buttonGrey : null, new Vector2(left + chip.x * 0.5f, cy), chip, kindColor);
+            tag.color = kindColor;
+            Sprite icon = (int)rows[i].kind < rc.morningRowIcons.Length ? rc.morningRowIcons[(int)rows[i].kind] : null;
+            float labelX = 0f;
+            if (icon != null)
+            {
+                float s = chip.y * 0.75f;
+                RunUI.Icon("Icon", tag.transform, icon, new Vector2(0f, 0.5f), new Vector2(4f + s * 0.5f, 0f), Vector2.one * s);
+                labelX = s * 0.5f;                               // 아이콘이 있으면 글자를 오른쪽으로
+            }
+            Text label = RunUI.Label("Label", tag.transform, RowLabels[(int)rows[i].kind], rc.morningRowLabelFont, Color.white, TextAnchor.MiddleCenter,
+                new Vector2(0.5f, 0.5f), new Vector2(labelX, 0f), chip - new Vector2(labelX * 2f + 6f, 2f), 1.5f);
+            RunUI.ApplyPanelFont(label);
+
+            // 내용
+            Text t = texts[i];
+            RectTransform r = t.rectTransform;
+            r.anchoredPosition = new Vector2(left + chip.x + rc.morningRowLabelGap + wrapW * 0.5f, cy);
+            r.sizeDelta = new Vector2(wrapW, Mathf.Max(chip.y, rowH));
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            if (rows[i].kind == RowKind.Fail || rows[i].kind == RowKind.Cost)
+                t.color = rc.morningRowBadTextColor;            // 손해 줄은 붉은 글자
+            else if (rows[i].kind == RowKind.Reward || rows[i].kind == RowKind.Success)
+                t.color = rc.morningRowRewardTextColor;         // 보상 줄은 진한 초록 글자
+
+            // 줄 사이 구분선 (마지막 줄 아래는 없음, 진하기 0이면 끔)
+            if (i < rows.Count - 1 && rc.morningRowDividerAlpha > 0f)
+            {
+                Image line = CardImage("Row Divider " + i, card, cat != null ? cat.divider : null, new Vector2(0f, y - rowH - gap * k * 0.5f),
+                    new Vector2(inner, rc.morningDividerSize.y), new Color(textColor.r, textColor.g, textColor.b, rc.morningRowDividerAlpha));
+                if (line.sprite != null)
+                    line.color = new Color(1f, 1f, 1f, rc.morningRowDividerAlpha);
+            }
+
+            y -= rowH + gap * k;
+        }
+    }
+
+    // 글자 크기 size로 줄마다 높이를 재고, 모든 줄 폭이 maxWidth 안인지 돌려줌
+    private static bool Measure(List<Text> texts, int size, float minHeight, float gap, float maxWidth, float[] need, out float total)
+    {
+        bool widthOk = true;
+        total = gap * (texts.Count - 1);
+        for (int i = 0; i < texts.Count; i++)
+        {
+            texts[i].fontSize = size;
+            if (texts[i].preferredWidth > maxWidth)
+                widthOk = false;
+            need[i] = Mathf.Max(minHeight, texts[i].preferredHeight);
+            total += need[i];
+        }
+        return widthOk;
+    }
+
+    // 줄바꿈 방지: 괄호 안 공백, 부호 붙은 숫자(+3, -25%, x1.5) 앞 공백을 줄바꿈 없는 공백으로
+    private static string KeepTogether(string text)
+    {
+        text = System.Text.RegularExpressions.Regex.Replace(text, @"\([^)]*\)", m => m.Value.Replace(' ', ' '));
+        return System.Text.RegularExpressions.Regex.Replace(text, @" (?=[+\-x]\d)", " ");
+    }
+
+    private static Color RowColor(RowKind kind)
+    {
+        RunConfig rc = RunConfig.Instance;
+        switch (kind)
+        {
+            case RowKind.Condition: return rc.morningRowConditionColor;
+            case RowKind.Goal: return rc.morningRowGoalColor;
+            case RowKind.Cost: return rc.morningRowCostColor;
+            case RowKind.Fail: return rc.morningRowFailColor;
+            default: return rc.morningRowGoodColor;            // 효과·성공·보상
+        }
+    }
+
     private static void EffectBlock(Transform card, string name, string header, string body, Color color, float top, float bottom, float width)
     {
         Text t = RunUI.Label(name, card, "<size=15><b>" + header + "</b></size>\n" + body, 19, color, TextAnchor.MiddleCenter,

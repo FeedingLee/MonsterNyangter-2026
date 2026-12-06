@@ -88,7 +88,10 @@ public static class FeintNight
             if (hasMap && !map.Contains(pos))
                 continue;                                    // 맵 밖이면 다른 방향
 
-            Enemy e = spawner.SpawnFeintChaserAt(pos, v.feintHpMul, v.feintSpeedMul);
+            // 추격 몬스터도 밤 몬스터: 밤 몬스터 체력 증가(피의 계약·둥지 습격 실패), 밤 이동속도(질주하는 밤)를 같이 받음
+            float hpMul = v.feintHpMul * (1f + RunStats.Get(RunStat.NightHpAdd));
+            float speedMul = v.feintSpeedMul / Mathf.Max(0.01f, RunStats.Get(RunStat.NightTravelTime));
+            Enemy e = spawner.SpawnFeintChaserAt(pos, hpMul, speedMul);
             if (e == null)
                 return false;
             alive.Add(e);

@@ -202,10 +202,34 @@ MonoBehaviour:
   - Gate_Open_0
   - Gate_Close_4
   morningContentHeight: 860
-  morningNameIconInset: 30
   morningSplitMin: 0.3
-  morningCardSize: {x: 280, y: 470}
-  morningCardSpacing: 300
+  morningCardSize: {x: 320, y: 530}
+  morningCardSpacing: 340
+  morningCardIconSize: 100
+  morningRowWidthRatio: 0.82
+  morningRowLabelSize: {x: 58, y: 30}
+  morningRowLabelGap: 6
+  morningRowTextFill: 0.95
+  morningRowGap: 16
+  morningRowLabelFont: 17
+  morningRowFontMax: 21
+  morningRowFontMin: 15
+  morningRowGoodColor: {r: 0.45, g: 0.85, b: 0.35, a: 1}
+  morningRowConditionColor: {r: 0.45, g: 0.7, b: 0.95, a: 1}
+  morningRowGoalColor: {r: 0.75, g: 0.55, b: 1, a: 1}
+  morningRowCostColor: {r: 0.95, g: 0.5, b: 0.3, a: 1}
+  morningRowFailColor: {r: 1, g: 0.25, b: 0.22, a: 1}
+  morningRowBadTextColor: {r: 0.62, g: 0.12, b: 0.08, a: 1}
+  morningRowIcons: []
+  morningDividerSize: {x: 220, y: 8}
+  morningDividerAlpha: 1
+  morningIconDividerGap: 10
+  morningRowDividerAlpha: 0.6
+  morningNamePadding: 44
+  morningRowRewardTextColor: {r: 0.1, g: 0.45, b: 0.08, a: 1}
+  morningTierFont: 26
+  morningTierShade: 0.6
+  morningTierOffsetY: 0
   bannerSortingOrder: 90
   shopSignPawSize: 18
   shopPromptAlpha: 0.6
