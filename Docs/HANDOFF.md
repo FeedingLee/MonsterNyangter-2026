@@ -126,7 +126,10 @@
 
 ### 아침 선택지 (MorningChoice)
 - 18장(성장 6 / 도전 6 / 지옥 6), 수치 `RunConfig.morningCards`. 제거 13장(끝없는 밤 포함)은 `retired`(데이터 유지).
-- 5일 차 아침 제외(`lastDayBan`): 기지 수리, 공병 고양이, 둥지 습격, 우두머리 현상금, 질주하는 밤, 피의 계약, 배수진, 무방비 캠프.
+- 아침 선택지는 2·3·4일 차 3회. 5일 차(LastDay) 아침은 선택지 없이 「아침이 밝았다냥!」 배너 후 바로 낮(아침 전환·NightsSurvived +1은 그대로).
+- `lastDayBan` 데이터·코드는 유지(5일 차 선택지가 없어 현재 쓰이지 않음): 기지 수리, 공병 고양이, 둥지 습격, 우두머리 현상금, 질주하는 밤, 피의 계약, 배수진, 무방비 캠프.
+- 지옥 누적 클리어 보상: 클리어 시 그 판에서 고른 지옥 수(`MorningChoice.UsedHellCount`)로 `morningCards.hellClearGemTable` {0,0,1,2}(넘으면 마지막 값)만큼 특수 젬 확정 지급. 실패는 없음. 기존 10% 드롭과 별도. 결과 화면 큰 칸은 첫 젬, 젬 줄에 전부 표시.
+- 기지 수리 등장: 기지 체력 < 현재 기지 최대 체력.
 - 능력치: `TurretCost`(공병 고양이 x0.7), `NightTravelTime`(질주하는 밤 18/25), `MiniBossHealthToday`, `MiniBossBounty`(1보다 크면 무리 전멸 시 레벨업), `BaseMaxHp`(배수진 x0.5), `NightHpAdd`(피의 계약 0.3), `NightBossExtra`, `EliteScale`(엘리트의 행진 x1.5). 질주하는 밤 코인은 `NightCoinDrop`. 생포 의뢰 공격력 -25%는 손해로 따로 곱.
 - 피의 계약 = 레벨업 4·코인 200 / 밤 체력 +30%, 밤마다 대장 +1(2~3일 차 아침에만). 둥지 습격 문구: 보상 '오늘 군락 파괴 보상 2배', 위험 '오늘 군락 2곳 생성, 못 깬 곳마다 밤 체력 +30%'.
 - 카드 그림은 레벨업 카드와 통일(lv_card 틀, 등급 색 이름표, 효과 아이콘 = `MorningChoice.CardIcon`, 없으면 등급 아이콘), 보상(▲ 초록) / 위험(▼ 빨강), 단계판 '성장 · 즉시 / 도전 · 아침까지 / 지옥 · 영구'. `morningCardSize` 280x470, `morningCardSpacing` 300. 잘림 방지 `UiFitHeight`(`morningContentHeight` 860).

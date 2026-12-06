@@ -658,6 +658,15 @@ public class RunConfig : ScriptableObject
 [System.Serializable]
 public class MorningCardValues
 {
+    [Header("지옥 누적 클리어 보상")]
+    public int[] hellClearGemTable = { 0, 0, 1, 2 };         // 클리어 시 특수 젬 수 (인덱스 = 그 판에서 고른 지옥 수, 넘으면 마지막 값)
+
+    public int HellClearGems(int hellCount)
+    {
+        if (hellClearGemTable == null || hellClearGemTable.Length == 0) return 0;
+        return Mathf.Max(0, hellClearGemTable[Mathf.Clamp(hellCount, 0, hellClearGemTable.Length - 1)]);
+    }
+
     [Header("성장")]
     [Min(0)] public int stretchLevels = 1;                   // 기지개 켜기
     [Min(0)] public int pocketMoneyCoins = 30;               // 쌈짓돈

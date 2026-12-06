@@ -49,7 +49,8 @@ public class GameResultView : MonoBehaviour
         counting = false;
         GameManager gm = GameManager.instance;
         int nights = Nights;
-        List<int> gems = GemSave.GrantRunReward(cleared, nights, out GemSave.SpecialGem special);
+        int hellGems = cleared ? RunConfig.Instance.morningCards.HellClearGems(MorningChoice.UsedHellCount) : 0;   // 실패는 지급 없음
+        List<int> gems = GemSave.GrantRunReward(cleared, nights, hellGems, out List<GemSave.SpecialGem> specials);
 
         if (gm != null && gm.uiResult != null)
         {
@@ -59,7 +60,7 @@ public class GameResultView : MonoBehaviour
             old.blocksRaycasts = false;
         }
         if (instance == null) instance = new GameObject("Game Result View").AddComponent<GameResultView>();
-        instance.Build(cleared, gm != null ? gm.kill : 0, nights, gems, special);
+        instance.Build(cleared, gm != null ? gm.kill : 0, nights, gems, specials);
     }
 
     private static int Nights => DayNightCycle.Instance != null ? DayNightCycle.Instance.NightsSurvived : 0;
@@ -70,7 +71,7 @@ public class GameResultView : MonoBehaviour
     private CanvasGroup introGroup;
     private CanvasGroup panelGroup;
 
-    private void Build(bool cleared, int kills, int nights, List<int> gems, GemSave.SpecialGem special)
+    private void Build(bool cleared, int kills, int nights, List<int> gems, List<GemSave.SpecialGem> specials)
     {
         cat = GemCatalog.Instance;
         Canvas canvas = gameObject.AddComponent<Canvas>();
@@ -88,7 +89,7 @@ public class GameResultView : MonoBehaviour
         dim.color = new Color(0f, 0f, 0f, cat.resultDimAlpha);
 
         BuildIntro(cleared);
-        BuildPanel(cleared, kills, nights, gems, special);
+        BuildPanel(cleared, kills, nights, gems, specials);
         panelGroup.gameObject.SetActive(false);
         StartCoroutine(FadeIn(introGroup, cat.resultIntroTime, 0f, false));   // 제자리에서 서서히 나타남
     }
@@ -149,8 +150,9 @@ public class GameResultView : MonoBehaviour
         r.localScale = Vector3.one;
     }
 
-    private void BuildPanel(bool cleared, int kills, int nights, List<int> gems, GemSave.SpecialGem special)
+    private void BuildPanel(bool cleared, int kills, int nights, List<int> gems, List<GemSave.SpecialGem> specials)
     {
+        GemSave.SpecialGem special = specials.Count > 0 ? specials[0] : null;   // 큰 칸에는 첫 번째만 자세히
         RectTransform r = Rect("Result Panel", root, Vector2.zero, Vector2.zero);
         Stretch(r);
         panelGroup = r.gameObject.AddComponent<CanvasGroup>();
@@ -182,7 +184,7 @@ public class GameResultView : MonoBehaviour
         // 획득한 특수 젬: 제목은 판 위 띠 안, 얻으면 그림·이름·두 줄(증가 초록 / 감소 빨강)
         Image box = Frame("Special", r, cat.paperPanel, new Vector2(370f, 65f), new Vector2(620f, 250f), new Color(0.97f, 0.9f, 0.8f, 1f));
         float bandY = 125f - cat.paperBandCenter;
-        Text boxTitle = Label("Title", box.transform, special != null ? "특수 젬 획득!" : "획득 특수 젬", 30, special != null ? cat.specialColor : dark, new Vector2(0f, bandY), new Vector2(400f, 50f));
+        Text boxTitle = Label("Title", box.transform, special != null ? (specials.Count > 1 ? "특수 젬 " + specials.Count + "개 획득!" : "특수 젬 획득!") : "획득 특수 젬", 30, special != null ? cat.specialColor : dark, new Vector2(0f, bandY), new Vector2(400f, 50f));
         if (special != null)
         {
             Image big = Img("Icon", box.transform, cat.SpecialIcon(GemSave.SpecialCategory(special)), new Vector2(-200f, -28f), new Vector2(150f, 150f));
@@ -206,7 +208,7 @@ public class GameResultView : MonoBehaviour
         Image gemBox = Frame("Gems", r, plain, new Vector2(0f, -210f), new Vector2(1280f, 170f), new Color(0.97f, 0.9f, 0.8f, 1f));
         Image gemHead = Banner("Head", gemBox.transform, new Vector2(0f, 85f), 70f, "획득한 젬", 28, dark);
         gemHead.rectTransform.anchoredPosition = new Vector2(-640f + gemHead.rectTransform.sizeDelta.x * 0.5f + 30f, 85f);   // 판 왼쪽 위 모서리에 걸침
-        int count = gems.Count + (special != null ? 1 : 0);          // 특수 젬을 얻었으면 마지막 칸
+        int count = gems.Count + specials.Count;                     // 특수 젬은 뒤쪽 칸
         float cell = 110f, gap = 18f;
         float start = -(count - 1) * (cell + gap) * 0.5f;
         for (int i = 0; i < gems.Count; i++)
@@ -216,10 +218,10 @@ public class GameResultView : MonoBehaviour
             Frame("Slot " + i, gemBox.transform, cat.SlotFrame(d.category), p, Vector2.one * cell, cat.CategoryColor(d.category));
             Img("Gem " + i, gemBox.transform, d.icon, p, Vector2.one * cell * 0.82f);
         }
-        if (special != null)
+        for (int i = 0; i < specials.Count; i++)
         {
-            Vector2 sp = new Vector2(start + gems.Count * (cell + gap), -10f);
-            Image sg = Img("Special Gem", gemBox.transform, cat.SpecialIcon(GemSave.SpecialCategory(special)), sp, Vector2.one * cell * 1.15f);
+            Vector2 sp = new Vector2(start + (gems.Count + i) * (cell + gap), -10f);
+            Image sg = Img("Special Gem " + i, gemBox.transform, cat.SpecialIcon(GemSave.SpecialCategory(specials[i])), sp, Vector2.one * cell * 1.15f);
             UiFxLoop.Attach(sg.rectTransform, Vector2.zero, cell);
         }
         if (gems.Count == 0 && special == null) Label("None", gemBox.transform, "획득한 젬이 없습니다", 28, dark, new Vector2(0f, -10f), new Vector2(500f, 60f));

@@ -286,6 +286,11 @@ public class DayNightCycle : MonoBehaviour
 
         int picks = nextMorningPicks;
         nextMorningPicks = 1;
+        if (dayCount >= LastDay)
+        {
+            ShowBanner("아침이 밝았다냥!");                  // 마지막 날 아침: 선택지 없이 바로 낮
+            return;
+        }
         MorningChoice.Open(picks);
     }
 

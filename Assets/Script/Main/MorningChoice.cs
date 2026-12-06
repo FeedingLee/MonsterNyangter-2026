@@ -27,6 +27,7 @@ public static class MorningChoice
 
     private static List<Choice> choices;
     private static readonly HashSet<string> usedHell = new HashSet<string>();
+    public static int UsedHellCount => usedHell.Count;      // 이 판에서 고른 지옥 카드 수 (클리어 보상 기준)
 
     private static Canvas canvas;
     private static RectTransform content;                    // 제목·카드·다시 뽑기 묶음 (화면 높이에 맞춰 축소)

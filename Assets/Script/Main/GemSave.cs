@@ -248,12 +248,21 @@ public static class GemSave
     // 실패 시 특수 젬 드롭 조건 (특수 젬은 다음 작업, 조건만)
     public static bool SpecialDropAllowed(bool cleared, int nights) => cleared || nights >= Cat.specialDropMinNights;
 
-    // 게임 결과 보상 (클리어 / 버틴 밤 수). 받은 젬 번호 목록, 특수 젬 드롭 (없으면 null)
-    public static List<int> GrantRunReward(bool cleared, int nights, out SpecialGem special)
+    // 게임 결과 보상 (클리어 / 버틴 밤 수). 받은 젬 번호 목록, 특수 젬 목록 (확률 드롭 + bonusSpecials개 확정 지급)
+    public static List<int> GrantRunReward(bool cleared, int nights, int bonusSpecials, out List<SpecialGem> specials)
     {
-        special = null;
+        specials = new List<SpecialGem>();
         float chance = cleared ? Cat.specialDropClear : SpecialDropAllowed(false, nights) ? Cat.specialDropFail : 0f;
-        if (chance > 0f && UnityEngine.Random.value < chance) special = CreateSpecial(false);
+        if (chance > 0f && UnityEngine.Random.value < chance)
+        {
+            SpecialGem drop = CreateSpecial(false);
+            if (drop != null) specials.Add(drop);
+        }
+        for (int i = 0; i < bonusSpecials; i++)                 // 지옥 누적 클리어 보상 등 (기존 확률 드롭과 별도)
+        {
+            SpecialGem bonus = CreateSpecial(false);
+            if (bonus != null) specials.Add(bonus);
+        }
         int count = cleared ? Cat.gemRewardClear : FailRewardCount(nights);
         List<int> got = new List<int>();
         for (int i = 0; i < count; i++)
