@@ -487,7 +487,7 @@ public class DayNightCycle : MonoBehaviour
         bannerCanvas.overrideSorting = true;
         bannerCanvas.sortingOrder = config.bannerSortingOrder;   // 상점 표지 등 다른 UI보다 위
         banner = RunUI.Label("Banner", bannerLayer, "", 46, Color.white, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0.5f), new Vector2(0f, 170f), new Vector2(900f, 80f), 3f);   // 화면 위 HUD에 가리지 않게 조금 아래
+            new Vector2(0.5f, 0.5f), new Vector2(0f, config.bannerY), new Vector2(900f, 80f), 3f);   // 화면 위 HUD에 가리지 않게 조금 아래
         banner.color = new Color(1f, 1f, 1f, 0f);
     }
 
@@ -599,6 +599,8 @@ public class DayNightCycle : MonoBehaviour
         float age = Time.unscaledTime - bannerTime;
         float alpha = age < 0.4f ? age / 0.4f : 1f - Mathf.Clamp01((age - 2.4f) / 0.8f);
         banner.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
+        // 귀환 준비 문구와 같은 때 뜨는 의뢰 판정 알림이 겹치지 않게 아래로
+        banner.rectTransform.anchoredPosition = new Vector2(0f, InReturnPrep ? config.bannerReturnPrepY : config.bannerY);
         if (alpha > 0f && bannerCanvas != null && bannerCanvas.isActiveAndEnabled && !bannerCanvas.overrideSorting)
         {
             bannerCanvas.overrideSorting = true;                 // 비활성 상태에서 풀린 정렬을 다시 최상단으로

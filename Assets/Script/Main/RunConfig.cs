@@ -298,6 +298,8 @@ public class RunConfig : ScriptableObject
     [Range(0.2f, 1f)] public float morningTierShade = 0.6f;     // 등급 글자색 = 등급 색 x 이 값 (작을수록 진함)
     public float morningTierOffsetY = 0f;                        // 등급 글자 세로 위치 보정
     public int bannerSortingOrder = 90;                          // 'N일차 낮/밤' 알림 문구 정렬 (최상단)
+    public float bannerY = 170f;                                 // 알림 문구 높이 (화면 가운데 기준)
+    public float bannerReturnPrepY = 80f;                        // 귀환 준비 중 알림 문구 높이 ('몬스터가 몰려옵니다!' 문구 아래로 비킴)
     [Min(4f)] public float shopSignPawSize = 18f;                // 상인 머리 위 '상점' 표지 발바닥 아이콘 크기
     [Range(0f, 1f)] public float shopPromptAlpha = 0.6f;         // '상점 열기 [F]' 판 배경 투명도
     public Vector2 baseHpPanelOffset = new Vector2(-10f, -112f);  // 기지 체력 판 위치 (화면 오른쪽 위 기준, 능력치 판 위)
@@ -753,12 +755,17 @@ public class MorningCardValues
     [Min(1f)] public float greedDodgeCdMul = 1.5f;               // 회피 쿨타임 배율 (손해)
     [Min(0)] public int greedSuccessCoin = 120;                  // 피격 0으로 낮 종료 시 플레이어 주변 코인 흩뿌림
     public Sprite[] greedBagFrames = new Sprite[0];              // Backpack Frames 12장 (0 기본, 1~2 빛남, 3 흔들림, 4~5 금, 6~11 터짐·흩어짐)
-    public Vector2 greedBagOffset = new Vector2(0.34f, 0.42f);     // 등 위치 (x = 보는 방향 반대쪽 거리, y = 높이, 월드 단위)
-    [Min(0.05f)] public float greedBagSize = 1.35f;               // 가방 그림(여백 포함) 가로 크기 (월드 단위)
+    public Vector2 greedBagOffset = new Vector2(0.6f, -0.2f);      // x = 처음 놓이는 뒤쪽 거리, y = 캐릭터 기준 높이 (월드 단위)
+    [Min(0.05f)] public float greedBagSize = 1.6f;            // 가방 그림(여백 포함) 가로 크기 (월드 단위)
+    [Min(0f)] public float greedBagFollowDistance = 0.6f;        // 캐릭터와 이 거리까지 벌어지면 따라옴
+    [Min(0.1f)] public float greedBagFollowSharpness = 8f;       // 따라오는 빠르기 (클수록 바짝)
+    [Min(0.1f)] public float greedBagSnapDistance = 4f;          // 이보다 멀어지면 바로 옆으로 옮김
+    [Min(0f)] public float greedBagHopHeight = 0.35f;            // 통통 튀는 높이 (월드 단위)
+    [Min(0.1f)] public float greedBagHopRate = 3.5f;             // 초당 깡총 횟수 (움직일 때만)
     public int greedBagSortingOffset = -1;                       // 캐릭터 기준 그리는 순서 (음수 = 몸 뒤)
     [Min(0.1f)] public float greedBagBurstFps = 12f;             // 실패(터짐) 재생 속도
     [Min(0.1f)] public float greedBagShineFps = 8f;              // 성공(빛남) 재생 속도
-    [Min(0.1f)] public float greedBagBurstSizeMul = 1.3f;        // 터질 때 크기 배율
+    [Min(0.1f)] public float greedBagBurstSizeMul = 1f;          // 터질 때 크기 배율 (1 = 들고 다니던 크기 그대로)
 
     [Header("도전: 세탁 중! (오늘 낮 이득 봉인 → 귀환 준비 때 영구 증가)")]
     [Min(0f)] public float washAtkAdd = 0.08f;                   // 공격력 +8%

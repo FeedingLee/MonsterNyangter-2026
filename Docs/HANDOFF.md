@@ -22,7 +22,7 @@
 
 ### 낮/밤 흐름
 - 낮 `dayDuration` 100초 → 귀환 준비 `returnPrepTime` 15초 → 밤 `nightDuration` 80초 → 아침 선택지. 4사이클 뒤 5일 차 낮 `lastDayTime` 60초 → 보스. `GameManager.maxGameTime`은 시작 때 `RunConfig.totalTime`(780)으로 설정, 귀환 준비 동안 `gameTime` 정지. 마지막 날 = `LastDay`(계산값 5).
-- 귀환 준비: 낮 스폰 정지(밤 동안에도 정지, 아침 재개), 상점·캠프 처벌 정지. 화면 위 경고 문구 + [MHS] Ready for night, 기지가 화면 밖이면 가장자리 표시, 기지 방향 60° 안으로 움직이면 이동속도 +50%(체력바 아래 달리기 아이콘 special_icon_7, `returnBuffIconSize` 34·`returnBuffIconGap` 4).
+- 귀환 준비: 낮 스폰 정지(밤 동안에도 정지, 아침 재개), 상점·캠프 처벌 정지. 화면 위 경고 문구 + [MHS] Ready for night (같은 때 뜨는 의뢰 판정 알림은 귀환 준비 동안 `bannerReturnPrepY` 80으로 내려 경고 문구 아래에, 평소 알림 높이 `bannerY` 170), 기지가 화면 밖이면 가장자리 표시, 기지 방향 60° 안으로 움직이면 이동속도 +50%(체력바 아래 달리기 아이콘 special_icon_7, `returnBuffIconSize` 34·`returnBuffIconGap` 4).
 - 보스전에는 시간 제한이 없고(보스 처치 또는 사망까지), 보스 등장 후 낮·밤이 멈춰 일차도 오르지 않는다.
 - 낮 스폰 표 단계 = 일차 - 1 (`Spawner.CurrentLevel`). 중간보스 능력치 기준도 같은 단계.
 - 중간보스 등장: n일 차 낮 시작 + `miniBossDelayFirst`(50) / `miniBossDelay`(30). `MiniBossConfig.stageTimes`는 쓰지 않는다.
@@ -127,7 +127,7 @@
 ### 아침 선택지 (MorningChoice)
 - 21장(성장 6 / 도전 7 / 지옥 8), 수치 `RunConfig.morningCards`. 제거 14장(끝없는 밤·무거운 배낭 포함)은 `retired`(데이터 유지, `Rework` 끝에서 표시).
 - 도전 목표 없는 카드(생포 의뢰·엘리트 토벌)는 '의뢰: 이름 (오늘)'. 엘리트 토벌 조건·보상은 밤 시작 때 해제(`RunStats` tag "elite_hunt" + `MorningQuest.onNightStart`).
-- 욕심쟁이의 가방(greed_bag): 오늘 낮 이동속도 x`greedMoveSpeedMul` 0.85·회피 쿨타임 x`greedDodgeCdMul` 1.5(손해, tag "greed_bag"). 목표 낮 피격 0회 = 플레이어 체력이 실제로 줄면 실패(최대 체력 변화로 깎인 것 제외, `MorningQuest.Tick`이 낮 동안 감시) → 즉시 조건 해제·'가방 터짐'·배너, 보상 없음. 낮 끝 성공 시 조건 해제 + 플레이어 주변 코인 `greedSuccessCoin` 120 흩뿌림. 연출은 `Backpack Frames/Backpack_00~11`(원본 Backpack.png를 칸별로 잘라 알파 32 미만 제거한 사본, `morningCards.greedBagFrames`): 진행 중 등에 멤 = 0번 그림 1장 고정(크기 고정 `steady`, 반짝임 프레임 없음), 캐릭터가 보는 방향 반대쪽(`greedBagOffset` 0.34,0.42, 크기 `greedBagSize` 1.35), 몸 뒤(`greedBagSortingOffset` -1), 방향 전환은 의뢰 tick에서 따라감, 실패 = 3~11번(흔들림→금→터짐→흩어짐, `greedBagBurstFps` 12, 크기 x`greedBagBurstSizeMul` 1.3), 성공 = 반짝임 후 사라짐(`greedBagShineFps` 8), 보스 등장·새 판은 가방만 치움.
+- 욕심쟁이의 가방(greed_bag): 오늘 낮 이동속도 x`greedMoveSpeedMul` 0.85·회피 쿨타임 x`greedDodgeCdMul` 1.5(손해, tag "greed_bag"). 목표 낮 피격 0회 = 플레이어 체력이 실제로 줄면 실패(최대 체력 변화로 깎인 것 제외, `MorningQuest.Tick`이 낮 동안 감시) → 즉시 조건 해제·'가방 터짐'·배너 "가방을 잃어버렸다냥...", 보상 없음. 낮 끝 성공 시 조건 해제 + 플레이어 주변 코인 `greedSuccessCoin` 120 흩뿌림. 연출은 `Backpack Frames/Backpack_00~11`(원본 Backpack.png를 칸별로 잘라 알파 32 미만 제거한 사본, `morningCards.greedBagFrames`): 진행 중 = 0번 그림 1장 고정(크기 고정 `steady`, 크기 `greedBagSize` 1.6)이 캐릭터 뒤를 졸졸 따라오며 통통 튐(플레이어에 붙이지 않은 별도 오브젝트, 의뢰 tick에서 갱신): 처음 자리·높이 `greedBagOffset` 0.6,-0.2, 캐릭터와 `greedBagFollowDistance` 0.6보다 벌어지면 `greedBagFollowSharpness` 8로 따라옴, `greedBagSnapDistance` 4 넘게 멀어지면 바로 옆으로, 움직이는 동안 초당 `greedBagHopRate` 3.5번 높이 `greedBagHopHeight` 0.35로 깡총(멈추면 하던 깡총만 마저 착지), 캐릭터 쪽을 바라봄, 캐릭터보다 아래(앞)에 있으면 캐릭터 앞에·아니면 뒤(`greedBagSortingOffset` -1)에 그림. 실패 = 원래 가방을 바로 지우고 같은 자리·방향에서 3~11번(흔들림→금→터짐→흩어짐, `greedBagBurstFps` 12, 크기 x`greedBagBurstSizeMul` 1 = 들고 다니던 크기 그대로), 성공 = 원래 가방을 바로 지우고 같은 자리에서 반짝임 후 사라짐(`greedBagShineFps` 8), 보스 등장·새 판은 가방만 치움.
 - 세탁 중!(wash, 메인무기 있을 때만): 오늘 낮 `RunStats.SealGains` = 규칙 능력치 16종의 이득(증가형 양수·감소형 음수·더하기 양수, 출처 무관)과 레벨업 전투 기믹(`ExtraCards.Level`이 `IsStatCard`면 0) 봉인, 손해는 유지. 낮 끝(귀환 준비) 봉인 해제 + '아침 선택지' 출처 영구 공격력 +`washAtkAdd` 0.08·스태미나 +`washStaminaAdd` 0.06·쿨타임 -`washCdrAdd` 0.04·이동속도 +`washMoveAdd` 0.2. 보스 등장·새 판은 `onCancel`로 봉인만 해제. 판 표시 '봉인 중' → '완료'.
 - `RunStats.Multiply/Add`의 tag 인자 + `RemoveTag`로 의뢰 조건을 기간과 관계없이 즉시 지움.
 - 아침 선택지는 2·3·4일 차 3회. 5일 차(LastDay) 아침은 선택지 없이 「아침이 밝았다냥!」 배너 후 바로 낮(아침 전환·NightsSurvived +1은 그대로).

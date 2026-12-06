@@ -231,6 +231,8 @@ MonoBehaviour:
   morningTierShade: 0.6
   morningTierOffsetY: 0
   bannerSortingOrder: 90
+  bannerY: 170
+  bannerReturnPrepY: 80
   shopSignPawSize: 18
   shopPromptAlpha: 0.6
   baseHpPanelOffset: {x: -10, y: -112}
@@ -307,12 +309,17 @@ MonoBehaviour:
     - {fileID: 21300000, guid: 2b76d2c5322bd8e4c985ccc9197c08b9, type: 3}
     - {fileID: 21300000, guid: f4506b34afe357140b791140ec4e8134, type: 3}
     - {fileID: 21300000, guid: fe7d117b47bd63b4eb0cabfc3f343825, type: 3}
-    greedBagOffset: {x: 0.34, y: 0.42}
-    greedBagSize: 1.35
+    greedBagOffset: {x: 0.6, y: -0.2}
+    greedBagSize: 1.6
+    greedBagFollowDistance: 0.6
+    greedBagFollowSharpness: 8
+    greedBagSnapDistance: 4
+    greedBagHopHeight: 0.35
+    greedBagHopRate: 3.5
     greedBagSortingOffset: -1
     greedBagBurstFps: 12
     greedBagShineFps: 8
-    greedBagBurstSizeMul: 1.3
+    greedBagBurstSizeMul: 1
     washAtkAdd: 0.08
     washStaminaAdd: 0.06
     washCdrAdd: 0.04

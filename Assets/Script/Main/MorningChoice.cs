@@ -522,21 +522,25 @@ public static class MorningChoice
             failText = "가방 터짐",
             check = () => true,                                     // 낮 끝까지 진행 중이면 성공
         };
-        // 진행 중: 플레이어 등 뒤에 멘 가방 (기본 그림 1장, 크기 고정, 몸 뒤에 그림)
+        // 진행 중: 플레이어 뒤를 졸졸 따라오며 통통 튀는 가방 (기본 그림 1장, 크기 고정)
         Sprite[] f = v.greedBagFrames;
         bool hasArt = f != null && f.Length >= 12 && gm.player != null;
         SpriteRenderer body = gm.player != null ? gm.player.GetComponent<SpriteRenderer>() : null;
-        // 등 위치: 캐릭터 그림은 왼쪽을 보고(flipX면 오른쪽), 가방은 보는 방향 반대쪽
+        // 처음 자리: 캐릭터 그림은 왼쪽을 보고(flipX면 오른쪽), 가방은 보는 방향 반대쪽
         System.Func<Vector3> backOffset = () =>
         {
             float facing = body != null && body.flipX ? 1f : -1f;
             return new Vector3(-facing * v.greedBagOffset.x, v.greedBagOffset.y, 0f);
         };
+        // 따라오기 상태: ground = 가방이 서 있는 자리(튀기 전), hop = 깡총 주기 위상
+        Vector3 ground = gm.player != null ? gm.player.transform.position + backOffset() : Vector3.zero;
+        float hop = 0f;
+        System.Func<Vector3> bagPos = () => ground + Vector3.up * (Mathf.Abs(Mathf.Sin(hop * Mathf.PI)) * v.greedBagHopHeight);
         SpriteFxAnimator bag = null;
         SpriteRenderer bagRenderer = null;
         if (hasArt)
         {
-            bag = SpriteFx.Loop(new[] { f[0] }, gm.player.transform, backOffset(), v.greedBagSize, 1f, -1f, v.greedBagSortingOffset, Color.white);
+            bag = SpriteFx.Loop(new[] { f[0] }, null, ground, v.greedBagSize, 1f, -1f, v.greedBagSortingOffset, Color.white);
             if (bag != null)
             {
                 bag.steady = true;                                  // 숨쉬듯 커졌다 작아지는 효과 끔 (꿀렁임 방지)
@@ -546,36 +550,60 @@ public static class MorningChoice
         q.onSuccess = () =>
         {
             RunStats.RemoveTag("greed_bag");                        // 조건은 오늘 낮까지
-            SpriteFx.Stop(bag);
+            bool flip = bagRenderer != null && bagRenderer.flipX;
+            if (bag != null) Object.Destroy(bag.gameObject);        // 연출과 겹치지 않게 바로 지움 (서서히 사라지기 없음)
             if (gm.player == null)
                 return;
-            Vector3 p = gm.player.transform.position + backOffset();
+            Vector3 p = bagPos();
             if (hasArt)
-                SpriteFx.Play(new[] { f[0], f[1], f[2], f[1], f[2], f[1] }, p, v.greedBagSize, v.greedBagShineFps, null, false, 0.1f);   // 빛나며 사라짐
+                SpriteFx.Play(new[] { f[0], f[1], f[2], f[1], f[2], f[1] }, p, v.greedBagSize, v.greedBagShineFps, null, flip, 0.1f);   // 빛나며 사라짐
             if (DayNightCycle.Instance != null)
                 DayNightCycle.Instance.StartCoroutine(ColonyNest.Scatter(gm.player.transform.position, 0, v.greedSuccessCoin));
         };
         q.onFail = () =>
         {
             RunStats.RemoveTag("greed_bag");                        // 조건 즉시 해제, 보상 없음
-            SpriteFx.Stop(bag);
+            bool flip = bagRenderer != null && bagRenderer.flipX;
+            if (bag != null) Object.Destroy(bag.gameObject);        // 터지는 연출 밑에 원래 가방이 남지 않게 바로 지움
             if (gm.player != null && hasArt)
             {
-                // 흔들림 → 금 → 터짐 → 조각·코인 흩어짐 (Backpack Frames 3~11)
+                // 흔들림 → 금 → 터짐 → 조각·코인 흩어짐 (Backpack Frames 3~11), 가방이 있던 자리·방향 그대로
                 Sprite[] burst = new Sprite[9];
                 System.Array.Copy(f, 3, burst, 0, 9);
-                SpriteFx.Play(burst, gm.player.transform.position + backOffset(), v.greedBagSize * v.greedBagBurstSizeMul, v.greedBagBurstFps, null, false, 0.05f);
+                SpriteFx.Play(burst, bagPos(), v.greedBagSize * v.greedBagBurstSizeMul, v.greedBagBurstFps, null, flip, 0.05f);
             }
-            if (DayNightCycle.Instance != null) DayNightCycle.Instance.ShowBanner("가방이 터졌다냥...");
+            if (DayNightCycle.Instance != null) DayNightCycle.Instance.ShowBanner("가방을 잃어버렸다냥...");
         };
         q.onCancel = () => SpriteFx.Stop(bag);                     // 보스 등장·새 판: 가방만 치움
         q.tick = () =>
         {
-            // 가방이 캐릭터가 보는 방향 반대쪽(등)에 붙어 있게
-            if (bag != null)
+            // 가방이 줄에 끌리듯 일정 거리 뒤를 졸졸 따라오고, 움직이는 동안 통통 튐
+            if (bag != null && gm.player != null)
             {
-                bag.transform.localPosition = backOffset();
-                if (bagRenderer != null && body != null) bagRenderer.flipX = body.flipX;
+                float dt = Time.deltaTime;
+                Vector3 anchor = gm.player.transform.position + Vector3.up * v.greedBagOffset.y;
+                Vector3 toPlayer = anchor - ground;
+                float dist = toPlayer.magnitude;
+                Vector3 before = ground;
+                if (dist > v.greedBagSnapDistance)
+                    ground = anchor - toPlayer / dist * v.greedBagFollowDistance;          // 순간이동 등 너무 멀면 바로 옆으로
+                else if (dist > v.greedBagFollowDistance)
+                {
+                    Vector3 target = anchor - toPlayer / dist * v.greedBagFollowDistance;
+                    ground = Vector3.Lerp(ground, target, 1f - Mathf.Exp(-v.greedBagFollowSharpness * dt));
+                }
+                bool moving = dt > 0f && (ground - before).magnitude / dt > 0.2f;
+                if (moving)
+                    hop += v.greedBagHopRate * dt;                                        // 1 = 깡총 한 번
+                else if (hop % 1f > 0.001f)
+                    hop = Mathf.Min(Mathf.Ceil(hop), hop + v.greedBagHopRate * dt);        // 멈추면 하던 깡총만 마저 착지
+                bag.transform.position = bagPos();
+                if (bagRenderer != null)
+                {
+                    if (Mathf.Abs(toPlayer.x) > 0.05f) bagRenderer.flipX = toPlayer.x > 0f;   // 캐릭터 쪽을 바라봄
+                    if (body != null)
+                        bagRenderer.sortingOrder = body.sortingOrder + (ground.y < anchor.y - 0.05f ? 1 : v.greedBagSortingOffset);   // 앞쪽(아래)이면 캐릭터 앞에
+                }
             }
             // 최대 체력 변화로 깎인 것은 피격이 아님
             if (gm.health < lastHp - 0.001f && Mathf.Abs(gm.maxHealth - lastMax) < 0.001f)
