@@ -130,8 +130,26 @@ public class Coin : MonoBehaviour
         return coin;
     }
 
+    private float fadeTime = -1f;                        // 보스 등장 정리: 스르륵 사라지는 중
+    private float fadeDuration;
+
+    // 필드의 코인을 모두 보상 없이 스르륵 사라지게 함
+    public static void FadeAll(float duration)
+    {
+        if (root == null)
+            return;
+        foreach (Coin coin in root.GetComponentsInChildren<Coin>(false))
+        {
+            if (coin.picked || coin.fadeTime >= 0f)
+                continue;
+            coin.fadeTime = 0f;
+            coin.fadeDuration = Mathf.Max(0.01f, duration);
+        }
+    }
+
     private void Begin()
     {
+        fadeTime = -1f;
         age = 0f;
         popTime = 0f;
         picked = false;
@@ -146,6 +164,15 @@ public class Coin : MonoBehaviour
 
         float delta = Time.deltaTime;
         age += delta;
+
+        if (fadeTime >= 0f)
+        {
+            fadeTime += delta;
+            float k = Mathf.Clamp01(fadeTime / fadeDuration);
+            spriteRenderer.color = new Color(1f, 1f, 1f, 1f - k);
+            if (k >= 1f) Release();
+            return;
+        }
 
         if (picked)
         {
@@ -181,7 +208,7 @@ public class Coin : MonoBehaviour
 
     private void OnTriggerEnter2D(Collider2D collision)
     {
-        if (picked || !collision.CompareTag("Player") || !GameManager.instance.isLive)
+        if (picked || fadeTime >= 0f || !collision.CompareTag("Player") || !GameManager.instance.isLive)
             return;
 
         picked = true;

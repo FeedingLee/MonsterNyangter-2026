@@ -307,6 +307,7 @@ public class DayNightCycle : MonoBehaviour
     {
         bossStarted = true;
         DayMonsterStash.Clear();                             // 보스전: 숨겨 둔 낮 몬스터는 다시 나오지 않음
+        BossFieldClear.Run();                                // 필드의 일반 몬스터·중간보스·구슬·코인·상자를 스르륵 정리 (보스만 남음)
         BossStarted?.Invoke();
         phase = Phase.Day;
         questActive = false;                         // 보스가 나오면 남은 도전 리스크는 즉시 해제

@@ -108,6 +108,7 @@ public class RunConfig : ScriptableObject
     public Color nightColor = new Color(0.01f, 0.02f, 0.08f, 0.93f);  // 시야 밖 어둠 색 (알파 = 어둠 정도)
     [Range(0.05f, 1.5f)] public float nightVisionRadius = 0.286f; // 밤 시야 반경 (화면 높이 대비, 0.22에서 30% 넓힘)
     [Range(0f, 1f)] public float nightInnerDarkness = 0.35f;     // 시야 안쪽도 이만큼 어둡게 (밤 분위기)
+    [Min(0.05f)] public float bossClearFadeTime = 0.6f;          // 보스 등장 때 일반 몬스터·중간보스·경험치 구슬·코인·보상 상자가 보상 없이 스르륵 사라지는 시간
 
     [Header("# 밤 디펜스 (1119_밤디펜스_기반)")]
     [Min(10f)] public float totalTime = 780f;                    // 한 판 카운트다운 (보스 등장까지, 13:00)

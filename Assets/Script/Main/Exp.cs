@@ -12,8 +12,32 @@ public class Exp : MonoBehaviour
         sprite = GetComponent<SpriteRenderer>();
     }
 
+    private float fadeTime = -1f;                       // 스르륵 사라지는 중이면 남은 시간 계산용 (보스 등장 정리)
+    private float fadeDuration;
+    private Color fadeColor;
+
+    // 보상 없이 투명해지며 꺼짐 (줍지 못함)
+    public void FadeOut(float duration)
+    {
+        if (!gameObject.activeInHierarchy || fadeTime >= 0f)
+            return;
+        fadeTime = 0f;
+        fadeDuration = Mathf.Max(0.01f, duration);
+        fadeColor = sprite.color;
+        Collider2D c = GetComponent<Collider2D>();
+        if (c != null) c.enabled = false;
+    }
+
     public void Update()
     {
+        if (fadeTime >= 0f)
+        {
+            fadeTime += Time.deltaTime;
+            float k = Mathf.Clamp01(fadeTime / fadeDuration);
+            sprite.color = new Color(fadeColor.r, fadeColor.g, fadeColor.b, fadeColor.a * (1f - k));
+            if (k >= 1f) gameObject.SetActive(false);
+            return;
+        }
         if (Item.Exp_Bonus == 1)
         {
             sprite.color = new Color(255f / 255f, 30f / 255f, 0f / 255f, 255f / 255f);                   
@@ -26,6 +50,9 @@ public class Exp : MonoBehaviour
 
     public void OnEnable()
     {
+        fadeTime = -1f;                                 // 풀에서 다시 꺼내면 사라지기 상태 초기화
+        Collider2D c = GetComponent<Collider2D>();
+        if (c != null) c.enabled = true;
         // exp가 활성화 될 때마다 스프라이트 변경
         int x = Random.Range(0, expSprites.Length - 1);
         sprite.sprite = expSprites[x];

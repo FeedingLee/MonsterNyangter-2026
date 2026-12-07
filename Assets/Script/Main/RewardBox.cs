@@ -36,12 +36,37 @@ public class RewardBox : MonoBehaviour
         SpriteFx.GoldSpark(position + Vector3.up * 0.6f, 1.2f);
     }
 
+    private float fadeTime = -1f;                        // 보스 등장 정리: 열지 않은 채 스르륵 사라지는 중
+    private float fadeDuration;
+
+    // 보상 없이 투명해지며 사라짐 (그림자 포함)
+    public void FadeOut(float duration)
+    {
+        if (fadeTime >= 0f || coinsDropped)                  // 이미 열려 코인을 뿌린 상자는 원래대로 사라짐 (코인은 따로 정리)
+            return;
+        fadeTime = 0f;
+        fadeDuration = Mathf.Max(0.01f, duration);
+    }
+
     private void Update()
     {
         time += Time.deltaTime;
         GameManager gm = GameManager.instance;
         if (gm == null)
             return;
+
+        if (fadeTime >= 0f)
+        {
+            fadeTime += Time.deltaTime;
+            float k = Mathf.Clamp01(fadeTime / fadeDuration);
+            foreach (SpriteRenderer r in GetComponentsInChildren<SpriteRenderer>())
+            {
+                Color c = r.color;
+                r.color = new Color(c.r, c.g, c.b, Mathf.Min(c.a, 1f - k));
+            }
+            if (k >= 1f) Destroy(gameObject);
+            return;
+        }
 
         if (!opened)
         {
