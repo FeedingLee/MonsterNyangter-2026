@@ -23,7 +23,7 @@
 ### 낮/밤 흐름
 - 낮 `dayDuration` 100초 → 귀환 준비 `returnPrepTime` 15초 → 밤 `nightDuration` 80초 → 아침 선택지. 4사이클 뒤 5일 차 낮 `lastDayTime` 60초 → 보스. `GameManager.maxGameTime`은 시작 때 `RunConfig.totalTime`(780)으로 설정, 귀환 준비 동안 `gameTime` 정지. 마지막 날 = `LastDay`(계산값 5).
 - 귀환 준비: 낮 스폰 정지(밤 동안에도 정지, 아침 재개), 상점·캠프 처벌 정지. 화면 위 경고 문구 + [MHS] Ready for night (같은 때 뜨는 의뢰 판정 알림은 귀환 준비 동안 `bannerReturnPrepY` 80으로 내려 경고 문구 아래에, 평소 알림 높이 `bannerY` 170), 기지가 화면 밖이면 가장자리 표시, 기지 방향 60° 안으로 움직이면 이동속도 +50%(체력바 아래 달리기 아이콘 special_icon_7, `returnBuffIconSize` 34·`returnBuffIconGap` 4).
-- 보스전에는 시간 제한이 없고(보스 처치 또는 사망까지), 보스 등장 후 낮·밤이 멈춰 일차도 오르지 않는다.
+- 보스전에는 시간 제한이 없고(보스 처치 또는 사망까지), 보스 등장 후 낮·밤이 멈춰 일차도 오르지 않는다. 보스 등장(`GameManager.isBossSpawn`) 뒤에는 낮 일반 몬스터를 새로 소환하지 않는다(`Spawner.Update`, 이미 나온 몬스터는 그대로). 중간보스·군락·캠프 처벌·밤 웨이브도 보스전에 멈춘다.
 - 낮 스폰 표 단계 = 일차 - 1 (`Spawner.CurrentLevel`). 중간보스 능력치 기준도 같은 단계.
 - 중간보스 등장: n일 차 낮 시작 + `miniBossDelayFirst`(50) / `miniBossDelay`(30). `MiniBossConfig.stageTimes`는 쓰지 않는다.
 - 야간 강화 없음: `DayNightCycle.MonsterBuff`는 0 (`nightBuffRate`·`bloodNightBuffMul`은 값만 남음).

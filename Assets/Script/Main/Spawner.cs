@@ -26,6 +26,8 @@ public class Spawner : MonoBehaviour
             return;
         if (DayNightCycle.DaySpawnPaused)                    // 귀환 준비 ~ 밤: 낮 몬스터 새로 소환하지 않음 (밤은 NightDefense가 경로로 소환)
             return;
+        if (GameManager.instance.isBossSpawn)                // 보스전: 새 몬스터 소환 안 함 (이미 나온 몬스터는 그대로)
+            return;
 
         // 타이머의 시간에 맞춰 소환
         timer += Time.deltaTime;
