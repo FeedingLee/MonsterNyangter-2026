@@ -11,6 +11,8 @@
   - `TestMode.cs`의 '[임시] 군락 생성 제외 구역 표시' 토글, `ColonySystem.ShowZones`·`UpdateZones`
 - 포탑 사거리 원 표시 — 삭제 조건: 포탑 사거리 확인이 끝나면.
   - `TestMode.cs`의 '포탑 사거리 원 표시 (임시)' 토글, `TurretSystem.ShowRange`, `Turret.cs`의 사거리 원 코드
+- 보스 임시 연출 — 삭제 조건: Boss1_effect 시트를 칸별로 잘라 연결하면.
+  - 숨고르기 헐떡임 = 기존 `SpriteFx.BossStepDust`, 2페이즈 붉은 오라 = `SpriteFx.EliteAura`를 `auraColor`로 칠해 발밑(`auraOffsetY` -2.5, 폭 `auraScale` 6, 보스 바로 뒤 층)에 둠 (`BossPattern.Breather`, `TakeDamage`의 2페이즈 진입). 목표 그림: Boss1_effect_1 맨 아래 줄 먼지, Boss1_effect_5 두 번째 줄 붉은 고리.
 - 안 쓰는 코드 — 삭제 조건: 다음 밤 웨이브 작업 때 정리.
   - `NightDefense.BossScheduleText`(대장 예정 시점 텍스트)는 화면 표시가 지워져 쓰는 곳이 없는 속성으로 남아 있다.
 
@@ -39,6 +41,16 @@
 - 입구 도달: 기지 체력 -1(`baseMaxHp` 100), `Enemy.FadeVanish`(`gateFadeTime` 0.45초) + 문 별·먼지 효과 + 문 오브젝트 흔들림 + `CameraShake`(`baseHitShakePower` 0.08, `baseHitShakeTime` 0.18), 보상 없음. 기지 체력 0이면 플레이어 사망과 같은 실패.
 - 아침: 길 위 밤 몬스터 즉시 소멸(보상·기지 피해 없음).
 - 감속: 냉기 발자국과 끈적이 장판은 곱하지 않고 가장 강한 하나.
+
+### 메인 보스 패턴 (BossPattern)
+- 사이클: 견제 `cycleSideCount` 2회 → 중간급 `cycleMidCountMin~Max` 1~2회 → 대형급 1회 → 숨고르기 → 처음으로. 등록 패턴이 없는 등급은 건너뜀(대형급이 없으면 숨고르기도 없음). 직전 패턴은 다시 안 고름(후보 1개면 허용). 사이클 위치는 필드라 거리 재배치(StopAttack/StartAttack) 뒤에도 이어짐.
+- 패턴 등록: `IBossPattern`(이름·등급 `BossPatternTier` Side/Mid/Big·`Run`). 내장 4종 = 돌 던지기·칼날 연속 쏘기(견제), 돌진·점프 착지(중간급). 보스 프리팹에 `IBossPattern` 컴포넌트를 붙이면 자동 등록. 패턴은 `Phase`(1/2)를 읽을 수 있음.
+- 간격 `patternInterval` 4초, 2페이즈 x`enrageIntervalMul` 0.75(=3초). 패턴 내부 예고 시간에는 배율 없음. `RunStat.BossInterval`은 곱하지 않음(쓰는 카드 없음). 기존 `interval` 필드는 사용 안 함.
+- 숨고르기(대형급 뒤): 제자리 대기(이동·재배치 없음). 1페이즈 최대 `breatherMaxTime` 6초·누적 피해 `breatherBreakDamage` 200, 2페이즈 `enrageBreatherMaxTime` 4초·`enrageBreatherBreakDamage` 150(둘 다 가값). 누적은 1회 상한 적용 뒤 실제 피해(상한 무시 피해·지속 피해 포함). 피해로 풀리면 몸 털기(`shakeDuration` 0.3초, `shakeWidth` 0.12). 헐떡임 `huffInterval` 1.5초.
+- 2페이즈: 체력 `enragePhaseRatio` 0.5 이하 순간 1회. 기존 처리(지침 애니, 이동속도 절반, `BossBerserkMode`의 발사 수·돌진 수치 교체)는 그대로, 붉은 오라(발밑 `auraOffsetY` -2.5, 폭 `auraScale` 6, 보스 바로 뒤 층, `auraColor`), 다음 차례에 `OnEnragePhase`(포효 자리, 지금은 null이라 바로 다음 패턴).
+- 점프 착지 패턴은 거리 재배치와 같은 루틴을 공격 중단·재시작 없이 호출(`BossReposition.RunLandingPattern`). 거리 재배치(13 초과·쿨타임 20초)는 이동 수단으로 유지.
+- 돌 던지기(사방 발사): 투사체 BigRock 애니(animCon[1]), 발사 지점 돌 파편, 소리 Anj_Rock. 발사 수·피해는 기존 그대로.
+- `logCycle`(기본 끔)을 켜면 `[BossCycle] t=… 단계 패턴 페이즈` 로그.
 
 ### 대장 몬스터 (Enemy.BossUnit)
 - `RunConfig.bossUnitPlans`(구간 하나 = 한 마리) + 피의 계약 `NightBossExtra`마다 `bossUnitExtraWindow`. 구간 1~2일 차 5~15초, 3~4일 차 5~10/12~15초. 밤 시작부터 잰 시간(게임 정지 시 멈춤, 밤 시작은 낮/밤 전환만 봄).
@@ -198,7 +210,9 @@
 - 밤 웨이브·대장·보스
   - '기지 체력 -10': 기지 체력을 10 깎음
   - '대장 몬스터 즉시 소환 (밤)': 밤에 대장을 바로 소환
-  - '보스 소환': 메인 보스를 바로 소환
+  - '보스 즉시 소환': 메인 보스를 바로 소환
+  - '보스 체력 50%로': 2페이즈 진입 확인용
+  - '보스 패턴 지정 실행': 등록된 패턴 목록에서 골라 1회 실행(사이클 위치는 그대로)
 - 군락
   - '군락 즉시 생성': 현재 일차 기준으로 군락 생성
   - '군락 파괴': 모든 둥지 파괴(보상 확인)

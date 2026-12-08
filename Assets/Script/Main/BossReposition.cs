@@ -20,6 +20,8 @@ public class BossReposition : MonoBehaviour
     GameObject bossShadow;              // 그림자를 저장할 오브젝트
     Animator anim;                      // 보스 애니메이터 
     Coroutine test;
+    private bool patternLanding;
+    private bool landingComplete;
 
     [Header("# Landing Firing")]        // 착지 전방향 발사 관련 변수
     public int LBulletCount;            // 발사 갯수 20
@@ -82,7 +84,7 @@ public class BossReposition : MonoBehaviour
         }
     }
 
-    private IEnumerator StartBossReposition()
+    private IEnumerator StartBossReposition(bool fromPattern = false)
     {
         // 점프 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
@@ -92,7 +94,7 @@ public class BossReposition : MonoBehaviour
         gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(1.2f, 1.2f);
 
         // 보스 공격 패턴 중지
-        bossPattern.StopAttack();
+        if (!fromPattern) bossPattern.StopAttack();
 
         // 보스 이동 제한
         isBossMove = false;
@@ -133,6 +135,17 @@ public class BossReposition : MonoBehaviour
         isDescending = true;
     }
 
+    // 사이클에서 호출하는 점프 착지 패턴은 공격 코루틴을 중단하거나 재시작하지 않음
+    public IEnumerator RunLandingPattern()
+    {
+        patternLanding = true;
+        landingComplete = false;
+        yield return StartCoroutine(StartBossReposition(true));
+        while (!landingComplete) yield return null;
+        patternLanding = false;
+        time = 0f;
+    }
+
     private IEnumerator WaitAnim(float waitTime)
     {
         // 착지 애니메이션이 재생중인 동안 대기
@@ -141,8 +154,9 @@ public class BossReposition : MonoBehaviour
         // 보스 이동 제한 해제
         isBossMove = true;
 
-        //보스 패턴 재시작
-        bossPattern.StartAttack();
+        // 거리 재배치 경로에서만 공격 코루틴을 다시 시작
+        if (patternLanding) landingComplete = true;
+        else bossPattern.StartAttack();
 
         time = 0;
     }

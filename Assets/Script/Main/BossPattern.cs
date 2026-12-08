@@ -28,7 +28,7 @@ public class BossPattern : MonoBehaviour
     public float BossDashDelay;              // 보스 돌진 대기 시간
 
     [Header("# BossState")]
-    public float interval;                   // 다음 패턴까지의 쿨타임
+    public float interval;                   // 사용 안 함(patternInterval로 대체)
     public float BossSpeed;                  // 보스 이동 속도
     public float currentHp;                  // 보스 현재 체력
     public float maxHp;                      // 보스 최대 체력
@@ -36,6 +36,24 @@ public class BossPattern : MonoBehaviour
     public bool isBossTired;                 // 보스 지침 상태 확인
     public bool isBossAttacking;             // 보스 공격 상태 확인
     public float MaxDamage;                  // 보스가 한번에 입을 수 있는 최대 피해량
+    [Header("보스 패턴 사이클")]
+    [Min(0f)] public float patternInterval = 4f; // 패턴 사이 간격(초)
+    [Min(0f)] public float enrageIntervalMul = 0.75f; // 2페이즈 간격 배율
+    [Min(0f)] public float breatherMaxTime = 6f; // 1페이즈 숨고르기 최대 시간
+    [Min(0f)] public float breatherBreakDamage = 200f; // 1페이즈 숨고르기 종료 피해
+    [Min(0f)] public float enrageBreatherMaxTime = 4f; // 2페이즈 숨고르기 최대 시간
+    [Min(0f)] public float enrageBreatherBreakDamage = 150f; // 2페이즈 숨고르기 종료 피해
+    [Range(0f, 1f)] public float enragePhaseRatio = 0.5f; // 광폭화 진입 체력 비율
+    [Min(0)] public int cycleSideCount = 2; // 견제 패턴 횟수
+    [Min(0)] public int cycleMidCountMin = 1; // 중간급 최소 횟수
+    [Min(0)] public int cycleMidCountMax = 2; // 중간급 최대 횟수
+    public bool logCycle; // 사이클 로그
+    [Min(0f)] public float huffInterval = 1.5f; // 헐떡임 반복 간격
+    [Min(0f)] public float shakeDuration = 0.3f; // 몸 털기 시간
+    [Min(0f)] public float shakeWidth = 0.12f; // 몸 털기 좌우 폭
+    [Min(0f)] public float auraScale = 6f; // 붉은 오라 크기 (월드 단위 폭)
+    public float auraOffsetY = -2.5f; // 붉은 오라 위치 (보스 중심 기준, 발밑)
+    public Color auraColor = new Color(1f, 0.15f, 0.15f, 0.75f); // 붉은 오라 색
 
     public Coroutine repeatActionCoroutine;  // 실행 중인 코루틴을 저장할 변수
 
@@ -49,6 +67,15 @@ public class BossPattern : MonoBehaviour
 
     private Coroutine hitColorCoroutine;         // 진행 중인 피격 색상 복구 코루틴
     private RigidbodyConstraints2D defaultConstraints; // 돌진 대기 전 Rigidbody 제약
+    private int phase = 1, cycleStep, remaining;
+    private float breatherDamage;
+    private bool breathing;
+    private bool phaseRoarPending;
+    private SpriteFxAnimator enrageAura;
+    private IBossPattern previousPattern;
+    private readonly System.Collections.Generic.List<IBossPattern> patterns = new System.Collections.Generic.List<IBossPattern>();
+    public int Phase => phase;
+    public System.Collections.Generic.IReadOnlyList<IBossPattern> Patterns => patterns;
 
     private void Awake()
     {
@@ -59,6 +86,11 @@ public class BossPattern : MonoBehaviour
         targetRigid = GameManager.instance.player.GetComponent<Rigidbody2D>();
         defaultConstraints = BossRigid.constraints;
         baseMaxHp = maxHp;
+        patterns.Add(new BuiltinPattern("돌 던지기", BossPatternTier.Side, b => { b.Fire(); return null; }));
+        patterns.Add(new BuiltinPattern("칼날 연속 쏘기", BossPatternTier.Side, b => b.BladePattern()));
+        patterns.Add(new BuiltinPattern("돌진", BossPatternTier.Mid, b => b.DashPattern()));
+        patterns.Add(new BuiltinPattern("점프 착지", BossPatternTier.Mid, b => b.GetComponent<BossReposition>().RunLandingPattern()));
+        foreach (IBossPattern p in GetComponents<IBossPattern>()) if (p != null && !patterns.Contains(p)) patterns.Add(p);
     }
 
     private float baseMaxHp;                     // 인스펙터에 설정한 원래 최대 체력 (맹수의 분노 배율 적용 전)
@@ -75,6 +107,7 @@ public class BossPattern : MonoBehaviour
 
     private void OnEnable()
     {
+        phase = 1; cycleStep = 0; remaining = 0; previousPattern = null; breatherDamage = 0f; breathing = false; phaseRoarPending = false;
         IsBossDashing = false;
         maxHp = baseMaxHp * RunStats.Get(RunStat.BossHp);   // 맹수의 분노: 보스 체력 증가 (밤 강화는 적용 안 됨)
         currentHp = maxHp;
@@ -85,6 +118,7 @@ public class BossPattern : MonoBehaviour
         BossRigid.simulated = true;
         BossRigid.constraints = defaultConstraints;
         spriter.color = Color.white;
+        if (enrageAura != null) { enrageAura.gameObject.SetActive(false); enrageAura = null; }
         spriter.sortingOrder = 2;
         anim.SetBool("Dead", false);
         anim.SetBool("isBossDash", false);
@@ -119,7 +153,7 @@ public class BossPattern : MonoBehaviour
             return;
 
         // 보스가 돌진 패턴시 or 보스 사망시 이동 막음
-        if (IsBossDashing || !isBossLive ||
+        if (IsBossDashing || !isBossLive || breathing ||       // 숨고르기 중에는 제자리 대기
             !transform.GetComponent<BossReposition>().isBossMove)
             return;
 
@@ -137,84 +171,97 @@ public class BossPattern : MonoBehaviour
     {
         while (isBossLive)
         {
-            // 소환되자마자 발사하는것을 막음, 보스패턴 대기시간 / 2 초 대기
-            yield return new WaitForSeconds(interval * RunStats.Get(RunStat.BossInterval));   // 맹수의 분노: 패턴 간격 감소
-
-            // 패턴을 랜덤으로 선택 @@ 테스트 0~1
-            int number = Random.Range(0, 3);
-            if (number == 2)
+            if (breathing) { yield return StartCoroutine(Breather()); continue; }
+            yield return new WaitForSeconds(patternInterval * (phase == 2 ? enrageIntervalMul : 1f));
+            if (phaseRoarPending)
             {
-                // 돌진의 빈도는 화염보다 적게
-                number = Random.Range(0, 3);
+                // 2페이즈 진입 직후 포효 확정 시전 (포효가 아직 없으면 바로 다음 패턴)
+                phaseRoarPending = false;
+                IEnumerator roar = OnEnragePhase();
+                if (roar != null) { isBossAttacking = true; yield return StartCoroutine(roar); isBossAttacking = false; continue; }
             }
-
-            if (gameObject.GetComponent<BossReposition>().IsBossFalling)
+            IBossPattern chosen = ChoosePattern();
+            if (chosen == null) continue;
+            if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} {(cycleStep == 0 ? "견제" : cycleStep == 1 ? "중간급" : "대형급")} {chosen.PatternName} {Phase}");
+            previousPattern = chosen; isBossAttacking = true;
+            yield return StartCoroutine(chosen.Run(this));
+            isBossAttacking = false; remaining--;
+            if (remaining <= 0)
             {
-                // 보스가 텔포중일 때 공격기능 막음
-                StopCoroutine(repeatActionCoroutine);
-            }
-
-            // 테스트용 패턴 반복 변수
-            //number = 2;
-
-            // 반복할 동작
-            switch (number)
-            {
-                case 0:
-                    isBossAttacking = true;
-                    // 사방으로 발사
-                    Fire();
-                    isBossAttacking = false;
-                    break;
-                case 1:
-                    isBossAttacking = true;
-                    // 일직선으로 연속 발사
-                    for (int i = 0; i < OBulletCount; i++)
-                    {
-                        // 0.1초(밸런스에 따라 조절) 안에 일정 간격으로 발사횟수만큼 발사
-                        yield return new WaitForSeconds(1.0f / OBulletCount);
-                        Fires();
-                    }
-                    isBossAttacking = false;
-                    break;
-                case 2:
-                    // 돌진대기중에는 충돌 판정을 줄임
-                    gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(2.0f, 4.0f);
-
-                    // 돌진 대기 n초
-                    // 돌진 대기 중에는 플레이어나 다른 물체에 밀리지 않도록 위치 고정
-                    BossRigid.velocity = Vector2.zero;
-                    BossRigid.constraints = RigidbodyConstraints2D.FreezeAll;
-
-                    IsBossDashing = true;
-                    isBossAttacking = true;
-
-                    // 보스 돌진 애니메이션 재생
-                    anim.SetBool("isBossDashReady", true);
-
-                    // 보스 돌진대기 포효 사운드 재생
-                    AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
-                    SpriteFx.BossWarning(transform, BossDashDelay);                 // 머리 위 "!!" 돌진 예고
-
-                    // BossDashDelay 만큼 시간이 지난후 Setbool false
-                    yield return new WaitForSeconds(BossDashDelay);
-
-                    BossDash();
-
-                    // 2초동안 플레이어와 충돌하지 않으면 멈춤
-                    yield return new WaitForSeconds(3.0f);
-
-                    // 보스가 2초가 지나기 전에 플레이어와 충돌하면 아래 코드를 스킵
-                    if (IsBossDashing)
-                    {
-                        BossStop();
-                    }
-
-                    break;
+                if (cycleStep == 2) { cycleStep = 0; breathing = patterns.Exists(p => p.Tier == BossPatternTier.Big); breatherDamage = 0f; }
+                else cycleStep++;
             }
         }
     }
 
+    private IBossPattern ChoosePattern()
+    {
+        for (int n = 0; n < 3; n++)
+        {
+            if (remaining <= 0) remaining = cycleStep == 0 ? cycleSideCount : cycleStep == 1 ? Random.Range(cycleMidCountMin, cycleMidCountMax + 1) : 1;
+            BossPatternTier tier = cycleStep == 0 ? BossPatternTier.Side : cycleStep == 1 ? BossPatternTier.Mid : BossPatternTier.Big;
+            var candidates = patterns.FindAll(p => p.Tier == tier);
+            if (candidates.Count > 1) candidates.Remove(previousPattern);
+            if (candidates.Count > 0) return candidates[Random.Range(0, candidates.Count)];
+            remaining = 0; cycleStep = (cycleStep + 1) % 3;
+            }
+        return null;
+    }
+
+    private IEnumerator Breather()
+    {
+        float t = 0f, huff = 0f; isBossAttacking = true;
+        while (t < (phase == 2 ? enrageBreatherMaxTime : breatherMaxTime) && breatherDamage < (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage))
+        {
+            t += Time.deltaTime; huff += Time.deltaTime;
+            if (huff >= huffInterval) { SpriteFx.BossStepDust(transform.position + Vector3.down * 2f, 1f, false); huff = 0f; }
+            yield return null;
+        }
+
+        // 피해 누적으로 풀렸으면 짧게 몸 털기 (좌우로 흔든 뒤 제자리)
+        if (breatherDamage >= (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage) && isBossLive)
+        {
+            Vector3 basePos = transform.position;
+            float s = 0f;
+            while (s < shakeDuration && isBossLive)
+            {
+                s += Time.deltaTime;
+                float side = Mathf.Sin(s / Mathf.Max(0.01f, shakeDuration) * Mathf.PI * 6f) * shakeWidth;
+                transform.position = basePos + new Vector3(side, 0f, 0f);
+                yield return null;
+            }
+            transform.position = basePos;
+        }
+        breathing = false; isBossAttacking = false;
+    }
+
+    private sealed class BuiltinPattern : IBossPattern
+    {
+        public string PatternName { get; private set; }
+        public BossPatternTier Tier { get; private set; }
+        private System.Func<BossPattern, IEnumerator> run;
+        public BuiltinPattern(string name, BossPatternTier tier, System.Func<BossPattern, IEnumerator> method) { PatternName = name; Tier = tier; run = method; }
+        public IEnumerator Run(BossPattern boss) { IEnumerator routine = run(boss); if (routine != null) yield return boss.StartCoroutine(routine); }
+    }
+
+    public IEnumerator BladePattern() { for (int i = 0; i < OBulletCount && isBossLive; i++) { yield return new WaitForSeconds(1f / OBulletCount); Fires(); } }
+    public IEnumerator DashPattern()
+    {
+        gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(2f, 4f); BossRigid.velocity = Vector2.zero; BossRigid.constraints = RigidbodyConstraints2D.FreezeAll;
+        IsBossDashing = true; isBossAttacking = true; anim.SetBool("isBossDashReady", true); AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling); SpriteFx.BossWarning(transform, BossDashDelay);
+        yield return new WaitForSeconds(BossDashDelay); BossDash(); yield return new WaitForSeconds(3f); if (IsBossDashing) BossStop();
+        }
+
+    // 2페이즈 진입 시 확정 시전할 포효 (1208_보스_3에서 연결, 지금은 없음 = null)
+    public IEnumerator OnEnragePhase() { return null; }
+    public void StartBreatherForTest() { breathing = true; breatherDamage = 0f; }
+    public void RunPatternOnce(int index) { if (index >= 0 && index < patterns.Count) StartCoroutine(RunManualPattern(index)); }
+    private IEnumerator RunManualPattern(int index)
+    {
+        isBossAttacking = true;
+        yield return StartCoroutine(patterns[index].Run(this));
+        isBossAttacking = false;
+    }
     public void StartAttack()
     {
         if (repeatActionCoroutine == null) // 이미 실행 중인 경우 중복 실행 방지
@@ -252,8 +299,8 @@ public class BossPattern : MonoBehaviour
         gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(6.5f, 10.0f);
 
         // 보스 화염 사운드 재생
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_FireShoot);
-        SpriteFx.BossFire(transform.position + new Vector3(0f, -2.5f, 0f));    // 발사 지점 불꽃
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Rock);
+        SpriteFx.RockBurst(transform.position + new Vector3(0f, -2.5f, 0f), 3f); // 발사 지점 돌 파편
         CameraShake.Play(0.08f, 0.12f);                                        // 화염 발사: 약하게
 
         anim.SetTrigger("BossFire");
@@ -270,7 +317,7 @@ public class BossPattern : MonoBehaviour
             Vector3 dir = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0).normalized;
 
             // 발사체 생성 및 초기화          
-            SpawnFireActor(MBossBulletDamage, 3, new Vector3(0, -2.5f, 0), dir, MFireSpeed, true);
+            SpawnFireActor(MBossBulletDamage, 1, new Vector3(0, -2.5f, 0), dir, MFireSpeed, true);
         }
     }
 
@@ -410,6 +457,8 @@ public class BossPattern : MonoBehaviour
                 damage = MaxDamage;
             }
 
+            if (breathing) breatherDamage += damage;
+
             currentHp -= damage;
             DamageNumber.Add(spriter, damage);
             SpriteFx.HitSpark(transform.position + (Vector3)(Random.insideUnitCircle * 2f), 3f);   // 보스가 커서 별도 크게
@@ -428,6 +477,18 @@ public class BossPattern : MonoBehaviour
 
                     // 광폭화
                     gameObject.GetComponent<BossBerserkMode>().Init();
+                }
+                if (phase == 1 && currentHp <= maxHp * enragePhaseRatio)
+                {
+                    phase = 2;
+                    phaseRoarPending = true;
+                    enrageAura = SpriteFx.EliteAura(transform, auraColor, auraScale, auraOffsetY);   // 발밑 붉은 오라
+                    if (enrageAura != null && enrageAura.TryGetComponent(out SpriteRenderer auraRenderer))
+                    {
+                        // 보스 몸 바로 뒤에 그림 (다리를 덮지 않게)
+                        auraRenderer.sortingLayerID = spriter.sortingLayerID;
+                        auraRenderer.sortingOrder = spriter.sortingOrder - 1;
+                    }
                 }
             }
             else

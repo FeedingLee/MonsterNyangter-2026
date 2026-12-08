@@ -24,6 +24,7 @@ public class TestMode : MonoBehaviour
     public Color panelBackColor = new Color(0.05f, 0.05f, 0.07f, 0.88f);   // 패널 뒤 어두운 바탕 (뒤 게임 화면에 묻히지 않게)
     private static Texture2D backTex;              // 펼쳤을 때 패널 가로 폭 (패널 크기 배율 적용 전)
     private string seedInput = "";                           // 맵 시드 입력칸
+    private int _bossPatternIndex;                           // 지정 실행할 보스 패턴
 
     // 실제 능력치에 곱하는 보정값 (패널 막대로 조절)
     private float damageMultiplier = 1f;
@@ -115,7 +116,7 @@ public class TestMode : MonoBehaviour
         gm.uiLevelUp.Show();
     }
 
-    [ContextMenu("보스 소환")]
+    [ContextMenu("보스 즉시 소환")]
     public void SpawnBoss()
     {
         GameManager gm = GameManager.instance;
@@ -132,6 +133,20 @@ public class TestMode : MonoBehaviour
         gm.isBossSpawn = true;
         gm.gameTime = gm.maxGameTime;
         gm.player.GetComponentInChildren<Spawner>().BossSpawn();
+    }
+
+    [ContextMenu("보스 체력 50%로")]
+    public void BossHalfHealth()
+    {
+        BossPattern boss = BossPattern.Current;
+        if (boss != null) boss.TakeDamage(Mathf.Max(0f, boss.currentHp - boss.maxHp * 0.5f), true);
+    }
+
+    // 보스 패턴 지정 실행 (인자가 있어 ContextMenu는 쓰지 않음, 패널 버튼에서 호출)
+    public void RunBossPattern(int patternIndex)
+    {
+        BossPattern boss = BossPattern.Current;
+        if (boss != null) boss.RunPatternOnce(patternIndex);
     }
 
     // 메인무기를 빼고 그 무기를 처음 상태(0레벨)로 되돌림. 남은 무기가 없으면 나무 막대기로 시작 상태
@@ -362,9 +377,20 @@ public class TestMode : MonoBehaviour
         }
 
         GUI.enabled = live && !gm.isBossSpawn;
-        if (GUILayout.Button(gm != null && gm.isBossSpawn ? "보스 소환됨" : "보스 소환"))
+        if (GUILayout.Button(gm != null && gm.isBossSpawn ? "보스 소환됨" : "보스 즉시 소환"))
         {
             SpawnBoss();
+        }
+
+        GUI.enabled = live && BossPattern.Current != null;
+        if (GUILayout.Button("보스 체력 50%로")) BossHalfHealth();
+        BossPattern activeBoss = BossPattern.Current;
+        if (activeBoss != null && activeBoss.Patterns.Count > 0)
+        {
+            string[] names = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(activeBoss.Patterns, p => p.PatternName));
+            int selected = Mathf.Clamp(_bossPatternIndex, 0, names.Length - 1);
+            _bossPatternIndex = GUILayout.SelectionGrid(selected, names, 2);
+            if (GUILayout.Button("보스 패턴 지정 실행")) RunBossPattern(_bossPatternIndex);
         }
 
         GUI.enabled = live;

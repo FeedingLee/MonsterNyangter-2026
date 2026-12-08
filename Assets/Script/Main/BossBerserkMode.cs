@@ -57,7 +57,7 @@ public class BossBerserkMode : MonoBehaviour
             bossPatten.BossDashDelay = BossDashDelay;        
             
             // 패턴 쿨타임 수정
-            bossPatten.interval = interval;
+            // 패턴 간격은 BossPattern의 사이클 설정이 관리
 
             // 착지 발사 계수 수정
             bossReposition.LBulletCount = LBulletCount;            

@@ -887,9 +887,10 @@ public static class SpriteFx
     }
 
     // 강화(엘리트) 몬스터 오라: 발밑 붉은 회전 고리가 계속 돎 (몬스터 아래)
-    public static SpriteFxAnimator EliteAura(Transform target, Color color)
+    // size·offsetY: 큰 몸집(메인 보스 2페이즈 오라)은 발밑 위치와 크기를 따로 넘김
+    public static SpriteFxAnimator EliteAura(Transform target, Color color, float size = 1.2f, float offsetY = -0.15f)
     {
-        return Loop(Crop(S(SGoldSwirl), SGoldSwirl), target, Vector3.down * 0.15f, 1.2f, 10f, -1f, Ground, color);   // 몬스터 중심 바로 아래
+        return Loop(Crop(S(SGoldSwirl), SGoldSwirl), target, Vector3.up * offsetY, size, 10f, -1f, Ground, color);   // 몬스터 중심 바로 아래
     }
 
     // 사슴벌레 격려를 받은 몬스터 머리 위 표시 (붉은 금빛 반짝임 반복)
