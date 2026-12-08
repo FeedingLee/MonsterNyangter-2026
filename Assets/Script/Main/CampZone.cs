@@ -93,6 +93,14 @@ public class CampZone : MonoBehaviour
     private Collider2D wallCollider;                           // 출입 금지 벽
     private BossPattern passBoss;                              // 벽 충돌을 꺼 둔 보스
 
+    // 캠프 철수: 출입 금지 벽을 끄고 영역을 비워 몬스터 우회·밀어내기도 멈춤
+    public void Withdraw()
+    {
+        if (wallCollider != null) wallCollider.enabled = false;
+        area = new Rect(-99999f, -99999f, 0f, 0f);             // 맵 밖 (자기 LateUpdate 밀어내기도 무효)
+        if (Instance == this) Instance = null;               // 우회·FreeSpot·비비기 처벌 등 캠프 판정 전부 꺼짐
+    }
+
     private void Build()
     {
         Instance = this;

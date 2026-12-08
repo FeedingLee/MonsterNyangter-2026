@@ -110,6 +110,14 @@ public class RunConfig : ScriptableObject
     [Range(0f, 1f)] public float nightInnerDarkness = 0.35f;     // 시야 안쪽도 이만큼 어둡게 (밤 분위기)
     [Min(0.05f)] public float bossClearFadeTime = 0.6f;          // 보스 등장 때 일반 몬스터·중간보스·경험치 구슬·코인·보상 상자가 보상 없이 스르륵 사라지는 시간
 
+    [Header("# 캠프 철수 (보스 등장 때)")]
+    [Min(0f)] public float campWithdrawSpread = 1.2f;            // 바깥(울타리)에서 가장 안쪽까지 사라지기 시작하는 시간 차 (초)
+    [Min(0.05f)] public float campWithdrawFadeTime = 0.5f;       // 오브젝트 하나가 작아지며 투명해지는 시간 (초)
+    [Range(0f, 1f)] public float campWithdrawEndScale = 0.6f;    // 사라질 때 최종 크기 비율
+    [Min(0f)] public float campWithdrawMargin = 1f;              // 울타리 영역 바깥으로 이만큼까지 캠프 오브젝트로 봄 (상점 NPC 등)
+    [Min(0f)] public float campWithdrawDustSize = 0.8f;          // 사라질 때 먼지 크기
+    public string[] campWithdrawRoots = { "Camp Zone", "Map Object" };   // 철수 대상이 될 수 있는 캠프 묶음 오브젝트 이름 (이 이름의 오브젝트 아래만 대상) (나뭇잎·구름 그림자·풀 오브젝트 등은 빠짐)
+
     [Header("# 밤 디펜스 (1119_밤디펜스_기반)")]
     [Min(10f)] public float totalTime = 780f;                    // 한 판 카운트다운 (보스 등장까지, 13:00)
     [Min(5f)] public float lastDayTime = 60f;                    // 마지막 날(5일 차) 낮 길이 → 끝나면 보스
