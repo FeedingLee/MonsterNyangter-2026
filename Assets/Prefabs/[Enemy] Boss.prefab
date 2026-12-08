@@ -20,6 +20,9 @@ GameObject:
   - component: {fileID: 160625546081985040}
   - component: {fileID: 4776573034428181832}
   - component: {fileID: 5179233324172197578}
+  - component: {fileID: 4851902906828559623}
+  - component: {fileID: 7943032684787395345}
+  - component: {fileID: 8715442076298920400}
   m_Layer: 6
   m_Name: '[Enemy] Boss'
   m_TagString: Boss
@@ -395,3 +398,72 @@ MonoBehaviour:
   burstSpacing: 2.5
   warnColor: {r: 1, g: 0.2, b: 0.1, a: 0.35}
   flameColor: {r: 1, g: 0.5, b: 0.1, a: 0.75}
+--- !u!114 &4851902906828559623
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0931a1ee7b0ddd446ac3a758357dd7ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  rushDashCount1: 2
+  rushDashCount2: 3
+  rushWindup: 0.6
+  rushRetargetPause: 0.15
+  rushSpeed: 18
+  rushDistance: 12
+  rushHitWidth: 3
+  rushEnrageSpeedMul: 1.4
+  rushEnrageWidthMul: 1.5
+  rushTrailTime: 2
+  rushTrailWidth: 1.5
+  rushDamage: 20
+  rushTrailDotDamage: 3
+  rushTrailDotInterval: 0.5
+--- !u!114 &7943032684787395345
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 07bf04ce4f2a48b46ab34a47409eb13b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  stompCountMin: 12
+  stompCountMax: 16
+  stompSpawnInterval: 0.15
+  stompTrackRatio: 0.5
+  stompDelay: 0.6
+  stompRadius: 1.2
+  stompDamage: 15
+--- !u!114 &8715442076298920400
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: af83f7196b1cfee4796669587b6072b6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  spinJumpTime: 1
+  spinPrepTime: 1.2
+  spinAngle: 360
+  spinDuration: 8
+  spinDurationTwoBeams: 13
+  spinBeamCount: 1
+  spinBeamWidth: 1.2
+  spinLength: 40
+  spinDamage: 20
+  spinHitCooldown: 0.5
+  spinWarnColor: {r: 1, g: 0.2, b: 0.1, a: 0.45}
+  spinFireColor: {r: 1, g: 0.45, b: 0.05, a: 0.8}

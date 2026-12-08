@@ -17,6 +17,7 @@
   - `BossFireTrailPattern.Run` 시작의 `BossFire` 애니 트리거 + `SpriteFx.BossStepDust`(크기 1.4) + `CameraShake.Play(0.05, 0.12)`.
 - 중간급 패턴 임시 연출 — 삭제 조건: 포효·레이저·직선 불길 그림이 생기면 (기획서 6장 에셋).
   - 포효 준비 자세 = `BossFire` 애니 트리거 + 외침 `Anj_DashYelling` + `CameraShake.Play(0.2, 0.4)` + `SpriteFx.BossDustBurst`, 실패 충격파 = `BossDustBurst`(플레이어 발밑) + 흔들림 (`BossRoarPattern`). 키 칸은 키 그림이 없어 `RunConfig.slotSprite` 양피지 칸 + 글자, 게이지는 기지 체력 바 그림.
+  - 대형급: 돌진 예고 없음(바로 출발)·광폭 돌진 화염 흔적 = 주황 `LineRenderer` 선(돌진 1회 = 1개), 발자국 예고·폭발 = 추적 불폭발 타원 예고·폭발 그림(발바닥 모양 아님), 회전 불길 도약 = 도약 애니 없이 `spinJumpTime` 1초 동안 맵 중앙으로 미끄러지듯 이동 + `Anj_Jump`·`GroundBurst`·착지 `BossDustBurst`, 예고선·화염 기둥 = `LineRenderer` 선 (`BossRushPattern`·`BossStompPattern`·`BossSpinFlamePattern`). 삭제 조건 같음(기획서 6장 발자국 데칼·직선 불길 타일).
   - 레이저 조준선·빔, 3줄 불길 예고·불길 = `LineRenderer` 단색 선(`BossLaserPattern.NewLine`). 불길이 솟을 때 추적 불폭발 폭발 그림을 줄 따라 `burstSpacing` 2.5 간격으로 재생 (`BossFlameRowPattern.Row`). 레이저 발사 지점 `laserOriginOffset` (0,-1)은 입 위치 가값.
 - 안 쓰는 코드 — 삭제 조건: 다음 밤 웨이브 작업 때 정리.
   - `NightDefense.BossScheduleText`(대장 예정 시점 텍스트)는 화면 표시가 지워져 쓰는 곳이 없는 속성으로 남아 있다.
@@ -49,7 +50,7 @@
 
 ### 메인 보스 패턴 (BossPattern)
 - 사이클: 견제 `cycleSideCount` 2회 → 중간급 `cycleMidCountMin~Max` 1~2회 → 대형급 1회 → 숨고르기 → 처음으로. 등록 패턴이 없는 등급은 건너뜀(대형급이 없으면 숨고르기도 없음). 직전 패턴은 다시 안 고름(후보 1개면 허용). 사이클 위치는 필드라 거리 재배치(StopAttack/StartAttack) 뒤에도 이어짐.
-- 패턴 등록: `IBossPattern`(이름·등급 `BossPatternTier` Side/Mid/Big·`Run`). 내장 4종 = 돌 던지기·칼날 연속 쏘기(견제), 돌진·점프 착지(중간급). 컴포넌트 = 추적 불폭발(견제), 포효·화염의 벽 1·2(중간급). 보스 프리팹에 `IBossPattern` 컴포넌트를 붙이면 자동 등록. 패턴은 `Phase`(1/2)를 읽을 수 있음.
+- 패턴 등록: `IBossPattern`(이름·등급 `BossPatternTier` Side/Mid/Big·`Run`). 내장 4종 = 돌 던지기·칼날 연속 쏘기(견제), 돌진·점프 착지(중간급). 컴포넌트 = 추적 불폭발(견제), 포효·화염의 벽 1·2(중간급), 광폭 연속 돌진·연속 발자국 찍기·중앙 회전 불길(대형급). 보스 프리팹에 `IBossPattern` 컴포넌트를 붙이면 자동 등록. 패턴은 `Phase`(1/2)를 읽을 수 있음.
 - 간격 `patternInterval` 4초, 2페이즈 x`enrageIntervalMul` 0.75(=3초). 패턴 내부 예고 시간에는 배율 없음. `RunStat.BossInterval`은 곱하지 않음(쓰는 카드 없음). 기존 `interval` 필드는 사용 안 함.
 - 숨고르기(대형급 뒤): 제자리 대기(이동·재배치 없음). 1페이즈 최대 `breatherMaxTime` 6초·누적 피해 `breatherBreakDamage` 200, 2페이즈 `enrageBreatherMaxTime` 4초·`enrageBreatherBreakDamage` 150(둘 다 가값). 누적은 1회 상한 적용 뒤 실제 피해(상한 무시 피해·지속 피해 포함). 피해로 풀리면 몸 털기(`shakeDuration` 0.3초, `shakeWidth` 0.12). 헐떡임 `huffInterval` 1.5초.
 - 2페이즈: 체력 `enragePhaseRatio` 0.5 이하 순간 1회. 기존 처리(지침 애니, 이동속도 절반, `BossBerserkMode`의 발사 수·돌진 수치 교체)는 그대로, 붉은 오라(발밑 `auraOffsetY` -2.5, 폭 `auraScale` 6, 보스 바로 뒤 층, `auraColor`), 다음 차례에 `OnEnragePhase`로 포효 확정 시전 1회(사이클 횟수에 안 넣음, 직전 패턴으로 기록).
@@ -61,6 +62,10 @@
 - 포효(중간급, `BossRoarPattern`, 입력 QTE): 시작 순간 필드의 보스 투사체(`BossBullet`)·불폭발 장판·레이저·불길 전부 제거(`BossPattern.ClearHazards(true)`). 보스는 제자리(`holdStill`), 다른 패턴 없음. 플레이어는 QTE 입력만 가능(`PlayerLocked`: 이동·회피·강제 이동·메인무기·R 스킬·보조무기·필살기·아이템 사용 정지, 시작 때 회피·넉백 이동 멈춤). `roarInputGrace` 0.4초 뒤 머리 위(`headGap` 0.9)에 W/A/S/D `roarCommandMin~Max` 4~5개 + `roarTimeLimit` 3초 게이지(다음 키 조금 크게, 입력한 칸 초록). 성공 = 정지 해제만(공격속도 버프 없음, 사용자 결정으로 기획서 '고양감' 삭제). 시간 초과 = 충격파 `roarDamage` 15(임시) + 보스 반대쪽 넉백(속도 15, 0.8초 이동 불가). 오입력은 기본 그 키만 무시, `roarWrongInputFails` 켜면 즉시 실패. 일시정지 중 제한시간 멈춤. 보스 사망·비활성화·다시하기 때 정지 해제. 테스트 모드 '패턴 지정 실행'으로 포효를 고르면 다음 사이클 차례에 실행(다른 패턴과 겹치지 않게), 포효 중에는 지정 실행 무시. `KeyDownSource`는 상태값 측정용 입력 대체(평소 null).
 - 화염의 벽 1 : 조준 레이저(중간급, `BossLaserPattern`): 보스 정지, 붉은 조준선이 `laserAimTime` 1.5초 동안 플레이어 발밑을 따라감 → `laserLockTime` 0.3초 흰색 깜빡임과 함께 각도 고정 → 고정 직선 레이저(길이 `laserLength` 40, 폭 `laserWidth` 0.8 = 판정 폭) `laserBeamTime` 0.3초 유지, 그동안 닿으면 1회 `laserDamage` 15(임시).
 - 화염의 벽 2 : 3줄 순차 불길(중간급, `BossFlameRowPattern`): 보스 정지, `flameRowInterval` 0.4초마다 그 순간 플레이어 발밑을 지나는 보스→플레이어 방향 직선(길이 40, 폭 `flameRowWidth` 1.0) 예고 1→2→3, 줄마다 `flameWarnTime` 0.8초(가값) 뒤 같은 순서로 불길 → 솟을 때 `flameHitDamage` 10, `flameDuration` 4초 동안 밟고 있으면 `flameDotInterval` 0.5초마다 `flameDotDamage` 3(임시, 솟는 피해와 같은 순간 겹치지 않음). 패턴은 마지막 줄이 솟으면 끝나고 불길은 남음. 줄 방향 해석: 줄마다 플레이어를 따라가는 방사형 직선이라 남은 불길이 보스 둘레를 도는 회피를 막는 벽이 됨(기획서 4.2·3.2 '전장을 좁힌다' 기준 Claude 해석).
+- 광폭 연속 돌진(대형급, `BossRushPattern`): 보스 정지 상태에서 `rushWindup` 0.6초 → 플레이어(미끼 포함) 쪽 직선 돌진(`rushSpeed` 18, 최대 `rushDistance` 12, 맵 사각형 안으로 제한, 몸 판정 폭 `rushHitWidth` 3, 돌진 1회당 최대 1번 `rushDamage` 20 임시) → `rushRetargetPause` 0.15초 뒤 재조준 반복. 1페이즈 `rushDashCount1` 2회, 2페이즈 `rushDashCount2` 3회이고 3차는 광폭(속도 x`rushEnrageSpeedMul` 1.4, 폭 x`rushEnrageWidthMul` 1.5)·지나간 궤적에 화염 흔적(폭 `rushTrailWidth` 1.5 = 판정 폭, 돌진 끝부터 `rushTrailTime` 2초, `rushTrailDotInterval` 0.5초마다 `rushTrailDotDamage` 3 임시). 기존 돌진과 달리 `IsBossDashing`을 쓰지 않아 플레이어와 부딪혀도 멈추지 않음.
+- 연속 발자국 찍기(대형급, `BossStompPattern`): 보스 정지, `stompCountMin~Max` 12~16개를 `stompSpawnInterval` 0.15초마다 생성(`stompTrackRatio` 0.5 확률로 플레이어 발밑, 나머지는 맵 사각형 안 무작위), 각 예고 `stompDelay` 0.6초 뒤 폭발, 판정은 예고 그림과 같은 타원(가로 `stompRadius` 1.2, 세로 x 추적 불폭발 `fireTrailHeightRatio` 0.5), `stompDamage` 15 임시.
+- 중앙 회전 불길(대형급, `BossSpinFlamePattern`): 맵 중앙(`DayNightCycle.MapCenter`)으로 `spinJumpTime` 1초 이동 → `spinPrepTime` 1.2초 예고선(0도 방향) → 보스 중심에서 길이 `spinLength` 40, 폭 `spinBeamWidth` 1.2(= 판정 폭) 화염 기둥이 `spinAngle` 360도를 `spinDuration` 8초(임시, 2줄이면 `spinDurationTwoBeams` 13초)에 일정 속도로 회전. `spinBeamCount` 1(2면 반대쪽 180도 한 줄 더). 닿으면 `spinDamage` 20 임시, 재피격 `spinHitCooldown` 0.5초. 회피 무적·랜스 패링·보호막은 `HitPlayer` 기존 판정 그대로.
+- 대형급 3종은 끝나면 사이클이 숨고르기로 넘어감. 남은 흔적·예고·기둥은 `BossPattern.ClearHazards`(포효·보스 사망·비활성화)에서 제거.
 - 레이저·불길·포효 충격파 피해 경로는 보스 투사체와 같음(`BossPattern.HitPlayer`: 회피 무적·랜스 패링 적용, 포효 충격파는 패링 없이 무적만).
 - `logCycle`(기본 끔)을 켜면 `[BossCycle] t=… 단계 패턴 페이즈` 로그.
 

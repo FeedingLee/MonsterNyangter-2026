@@ -316,6 +316,9 @@ public class BossPattern : MonoBehaviour
         BossFireTrailPattern.ClearAll();
         BossLaserPattern.ClearAll();
         BossFlameRowPattern.ClearAll();
+        BossRushPattern.ClearAll();
+        BossStompPattern.ClearAll();
+        BossSpinFlamePattern.ClearAll();
         if (!bullets) return;
         foreach (BossBullet b in FindObjectsOfType<BossBullet>()) b.gameObject.SetActive(false);
     }
