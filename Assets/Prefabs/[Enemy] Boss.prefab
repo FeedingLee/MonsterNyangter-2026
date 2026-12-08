@@ -16,6 +16,7 @@ GameObject:
   - component: {fileID: 2448683496518289159}
   - component: {fileID: -6791970273465413145}
   - component: {fileID: 2185881017450112496}
+  - component: {fileID: 7131150000216660411}
   m_Layer: 6
   m_Name: '[Enemy] Boss'
   m_TagString: Boss
@@ -205,6 +206,31 @@ MonoBehaviour:
   isBossTired: 0
   isBossAttacking: 0
   MaxDamage: 500
+  bladeTurnSpeedMax: 23
+  bladeCountMin: 8
+  bladeCountMax: 12
+  bladeInterval: 0.1
+  enrageBladeCountMin: 12
+  enrageBladeCountMax: 18
+  enrageBladeInterval: 0.0667
+  patternInterval: 4
+  enrageIntervalMul: 0.75
+  breatherMaxTime: 6
+  breatherBreakDamage: 200
+  enrageBreatherMaxTime: 4
+  enrageBreatherBreakDamage: 150
+  enragePhaseRatio: 0.5
+  cycleSideCount: 2
+  cycleMidCountMin: 1
+  cycleMidCountMax: 2
+  logCycle: 0
+  huffInterval: 1.5
+  shakeDuration: 0.3
+  shakeWidth: 0.12
+  auraScale: 6
+  auraOffsetY: -2.5
+  auraColor: {r: 1, g: 0.15, b: 0.15, a: 0.75}
+  hitFlashTime: 0.12
 --- !u!114 &-6791970273465413145
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -253,3 +279,41 @@ MonoBehaviour:
   LBulletCount: 30
   LBossBulletDamage: 20
   LFireSpeed: 3
+--- !u!114 &7131150000216660411
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f8c17dc59f9e0048a2959c6a5daa330, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  fireTrailWindup: 0.5
+  fireTrailDuration: 3.5
+  fireTrailInterval: 0.4
+  fireTrailDelay: 0.5
+  fireTrailRadius: 1
+  fireTrailHeightRatio: 0.5
+  fireTrailDamage: 8
+  warningRingFill: 0.95
+  explosionSizeMul: 1.4
+  warningFrames:
+  - {fileID: -6421630977050517623, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  - {fileID: 8094906620608007569, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  - {fileID: 564962301328785687, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  - {fileID: -5152532910538205721, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  - {fileID: -6074238681235572082, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  - {fileID: -5697726043905518073, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  - {fileID: -2170980532658229969, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  - {fileID: -7726398623964022016, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  explosionFrames:
+  - {fileID: 3354434345384162233, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
+  - {fileID: -2943887109320980968, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
+  - {fileID: 3129537368427429724, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
+  - {fileID: -3041783035782265467, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
+  - {fileID: -9038742111279309524, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
+  - {fileID: -6787767118481539065, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
+  - {fileID: 7378271687271292859, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}

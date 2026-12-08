@@ -13,6 +13,8 @@
   - `TestMode.cs`의 '포탑 사거리 원 표시 (임시)' 토글, `TurretSystem.ShowRange`, `Turret.cs`의 사거리 원 코드
 - 보스 임시 연출 — 삭제 조건: Boss1_effect 시트를 칸별로 잘라 연결하면.
   - 숨고르기 헐떡임 = 기존 `SpriteFx.BossStepDust`, 2페이즈 붉은 오라 = `SpriteFx.EliteAura`를 `auraColor`로 칠해 발밑(`auraOffsetY` -2.5, 폭 `auraScale` 6, 보스 바로 뒤 층)에 둠 (`BossPattern.Breather`, `TakeDamage`의 2페이즈 진입). 목표 그림: Boss1_effect_1 맨 아래 줄 먼지, Boss1_effect_5 두 번째 줄 붉은 고리.
+- 추적 불폭발 땅 구르기 임시 연출 — 삭제 조건: 보스 땅 구르기 그림·애니가 생기면.
+  - `BossFireTrailPattern.Run` 시작의 `BossFire` 애니 트리거 + `SpriteFx.BossStepDust`(크기 1.4) + `CameraShake.Play(0.05, 0.12)`.
 - 안 쓰는 코드 — 삭제 조건: 다음 밤 웨이브 작업 때 정리.
   - `NightDefense.BossScheduleText`(대장 예정 시점 텍스트)는 화면 표시가 지워져 쓰는 곳이 없는 속성으로 남아 있다.
 
@@ -50,6 +52,8 @@
 - 2페이즈: 체력 `enragePhaseRatio` 0.5 이하 순간 1회. 기존 처리(지침 애니, 이동속도 절반, `BossBerserkMode`의 발사 수·돌진 수치 교체)는 그대로, 붉은 오라(발밑 `auraOffsetY` -2.5, 폭 `auraScale` 6, 보스 바로 뒤 층, `auraColor`), 다음 차례에 `OnEnragePhase`(포효 자리, 지금은 null이라 바로 다음 패턴).
 - 점프 착지 패턴은 거리 재배치와 같은 루틴을 공격 중단·재시작 없이 호출(`BossReposition.RunLandingPattern`). 거리 재배치(13 초과·쿨타임 20초)는 이동 수단으로 유지.
 - 돌 던지기(사방 발사): 투사체 BigRock 애니(animCon[1]), 발사 지점 돌 파편, 소리 Anj_Rock. 발사 수·피해는 기존 그대로.
+- 칼날 연속 쏘기: 발사 수 1페이즈 `bladeCountMin~Max` 8~12·간격 `bladeInterval` 0.1, 2페이즈 `enrageBladeCountMin~Max` 12~18·`enrageBladeInterval` 0.0667(옛 OBulletCount 10/15와 같은 비율, `OBulletCount`는 칼날에 안 씀). 조준 방향은 시작 때 플레이어 쪽, 발사마다 `bladeTurnSpeedMax` 23도/초까지만 플레이어 쪽으로 회전. 피해·속도는 기존 그대로.
+- 추적 불폭발(견제, `BossFireTrailPattern` 컴포넌트): 땅 구르기 `fireTrailWindup` 0.5초 → `fireTrailDuration` 3.5초 동안 `fireTrailInterval` 0.4초마다(9개) 플레이어 발밑(충돌체 아래 가운데)에 예고 → `fireTrailDelay` 0.5초 뒤 폭발. 판정은 타원(가로 반경 `fireTrailRadius` 1.0, 세로 x`fireTrailHeightRatio` 0.5, 예고 그림이 바닥 원근 타원이라 사용자 결정), 피해 `fireTrailDamage` 8(임시), 피해 경로는 보스 투사체와 같음(회피 무적·랜스 패링 적용). 예고 = Boss1_effect_1 r3(칸 가로폭 중 타원 `warningRingFill` 0.95), 폭발 = Boss1_effect_3 r0(판정 지름 x`explosionSizeMul` 1.4). `BossFireTrailPattern.ClearAll()`로 남은 장판 전부 제거(보스 사망 순간·보스 비활성화 때 호출, 다음 포효에서 쓸 예정).
 - `logCycle`(기본 끔)을 켜면 `[BossCycle] t=… 단계 패턴 페이즈` 로그.
 
 ### 대장 몬스터 (Enemy.BossUnit)

@@ -36,6 +36,14 @@ public class BossPattern : MonoBehaviour
     public bool isBossTired;                 // 보스 지침 상태 확인
     public bool isBossAttacking;             // 보스 공격 상태 확인
     public float MaxDamage;                  // 보스가 한번에 입을 수 있는 최대 피해량
+    [Header("칼날 연속 쏘기")]
+    [Min(0f)] public float bladeTurnSpeedMax = 23f; // 발사 중 조준 회전 상한(도/초)
+    [Min(1)] public int bladeCountMin = 8; // 1페이즈 발사 수 최소
+    [Min(1)] public int bladeCountMax = 12; // 1페이즈 발사 수 최대
+    [Min(0f)] public float bladeInterval = 0.1f; // 1페이즈 발사 간격(초)
+    [Min(1)] public int enrageBladeCountMin = 12; // 2페이즈 발사 수 최소
+    [Min(1)] public int enrageBladeCountMax = 18; // 2페이즈 발사 수 최대
+    [Min(0f)] public float enrageBladeInterval = 0.0667f; // 2페이즈 발사 간격(초)
     [Header("보스 패턴 사이클")]
     [Min(0f)] public float patternInterval = 4f; // 패턴 사이 간격(초)
     [Min(0f)] public float enrageIntervalMul = 0.75f; // 2페이즈 간격 배율
@@ -135,6 +143,7 @@ public class BossPattern : MonoBehaviour
 
     private void OnDisable()
     {
+        BossFireTrailPattern.ClearAll();
         if (Current == this)
         {
             Current = null;
@@ -244,7 +253,23 @@ public class BossPattern : MonoBehaviour
         public IEnumerator Run(BossPattern boss) { IEnumerator routine = run(boss); if (routine != null) yield return boss.StartCoroutine(routine); }
     }
 
-    public IEnumerator BladePattern() { for (int i = 0; i < OBulletCount && isBossLive; i++) { yield return new WaitForSeconds(1f / OBulletCount); Fires(); } }
+    public IEnumerator BladePattern()
+    {
+        int count = phase == 2 ? Random.Range(enrageBladeCountMin, enrageBladeCountMax + 1) : Random.Range(bladeCountMin, bladeCountMax + 1);
+        float interval = phase == 2 ? enrageBladeInterval : bladeInterval;
+        Vector2 aim = (TargetPosition - BossRigid.position).normalized;
+        float previousShot = Time.time;
+        for (int i = 0; i < count && isBossLive; i++)
+        {
+            yield return new WaitForSeconds(interval);
+            float elapsed = Time.time - previousShot;
+            Vector2 targetDirection = (TargetPosition - BossRigid.position).normalized;
+            float turn = Mathf.Clamp(Vector2.SignedAngle(aim, targetDirection), -bladeTurnSpeedMax * elapsed, bladeTurnSpeedMax * elapsed);
+            aim = (Quaternion.AngleAxis(turn, Vector3.forward) * aim).normalized;
+            Fires(aim);
+            previousShot = Time.time;
+        }
+    }
     public IEnumerator DashPattern()
     {
         gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(2f, 4f); BossRigid.velocity = Vector2.zero; BossRigid.constraints = RigidbodyConstraints2D.FreezeAll;
@@ -323,13 +348,18 @@ public class BossPattern : MonoBehaviour
 
     public void Fires()
     {
+        Fires((TargetPosition - BossRigid.position).normalized);
+    }
+
+    public void Fires(Vector2 dir)
+    {
         // 보스 칼날 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Blade);
 
         anim.SetTrigger("BossFire");
 
         // 발사체 발사 방향 계산
-        Vector2 dir = (TargetPosition - BossRigid.position).normalized;
+        dir.Normalize();
         SpriteFx.BossSlash(transform.position + new Vector3(0f, -2.5f, 0f) + (Vector3)(dir * 1.2f), dir);   // 칼날 궤적
 
         // 발사체 생성 및 초기화
@@ -407,6 +437,7 @@ public class BossPattern : MonoBehaviour
 
     private void Dead()
     {
+        BossFireTrailPattern.ClearAll();
         // 보스 사망 시 비활성화
         //gameObject.SetActive(false);
 
@@ -495,6 +526,7 @@ public class BossPattern : MonoBehaviour
             {
                 StopAttack();
                 isBossLive = false;
+                BossFireTrailPattern.ClearAll();   // 남은 불폭발 장판 즉시 제거
 
                 // 클리어가 확정되었으므로 이후 데미지 숫자는 표시하지 않음
                 DamageNumber.HideAll();
