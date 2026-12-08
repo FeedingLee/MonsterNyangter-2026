@@ -70,7 +70,7 @@ Unity 2022.3 2D 프로젝트. 스크립트는 `Assets/Script/Main`, 에디터 �
 - Claude 검토(품질 담보, 생략 금지): `git diff`를 읽고 AGENTS.md의 규칙·함정 점검과 대조한다. 작은 문제는 Claude가 직접 고치고, 큰 문제는 이유를 적어 Codex에 1회 되돌려 보낸다. 마지막에 핵심 숫자 조건만 Claude가 Unity MCP로 1회 재확인한다.
 - Codex 한도 소진: 결과·로그에 사용량 한도(usage limit, rate limit 등) 오류가 나오면 그 작업부터 Claude 직접 구현으로 전환하고, 사용자에게 "Codex 한도 소진, Claude 직접으로 전환" 한 줄과 Codex 한도 초기화 시각(로그에 있으면)을 알린다. Codex가 하다 멈췄으면 `git diff`로 남은 변경을 확인해 이어서 하거나 되돌린다. 초기화 시각이 지나면 다음 작업부터 다시 하청으로 돌아간다.
 - 보고: 완료 보고에 '구현: Codex 하청 / Claude 직접'과 Claude가 고친 점을 적는다.
-- 기록: 하청 건마다 `Docs/report/codex_ledger.md`에 한 줄(Claude 사용량 시작·끝 %, Codex tokens used, 검토 수정 개수 / 그중 플레이·상태값으로 확인된 버그 개수, 걸린 시간). 사용자가 /usage 토큰이나 Codex 한도 %를 알려 주면 함께 적는다.
+- 기록: 하청 건마다 `Docs/report/codex_ledger.md`에 한 줄(Claude 사용량 시작·끝 %, Codex tokens used, 검토 수정 개수 / 그중 플레이·상태값으로 확인된 버그 개수, 걸린 시간). Codex 한도 %는 Claude가 하청 전후로 직접 읽는다: 가장 최근 `~/.codex/sessions/**/rollout-*.jsonl`의 마지막 `"rate_limits"` → `primary.used_percent`(창 `window_minutes`, 초기화 `resets_at` 유닉스 시각). 사용자가 /usage 토큰을 알려 주면 함께 적는다.
 - 재비교 기준 (기록표로 판단, 해당하면 사용자에게 알림):
   - 최근 하청 3건 중 2건 이상에서 Claude 사용량(검토·수정 포함)이 2% 이상 → 하청 이득이 작으니 다시 비교한다 (직접 구현 3%의 절반 이상).
   - Codex 주간 한도가 Claude 주간 한도보다 먼저 바닥남 → 하청을 큰 구현 위주로 줄인다.
