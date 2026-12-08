@@ -24,11 +24,25 @@ Claude가 작업서(`Recordings/*_task.md`)로 구현을 맡긴다. 작업서와
 - MCP 호출 1회에 몇 초 걸리므로, 짧은 구간(수 초 안)에 개입해야 하는 측정은 실행 중에만 시간을 늘려(파일 저장 없이) 잰다.
 - 한국어 주석이 깨지지 않게 새 파일은 UTF-8 BOM으로 쓰고, 쓴 뒤 다시 읽어 확인한다.
 - 프리팹·씬 YAML을 손으로 고치지 않는다. 컴포넌트 추가·참조 연결은 Unity MCP(execute_code의 PrefabUtility.LoadPrefabContents → SaveAsPrefabAsset)로 한다 (1208_보스_2에서 손편집한 컴포넌트가 m_Component에 안 들어가 붙지 않았고 BOM·CRLF로 바뀜). 새 스크립트 .meta도 직접 만들지 말고 새로고침으로 생성.
-- 새 .cs 파일을 만든 뒤 "타입을 찾을 수 없음" 오류는 새로고침(refresh_unity force + compile) 후 다시 확인한다. 거기서 멈추지 않는다.
+- 새 .cs 파일을 만든 뒤 "타입을 찾을 수 없음" 오류는 새로고침(refresh_unity force + compile, scope all) 후 다시 확인한다. 거기서 멈추지 않는다.
+- 컴파일 오류가 남은 채로 끝내지 않는다. 오류를 고칠 때까지 진행하고, 끝까지 못 고치면 '미완료'로 보고한다 (1208_보스_2에서 컴파일 실패로 끝남).
+- execute_code(codedom, C# 6): `Object`는 `UnityEngine.Object`로 쓴다(모호). 플레이 모드 진입 직후 첫 호출은 빈 결과로 실패할 수 있으니 1회 다시 부른다. `GameRetry()`와 같은 호출 안에서 `GameStart`·소환을 하지 않는다(씬은 다음 프레임에 다시 불러옴).
+- 플레이어 피해량을 잴 때는 플레이어를 보스에서 떼어 둔다. 보스 몸에 닿아 있으면 접촉 피해(초당 50)가 섞인다.
+- 레거시 `Input.GetKeyDown`은 코드로 흉내 낼 수 없다. 키 입력이 필요한 측정은 입력 대체 지점(예: `BossRoarPattern.KeyDownSource`)을 쓰고, 없으면 보고한다.
+- Unity 코루틴 안에서 `yield return StartCoroutine(...)`으로 부른 하위 코루틴은 바깥 코루틴을 `StopCoroutine`해도 계속 돈다. 패턴 중단·정리는 상태값(`isBossLive` 등) 검사나 `ClearAll`류로 한다.
 
 ## 확인 (Unity MCP)
+- 완료 = 작업서 '확인할 숫자'를 전부 측정한 상태다. 컴파일 통과만으로 끝내지 않는다.
 - 스크립트를 고친 뒤 새로고침·컴파일 → 콘솔 오류 0개 → 새 타입·멤버가 실제로 반영됐는지 확인한 뒤 측정한다.
-- 플레이 확인: TestMode를 켜고(`FindObjectOfType<TestMode>(true)` → 활성화, `noHit`·`noLevelUp`) `GameManager.instance.GameStart(0)`. 측정값마다 `isLive`·`timeScale`·`Time.time`을 함께 적는다.
+- 플레이 확인: TestMode를 켜고(`UnityEngine.Object.FindObjectOfType<TestMode>(true)` → 활성화, `noHit`·`noLevelUp`) `GameManager.instance.GameStart(0)`. 측정값마다 `isLive`·`timeScale`·`Time.time`을 함께 적는다.
+- 일괄 측정 (기본 방법): MCP 호출 사이 간격이 몇 초라 호출로 프레임 단위를 잴 수 없다. 측정 항목을 임시 측정 스크립트 하나로 묶는다.
+  1. 플레이 전에 `Assets/Script/Main/ZzMeasure_작업명.cs`(MonoBehaviour)를 만든다. `IEnumerator Run()` 안에서 항목을 차례로 실행·측정하고, 결과를 `public static string Report`에 줄 단위로 쌓고, 끝나면 `public static bool Done = true`.
+  2. 새로고침·컴파일 → 플레이 → execute_code로 게임 시작·상황 준비 후 `new GameObject().AddComponent<ZzMeasure_…>()`에서 `StartCoroutine(m.Run())`.
+  3. execute_code로 `Report`를 몇 번 읽어 `Done`까지 기다린다.
+  4. 플레이를 끄고 측정 스크립트와 .meta를 지운 뒤 새로고침해 콘솔 오류 0을 확인한다.
+  - 대기는 게임 시간(`Time.deltaTime` 누적)으로, 일시정지 확인은 `GameManager.instance.Stop()`/`Resume()` + `WaitForSecondsRealtime`으로 한다.
+  - 특정 순간을 잡아야 하면 `Application.onBeforeRender += () => {...}` 콜백으로 프레임마다 검사하고 `AppDomain.CurrentDomain.SetData`에 결과를 남긴다.
+  - 실행 중 패턴 목록·수치를 바꿔야 하면 측정 스크립트 안에서 바꾸고 끝에 되돌린다(파일 저장 없음).
 - 끝나면 플레이 모드를 끈다.
 
 ## 보고 (마지막 답변, 짧게)
