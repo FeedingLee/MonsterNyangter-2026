@@ -175,6 +175,8 @@ public class StatPanel : MonoBehaviour
 
     private void UseSlot()
     {
+        if (BossRoarPattern.PlayerLocked)   // 보스 포효 중 아이템 사용 불가
+            return;
         if (ExtraCards.UseStored())
         {
             nextRefresh = 0f;

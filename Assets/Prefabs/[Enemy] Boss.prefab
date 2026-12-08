@@ -17,6 +17,9 @@ GameObject:
   - component: {fileID: -6791970273465413145}
   - component: {fileID: 2185881017450112496}
   - component: {fileID: 7131150000216660411}
+  - component: {fileID: 160625546081985040}
+  - component: {fileID: 4776573034428181832}
+  - component: {fileID: 5179233324172197578}
   m_Layer: 6
   m_Name: '[Enemy] Boss'
   m_TagString: Boss
@@ -231,6 +234,7 @@ MonoBehaviour:
   auraOffsetY: -2.5
   auraColor: {r: 1, g: 0.15, b: 0.15, a: 0.75}
   hitFlashTime: 0.12
+  holdStill: 0
 --- !u!114 &-6791970273465413145
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -317,3 +321,77 @@ MonoBehaviour:
   - {fileID: -9038742111279309524, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
   - {fileID: -6787767118481539065, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
   - {fileID: 7378271687271292859, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
+--- !u!114 &160625546081985040
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 348010171dfa5234c809c96a260b70b7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  roarInputGrace: 0.4
+  roarCommandMin: 4
+  roarCommandMax: 5
+  roarTimeLimit: 3
+  roarWrongInputFails: 0
+  roarDamage: 15
+  roarKnockbackSpeed: 15
+  roarKnockbackTime: 0.8
+  keySize: 52
+  keyGap: 8
+  gaugeHeight: 12
+  headGap: 0.9
+  keyDoneTint: {r: 0.55, g: 1, b: 0.55, a: 1}
+  keyDoneText: {r: 0.1, g: 0.45, b: 0.1, a: 1}
+--- !u!114 &4776573034428181832
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 55a6dcfe0b4ce05409013628435d49ca, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  laserAimTime: 1.5
+  laserLockTime: 0.3
+  laserBeamTime: 0.3
+  laserLength: 40
+  laserWidth: 0.8
+  aimLineWidth: 0.08
+  laserDamage: 15
+  laserOriginOffset: {x: 0, y: -1}
+  lockBlinkRate: 12
+  aimColor: {r: 1, g: 0.15, b: 0.1, a: 0.85}
+  lockColor: {r: 1, g: 1, b: 1, a: 0.95}
+  beamColor: {r: 1, g: 0.55, b: 0.15, a: 0.9}
+--- !u!114 &5179233324172197578
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7d155b08b8c49f408f15e5a5e5f29e8, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  flameRowCount: 3
+  flameRowInterval: 0.4
+  flameWarnTime: 0.8
+  flameDuration: 4
+  flameRowLength: 40
+  flameRowWidth: 1
+  flameHitDamage: 10
+  flameDotDamage: 3
+  flameDotInterval: 0.5
+  burstSpacing: 2.5
+  warnColor: {r: 1, g: 0.2, b: 0.1, a: 0.35}
+  flameColor: {r: 1, g: 0.5, b: 0.1, a: 0.75}

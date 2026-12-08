@@ -777,7 +777,7 @@ public class MainWeaponController : MonoBehaviour
 
     private void Update()
     {
-        if (!GameManager.instance.isLive)
+        if (!GameManager.instance.isLive || BossRoarPattern.PlayerLocked)   // 보스 포효 중에도 멈춘 것과 같이 처리
         {
             mouseHoldValid = false;
             skillButton.ConsumePress();              // 멈춘 동안 누른 입력은 버림 (버튼은 계속 표시)

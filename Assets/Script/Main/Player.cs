@@ -91,6 +91,11 @@ public class Player : MonoBehaviour
 
         if (isDead || !GameManager.instance.isLive)
             return;               
+        if (BossRoarPattern.PlayerLocked)   // 보스 포효 중: 이동·회피 입력 무시 (QTE 입력만)
+        {
+            inputVec = Vector2.zero;
+            return;
+        }
         inputVec = joystick.GetInputVector(); // JoystickController에서 inputVec을 가져옵니다.
 
         if (inputVec != Vector2.zero)
@@ -119,7 +124,7 @@ public class Player : MonoBehaviour
 
     private void FixedUpdate()
     {
-        if (!GameManager.instance.isLive || !ismove)
+        if (!GameManager.instance.isLive || !ismove || BossRoarPattern.PlayerLocked)
             return;
 
         if (isDodging)
@@ -295,7 +300,7 @@ public class Player : MonoBehaviour
     // 회피 시작 (게임 정지, 넉백 중, 회피 중, 고정 중, 쿨타임 중에는 무시)
     public void TryDodge()
     {
-        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || Time.time < dodgeReadyTime || MainWeaponController.Scoping)
+        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || Time.time < dodgeReadyTime || MainWeaponController.Scoping || BossRoarPattern.PlayerLocked)
             return;
 
         isDodging = true;
@@ -331,7 +336,7 @@ public class Player : MonoBehaviour
 
     public bool ForceMove(Vector2 direction, float distance, float moveTime, float invincibleTime, bool faceKeep = false)
     {
-        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || direction == Vector2.zero)
+        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || direction == Vector2.zero || BossRoarPattern.PlayerLocked)
             return false;
 
         keepFacing = faceKeep;
@@ -369,6 +374,31 @@ public class Player : MonoBehaviour
         isDodging = false;
         dodgeRemaining = 0f;
         rigid.collisionDetectionMode = defaultCollisionMode;
+    }
+
+    // 보스 포효 시작: 회피·강제 이동과 넉백 미끄러짐을 그 자리에서 멈춤
+    public void StopForRoar()
+    {
+        EndDodge();
+        rigid.velocity = Vector2.zero;
+    }
+
+    // 보스 포효 실패 충격파: from 반대쪽으로 speed로 밀려나고 time초 이동 불가 (돌진 넉백과 같은 방식)
+    public void KnockBackFrom(Vector2 from, float speed, float time)
+    {
+        if (isDead) return;
+        EndDodge();
+        StartCoroutine(KnockBackRoutine(from, speed, time));
+    }
+
+    private IEnumerator KnockBackRoutine(Vector2 from, float speed, float time)
+    {
+        ismove = false;
+        Vector2 dir = rigid.position - from;
+        rigid.velocity = (dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down) * speed;
+        yield return new WaitForSeconds(time);
+        rigid.velocity = Vector2.zero;
+        ismove = true;
     }
 
     private IEnumerator PlayerKnockBack(Collider2D collision)

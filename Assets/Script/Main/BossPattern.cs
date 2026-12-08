@@ -79,6 +79,8 @@ public class BossPattern : MonoBehaviour
     private float breatherDamage;
     private bool breathing;
     private bool phaseRoarPending;
+    private bool manualRoarPending;          // 테스트 모드에서 포효 지정 실행 (사이클 순서 사이에 끼워 다른 패턴과 겹치지 않게)
+    [HideInInspector] public bool holdStill; // 패턴 중 제자리 정지 (포효·화염의 벽)
     private SpriteFxAnimator enrageAura;
     private IBossPattern previousPattern;
     private readonly System.Collections.Generic.List<IBossPattern> patterns = new System.Collections.Generic.List<IBossPattern>();
@@ -116,6 +118,7 @@ public class BossPattern : MonoBehaviour
     private void OnEnable()
     {
         phase = 1; cycleStep = 0; remaining = 0; previousPattern = null; breatherDamage = 0f; breathing = false; phaseRoarPending = false;
+        manualRoarPending = false; holdStill = false;
         IsBossDashing = false;
         maxHp = baseMaxHp * RunStats.Get(RunStat.BossHp);   // 맹수의 분노: 보스 체력 증가 (밤 강화는 적용 안 됨)
         currentHp = maxHp;
@@ -143,7 +146,7 @@ public class BossPattern : MonoBehaviour
 
     private void OnDisable()
     {
-        BossFireTrailPattern.ClearAll();
+        ClearHazards(false);
         if (Current == this)
         {
             Current = null;
@@ -162,7 +165,7 @@ public class BossPattern : MonoBehaviour
             return;
 
         // 보스가 돌진 패턴시 or 보스 사망시 이동 막음
-        if (IsBossDashing || !isBossLive || breathing ||       // 숨고르기 중에는 제자리 대기
+        if (IsBossDashing || !isBossLive || breathing || holdStill ||   // 숨고르기·포효·화염의 벽 중에는 제자리 대기
             !transform.GetComponent<BossReposition>().isBossMove)
             return;
 
@@ -182,12 +185,13 @@ public class BossPattern : MonoBehaviour
         {
             if (breathing) { yield return StartCoroutine(Breather()); continue; }
             yield return new WaitForSeconds(patternInterval * (phase == 2 ? enrageIntervalMul : 1f));
-            if (phaseRoarPending)
+            if (phaseRoarPending || manualRoarPending)
             {
-                // 2페이즈 진입 직후 포효 확정 시전 (포효가 아직 없으면 바로 다음 패턴)
-                phaseRoarPending = false;
+                // 2페이즈 진입 직후 포효 확정 시전 (포효가 없으면 바로 다음 패턴). 사이클 횟수에는 넣지 않음
+                if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} {(phaseRoarPending ? "2페이즈 확정" : "지정 실행")} 포효 {Phase}");
+                phaseRoarPending = false; manualRoarPending = false;
                 IEnumerator roar = OnEnragePhase();
-                if (roar != null) { isBossAttacking = true; yield return StartCoroutine(roar); isBossAttacking = false; continue; }
+                if (roar != null) { previousPattern = GetComponent<BossRoarPattern>(); isBossAttacking = true; yield return StartCoroutine(roar); isBossAttacking = false; continue; }
             }
             IBossPattern chosen = ChoosePattern();
             if (chosen == null) continue;
@@ -199,6 +203,21 @@ public class BossPattern : MonoBehaviour
             {
                 if (cycleStep == 2) { cycleStep = 0; breathing = patterns.Exists(p => p.Tier == BossPatternTier.Big); breatherDamage = 0f; }
                 else cycleStep++;
+            }
+
+            // 2페이즈 연계: 화염의 벽 2 뒤 불길이 남아 있으면 간격 없이 견제 패턴 1회 (사이클 횟수에는 넣지 않음)
+            if (phase == 2 && chosen is BossFlameRowPattern && BossFlameRowPattern.FlamesActive && isBossLive && !breathing)
+            {
+                var sides = patterns.FindAll(p => p.Tier == BossPatternTier.Side);
+                if (sides.Count > 1) sides.Remove(previousPattern);
+                if (sides.Count > 0)
+                {
+                    IBossPattern side = sides[Random.Range(0, sides.Count)];
+                    if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} 연계견제 {side.PatternName} {Phase}");
+                    previousPattern = side; isBossAttacking = true;
+                    yield return StartCoroutine(side.Run(this));
+                    isBossAttacking = false;
+                }
             }
         }
     }
@@ -277,10 +296,41 @@ public class BossPattern : MonoBehaviour
         yield return new WaitForSeconds(BossDashDelay); BossDash(); yield return new WaitForSeconds(3f); if (IsBossDashing) BossStop();
         }
 
-    // 2페이즈 진입 시 확정 시전할 포효 (1208_보스_3에서 연결, 지금은 없음 = null)
-    public IEnumerator OnEnragePhase() { return null; }
+    // 2페이즈 진입 시 확정 시전할 포효 (보스에 BossRoarPattern이 없으면 null = 바로 다음 패턴)
+    public IEnumerator OnEnragePhase()
+    {
+        BossRoarPattern roar = GetComponent<BossRoarPattern>();
+        return roar != null ? roar.Run(this) : null;
+    }
     public void StartBreatherForTest() { breathing = true; breatherDamage = 0f; }
-    public void RunPatternOnce(int index) { if (index >= 0 && index < patterns.Count) StartCoroutine(RunManualPattern(index)); }
+    public void RunPatternOnce(int index)
+    {
+        if (index < 0 || index >= patterns.Count || BossRoarPattern.Running) return;   // 포효 중에는 다른 패턴 금지
+        if (patterns[index] is BossRoarPattern) { manualRoarPending = true; return; }   // 포효는 사이클 차례 사이에 실행
+        StartCoroutine(RunManualPattern(index));
+    }
+
+    // 보스 장판·투사체 제거. bullets: 날아가는 보스 투사체도 끔 (포효 시작)
+    public static void ClearHazards(bool bullets)
+    {
+        BossFireTrailPattern.ClearAll();
+        BossLaserPattern.ClearAll();
+        BossFlameRowPattern.ClearAll();
+        if (!bullets) return;
+        foreach (BossBullet b in FindObjectsOfType<BossBullet>()) b.gameObject.SetActive(false);
+    }
+
+    // 보스 장판·레이저 공용 피해 경로 (보스 투사체와 같음: 쓰러짐·회피 무적·랜스 패링 확인 후 피해). 실제로 맞았으면 true
+    public static bool HitPlayer(float damage)
+    {
+        GameManager gm = GameManager.instance;
+        Player player = gm != null ? gm.player : null;
+        if (player == null || gm.health <= 0f || player.IsInvincible || player.TryBlockHit(true)) return false;
+        gm.health -= damage * MainWeaponController.DamageTakenScale;
+        player.PlayHitSound();
+        player.GetComponent<Animator>().SetTrigger("Damage");
+        return true;
+    }
     private IEnumerator RunManualPattern(int index)
     {
         isBossAttacking = true;
@@ -437,7 +487,7 @@ public class BossPattern : MonoBehaviour
 
     private void Dead()
     {
-        BossFireTrailPattern.ClearAll();
+        ClearHazards(false);
         // 보스 사망 시 비활성화
         //gameObject.SetActive(false);
 
@@ -526,7 +576,7 @@ public class BossPattern : MonoBehaviour
             {
                 StopAttack();
                 isBossLive = false;
-                BossFireTrailPattern.ClearAll();   // 남은 불폭발 장판 즉시 제거
+                ClearHazards(false);   // 남은 불폭발·레이저·불길 즉시 제거
 
                 // 클리어가 확정되었으므로 이후 데미지 숫자는 표시하지 않음
                 DamageNumber.HideAll();
