@@ -26,6 +26,8 @@ public class BossPattern : MonoBehaviour
     public bool IsBossDashing;               // 보스 돌진 상태 체크
     public float BossDashDamage;             // 보스 돌진 데미지
     public float BossDashDelay;              // 보스 돌진 대기 시간
+    [Min(0.1f)] public float dashTime = 3f;  // 돌진 최대 시간 (예고 화살표 길이 = 속도 x 시간)
+    [Min(0.1f)] public float dashWarnWidth = 3f; // 돌진 예고 화살표 크기 (월드, 몸 판정 폭)
 
     [Header("# BossState")]
     public float interval;                   // 사용 안 함(patternInterval로 대체)
@@ -79,7 +81,9 @@ public class BossPattern : MonoBehaviour
     private float breatherDamage;
     private bool breathing;
     private bool phaseRoarPending;
-    private bool manualRoarPending;          // 테스트 모드에서 포효 지정 실행 (사이클 순서 사이에 끼워 다른 패턴과 겹치지 않게)
+    private int manualIndex = -1;            // 테스트 모드 지정 실행 대기 패턴 (사이클이 간격 대기 중이면 바로, 패턴·숨고르기 중이면 끝난 직후 실행. 병렬 실행 없음)
+    public static int RunningCount { get; internal set; }   // 확인용: 지금 실행 중인 패턴 수 (1을 넘으면 겹침)
+    public static int MaxRunningCount;                      // 확인용: 측정 동안 동시에 실행된 최대 패턴 수
     [HideInInspector] public bool holdStill; // 패턴 중 제자리 정지 (포효·화염의 벽)
     private SpriteFxAnimator enrageAura;
     private IBossPattern previousPattern;
@@ -118,7 +122,7 @@ public class BossPattern : MonoBehaviour
     private void OnEnable()
     {
         phase = 1; cycleStep = 0; remaining = 0; previousPattern = null; breatherDamage = 0f; breathing = false; phaseRoarPending = false;
-        manualRoarPending = false; holdStill = false;
+        manualIndex = -1; RunningCount = 0; holdStill = false; eyesClosed = false;
         IsBossDashing = false;
         maxHp = baseMaxHp * RunStats.Get(RunStat.BossHp);   // 맹수의 분노: 보스 체력 증가 (밤 강화는 적용 안 됨)
         currentHp = maxHp;
@@ -184,21 +188,36 @@ public class BossPattern : MonoBehaviour
         while (isBossLive)
         {
             if (breathing) { yield return StartCoroutine(Breather()); continue; }
-            yield return new WaitForSeconds(patternInterval * (phase == 2 ? enrageIntervalMul : 1f));
-            if (phaseRoarPending || manualRoarPending)
+            // 패턴 간격 (지정 실행이 들어오면 대기를 끊고 바로 실행)
+            float wait = patternInterval * (phase == 2 ? enrageIntervalMul : 1f), waited = 0f;
+            while (waited < wait && manualIndex < 0) { waited += Time.deltaTime; yield return null; }
+            if (manualIndex >= 0)
+            {
+                // 테스트 모드 지정 실행: 사이클 위치·횟수는 그대로, 한 번에 하나만
+                IBossPattern manual = manualIndex < patterns.Count ? patterns[manualIndex] : null;
+                manualIndex = -1;
+                if (manual != null && isBossLive)
+                {
+                    if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} 지정 실행 {manual.PatternName} {Phase}");
+                    previousPattern = manual;
+                    yield return RunTracked(manual.Run(this));
+                }
+                continue;
+            }
+            if (phaseRoarPending)
             {
                 // 2페이즈 진입 직후 포효 확정 시전 (포효가 없으면 바로 다음 패턴). 사이클 횟수에는 넣지 않음
                 if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} {(phaseRoarPending ? "2페이즈 확정" : "지정 실행")} 포효 {Phase}");
-                phaseRoarPending = false; manualRoarPending = false;
+                phaseRoarPending = false;
                 IEnumerator roar = OnEnragePhase();
-                if (roar != null) { previousPattern = GetComponent<BossRoarPattern>(); isBossAttacking = true; yield return StartCoroutine(roar); isBossAttacking = false; continue; }
+                if (roar != null) { previousPattern = GetComponent<BossRoarPattern>(); yield return RunTracked(roar); continue; }
             }
             IBossPattern chosen = ChoosePattern();
             if (chosen == null) continue;
             if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} {(cycleStep == 0 ? "견제" : cycleStep == 1 ? "중간급" : "대형급")} {chosen.PatternName} {Phase}");
-            previousPattern = chosen; isBossAttacking = true;
-            yield return StartCoroutine(chosen.Run(this));
-            isBossAttacking = false; remaining--;
+            previousPattern = chosen;
+            yield return RunTracked(chosen.Run(this));
+            remaining--;
             if (remaining <= 0)
             {
                 if (cycleStep == 2) { cycleStep = 0; breathing = patterns.Exists(p => p.Tier == BossPatternTier.Big); breatherDamage = 0f; }
@@ -214,9 +233,8 @@ public class BossPattern : MonoBehaviour
                 {
                     IBossPattern side = sides[Random.Range(0, sides.Count)];
                     if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} 연계견제 {side.PatternName} {Phase}");
-                    previousPattern = side; isBossAttacking = true;
-                    yield return StartCoroutine(side.Run(this));
-                    isBossAttacking = false;
+                    previousPattern = side;
+                    yield return RunTracked(side.Run(this));
                 }
             }
         }
@@ -239,12 +257,20 @@ public class BossPattern : MonoBehaviour
     private IEnumerator Breather()
     {
         float t = 0f, huff = 0f; isBossAttacking = true;
-        while (t < (phase == 2 ? enrageBreatherMaxTime : breatherMaxTime) && breatherDamage < (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage))
+        // 숨고르기 표시: 눈 감은 그림(LateUpdate에서 같은 이름 프레임으로 바꿈) + 머리 위 기절 별
+        eyesClosed = true;
+        BossFxArt art = GetComponent<BossFxArt>();
+        SpriteFx.Stop(breatherStun);
+        breatherStun = art != null ? art.StunOn(transform, true) : null;
+        breatherFrame = Time.frameCount;
+        while (isBossLive && t < (phase == 2 ? enrageBreatherMaxTime : breatherMaxTime) && breatherDamage < (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage))
         {
-            t += Time.deltaTime; huff += Time.deltaTime;
+            t += Time.deltaTime; huff += Time.deltaTime; breatherFrame = Time.frameCount;
             if (huff >= huffInterval) { SpriteFx.BossStepDust(transform.position + Vector3.down * 2f, 1f, false); huff = 0f; }
             yield return null;
         }
+        eyesClosed = false;
+        SpriteFx.Stop(breatherStun); breatherStun = null;
 
         // 피해 누적으로 풀렸으면 짧게 몸 털기 (좌우로 흔든 뒤 제자리)
         if (breatherDamage >= (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage) && isBossLive)
@@ -261,6 +287,32 @@ public class BossPattern : MonoBehaviour
             transform.position = basePos;
         }
         breathing = false; isBossAttacking = false;
+    }
+
+    private bool eyesClosed;   // 숨고르기 중 눈 감은 그림으로 바꿈
+    private SpriteFxAnimator breatherStun;   // 숨고르기 머리 위 기절 별
+    private int breatherFrame = -10;         // 숨고르기 루프가 마지막으로 돈 프레임 (코루틴이 중간에 끊겨도 눈·별이 남지 않게)
+    public bool BreatherStunShown => breatherStun != null;   // 확인용
+    private System.Collections.Generic.Dictionary<string, Sprite> eyesClosedMap;
+    public bool EyesClosedShown { get; private set; }   // 확인용: 이번 프레임에 눈 감은 그림을 썼는지
+
+    // 애니메이터가 고른 프레임을 같은 이름의 눈 감은 프레임으로 바꿈 (Boss_Anjanath_EyesClosed, 서기·지침 20장)
+    private void LateUpdate()
+    {
+        EyesClosedShown = false;
+        if ((eyesClosed || breatherStun != null) && Time.frameCount - breatherFrame > 2)
+        {
+            eyesClosed = false; SpriteFx.Stop(breatherStun); breatherStun = null;   // 숨고르기가 공격 중단·사망 등으로 끊김
+        }
+        if (!eyesClosed || !isBossLive || spriter.sprite == null) return;
+        if (eyesClosedMap == null)
+        {
+            eyesClosedMap = new System.Collections.Generic.Dictionary<string, Sprite>();
+            BossFxArt art = GetComponent<BossFxArt>();
+            if (art != null && art.eyesClosedFrames != null)
+                foreach (Sprite s in art.eyesClosedFrames) if (s != null) eyesClosedMap[s.name] = s;
+        }
+        if (eyesClosedMap.TryGetValue(spriter.sprite.name, out Sprite closed)) { spriter.sprite = closed; EyesClosedShown = true; }
     }
 
     private sealed class BuiltinPattern : IBossPattern
@@ -293,8 +345,21 @@ public class BossPattern : MonoBehaviour
     {
         gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(2f, 4f); BossRigid.velocity = Vector2.zero; BossRigid.constraints = RigidbodyConstraints2D.FreezeAll;
         IsBossDashing = true; isBossAttacking = true; anim.SetBool("isBossDashReady", true); AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling); SpriteFx.BossWarning(transform, BossDashDelay);
-        yield return new WaitForSeconds(BossDashDelay); BossDash(); yield return new WaitForSeconds(3f); if (IsBossDashing) BossStop();
+        // 예고: 케스킹 돌진과 같은 화살표 줄이 예고 동안 플레이어 쪽을 따라감 (돌진 방향은 예고가 끝날 때 정함)
+        BossWarnLine warn = BossWarnLine.Create(BossRigid.position, Vector2.right, DashSpeed * dashTime, dashWarnWidth, BossDashDelay, spriter);
+        float t = 0f;
+        while (t < BossDashDelay && isBossLive)
+        {
+            if (warn != null) warn.Set(BossRigid.position, (TargetPosition - BossRigid.position), DashSpeed * dashTime);
+            t += Time.deltaTime;
+            yield return null;
         }
+        if (warn != null) warn.Stop();
+        if (!isBossLive) yield break;
+        BossDash(); yield return new WaitForSeconds(dashTime); if (IsBossDashing) BossStop();
+        BossReposition repo = GetComponent<BossReposition>();
+        if (repo != null) repo.HoldAfterDash();   // 돌진으로 멀어져도 바로 도약하지 않게
+    }
 
     // 2페이즈 진입 시 확정 시전할 포효 (보스에 BossRoarPattern이 없으면 null = 바로 다음 패턴)
     public IEnumerator OnEnragePhase()
@@ -305,9 +370,8 @@ public class BossPattern : MonoBehaviour
     public void StartBreatherForTest() { breathing = true; breatherDamage = 0f; }
     public void RunPatternOnce(int index)
     {
-        if (index < 0 || index >= patterns.Count || BossRoarPattern.Running) return;   // 포효 중에는 다른 패턴 금지
-        if (patterns[index] is BossRoarPattern) { manualRoarPending = true; return; }   // 포효는 사이클 차례 사이에 실행
-        StartCoroutine(RunManualPattern(index));
+        if (index < 0 || index >= patterns.Count) return;
+        manualIndex = index;   // 사이클이 다음 틈(간격 대기 중이면 즉시)에 실행. 사이클과 동시에 돌지 않음
     }
 
     // 보스 장판·투사체 제거. bullets: 날아가는 보스 투사체도 끔 (포효 시작)
@@ -319,6 +383,8 @@ public class BossPattern : MonoBehaviour
         BossRushPattern.ClearAll();
         BossStompPattern.ClearAll();
         BossSpinFlamePattern.ClearAll();
+        BossWarnLine.ClearAll();
+        BossFlameLine.ClearAll();
         if (!bullets) return;
         foreach (BossBullet b in FindObjectsOfType<BossBullet>()) b.gameObject.SetActive(false);
     }
@@ -334,11 +400,12 @@ public class BossPattern : MonoBehaviour
         player.GetComponent<Animator>().SetTrigger("Damage");
         return true;
     }
-    private IEnumerator RunManualPattern(int index)
+    // 패턴 1개 실행 (공격 중 표시 + 동시 실행 수 기록)
+    private IEnumerator RunTracked(IEnumerator run)
     {
-        isBossAttacking = true;
-        yield return StartCoroutine(patterns[index].Run(this));
-        isBossAttacking = false;
+        isBossAttacking = true; RunningCount++; MaxRunningCount = Mathf.Max(MaxRunningCount, RunningCount);
+        try { yield return StartCoroutine(run); }
+        finally { RunningCount = Mathf.Max(0, RunningCount - 1); isBossAttacking = false; }
     }
     public void StartAttack()
     {
@@ -485,6 +552,8 @@ public class BossPattern : MonoBehaviour
             IsBossDashing = false;
             anim.SetBool("isBossDash", false);
             anim.SetTrigger("isBossDashDone");
+            BossReposition repo = GetComponent<BossReposition>();
+            if (repo != null) repo.HoldAfterDash();   // 플레이어와 부딪혀 멈춰도 바로 도약하지 않게
         }
     }
 

@@ -8,7 +8,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
     [Min(1)] public int rushDashCount1 = 2; // 1페이즈 돌진 수
     [Min(1)] public int rushDashCount2 = 3; // 2페이즈 돌진 수
     [Min(0f)] public float rushWindup = 0.6f; // 첫 돌진 예고
-    [Min(0f)] public float rushRetargetPause = 0.15f; // 착지 후 재조준 정지
+    [Min(0f)] public float rushRetargetPause = 1f; // 착지 후 재조준 정지 (화살표 예고가 보이게, 사용자 결정 1초)
     [Min(0f)] public float rushSpeed = 18f; // 돌진 속도
     [Min(0f)] public float rushDistance = 12f; // 최대 돌진 거리
     [Min(0.1f)] public float rushHitWidth = 3f; // 돌진 판정 폭
@@ -19,6 +19,9 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
     [Min(0f)] public float rushDamage = 20f; // 돌진 피해 임시 값
     [Min(0f)] public float rushTrailDotDamage = 3f; // 흔적 도트 피해 임시 값
     [Min(0.01f)] public float rushTrailDotInterval = 0.5f; // 흔적 도트 간격
+    [Min(0f)] public float rushEnrageRoarTime = 0.5f; // 2페이즈 3차 광폭 돌진 전 포효 시간 (재조준 정지에 더함)
+    public Color rushGlowColor = new Color(1f, 0.55f, 0.5f, 1f); // 패턴 중 보스 몸 색 (붉게 빛남)
+    [Min(0f)] public float rushGlowPulse = 8f; // 붉은 빛 깜빡임 속도
     private static readonly List<GameObject> trails = new List<GameObject>();
     private static readonly List<BossRushPattern> owners = new List<BossRushPattern>();
     public static int LastDashCount { get; private set; } // 확인용: 최근 실행의 실제 돌진 수
@@ -27,9 +30,16 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
     public BossPatternTier Tier => BossPatternTier.Big;
     private void OnEnable() { if (!owners.Contains(this)) owners.Add(this); }
     private void OnDisable() { owners.Remove(this); }
-    public static void ClearAll() { foreach (var o in owners) if (o != null) o.StopAllCoroutines(); foreach (var t in trails) if (t != null) Destroy(t); trails.Clear(); }
+    public static void ClearAll() { foreach (var o in owners) if (o != null) { o.StopAllCoroutines(); if (o.glowing && o.glowTarget != null) o.glowTarget.color = Color.white; o.glowing = false; } foreach (var t in trails) if (t != null) Destroy(t); trails.Clear(); }
+    public static int AirAbortCount;   // 확인용: 재배치 점프와 겹쳐 돌진을 멈춘 횟수
+
     public IEnumerator Run(BossPattern boss)
     {
+        // 재배치 점프 중(하늘)에는 시작하지 않고 착지를 기다림 (하늘에서 시작하면 끝점이 맵 안으로 당겨져 수천 칸 돌진이 됨)
+        BossReposition repo = boss.GetComponent<BossReposition>();
+        bool Airborne() => repo != null && repo.IsBossFalling;
+        while (boss.isBossLive && Airborne()) yield return null;
+        bool aborted = false;
         boss.holdStill = true;
         int count = boss.Phase == 2 ? rushDashCount2 : rushDashCount1;
         LastDashCount = 0;
@@ -37,25 +47,54 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
         CapsuleCollider2D body = boss.GetComponent<CapsuleCollider2D>();
         bool wasTrigger = body != null && body.isTrigger;
         if (body != null) body.isTrigger = true;   // 기존 돌진처럼 몸 충돌을 끄고 통과 (플레이어를 밀고 가며 접촉 피해가 겹치지 않게, Claude 검토 수정)
-        if (rushWindup > 0f) yield return Wait(rushWindup, boss);
+        Animator anim = boss.GetComponent<Animator>();
+        SpriteRenderer sprite = boss.GetComponent<SpriteRenderer>();
+        glowTarget = sprite; glowing = true;
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
+        anim.SetBool("isBossDashReady", true);
+        Vector2 dir = Vector2.right;
         for (int i = 0; i < count && boss.isBossLive; i++)
         {
-            if (i > 0) yield return Wait(rushRetargetPause, boss);
-            Vector2 dir = ((Vector2)boss.TargetPosition - rb.position).normalized;
-            if (dir.sqrMagnitude < 0.001f) dir = Vector2.right;
             bool enrage = boss.Phase == 2 && i == 2;
             float speed = rushSpeed * (enrage ? rushEnrageSpeedMul : 1f);
             float width = rushHitWidth * (enrage ? rushEnrageWidthMul : 1f);
+            float pause = i == 0 ? rushWindup : rushRetargetPause + (enrage ? rushEnrageRoarTime : 0f);
+            if (enrage)
+            {
+                // 3차: 더 크게 포효
+                AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
+                CameraShake.Play(0.25f, 0.4f);
+                SpriteFx.BossDustBurst(rb.position + new Vector2(0f, -2.5f), 1.5f);
+            }
+            // 예고: 돌진 준비 자세 + 케스킹 돌진과 같은 화살표 줄이 플레이어를 따라 돌다가 출발 순간 고정
+            anim.SetBool("isBossDash", false);
+            anim.SetBool("isBossDashReady", true);
+            BossWarnLine warn = BossWarnLine.Create(rb.position, dir, rushDistance, width, pause, sprite);
+            float wt = 0f;
+            do
+            {
+                dir = AimDir(boss, rb);
+                if (warn != null) warn.Set(rb.position, dir, Vector2.Distance(rb.position, DashEnd(rb.position, dir)));
+                if (Airborne()) { aborted = true; break; }   // 돌진 준비 중 재배치 점프가 시작되면 패턴 중단
+                if (wt >= pause) break;
+                wt += Time.deltaTime;
+                yield return null;
+            } while (boss.isBossLive);
+            if (warn != null) warn.Stop();
+            if (aborted) break;
             Vector2 start = rb.position;
-            Vector2 end = start + dir * rushDistance;
-            if (OffscreenSpawn.TryGetMapRect(out Rect map)) end = new Vector2(Mathf.Clamp(end.x, map.xMin, map.xMax), Mathf.Clamp(end.y, map.yMin, map.yMax));
+            Vector2 end = DashEnd(start, dir);
             LastDashCount++;
+            anim.SetBool("isBossDashReady", false);
+            anim.SetBool("isBossDash", true);
+            AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Dash);
+            SpriteFx.GroundBurst((Vector3)start + new Vector3(0f, -2.5f, 0f), enrage ? 8f : 6f);
+            CameraShake.Play(enrage ? 0.2f : 0.12f, 0.2f);
             bool hit = false;
-            float moved = 0f, limit = Vector2.Distance(start, end), elapsed = 0f;
+            float moved = 0f, limit = Mathf.Min(Vector2.Distance(start, end), rushDistance), elapsed = 0f;   // 1회 돌진 거리는 rushDistance를 넘지 않음
             float maxTime = limit / Mathf.Max(0.01f, speed) + 0.5f;   // 몸이 막혀도 끝나도록 (Claude 검토 수정)
             Vector2 prev = start;
-            LineRenderer trail = enrage ? NewTrail(start) : null;      // 광폭 돌진 화염 흔적: 돌진 1회 = 선 1개
-            while (moved < limit && elapsed < maxTime && boss.isBossLive)
+            while (moved < limit && elapsed < maxTime && boss.isBossLive && !Airborne())
             {
                 float step = speed * Time.deltaTime;
                 elapsed += Time.deltaTime;
@@ -64,23 +103,57 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
                 moved += Vector2.Distance(prev, next);
                 Vector2 p = BossFireTrailPattern.PlayerPoint();
                 if (!hit && DistanceToSegment(p, prev, next) <= width * 0.5f) { hit = BossPattern.HitPlayer(rushDamage); }
-                if (trail != null) trail.SetPosition(1, next);
                 prev = next;
                 yield return new WaitForFixedUpdate();
             }
+            if (Airborne()) { aborted = true; break; }   // 돌진 중 재배치 점프가 시작되면 이 자리에서 중단 (흔적 없음)
             rb.velocity = Vector2.zero;
-            if (trail != null) StartCoroutine(TrailLife(trail.gameObject, start, prev));
+            SpriteFx.BossStepDust((Vector3)prev + new Vector3(0f, -2.5f, 0f), 1.4f, false);   // 멈춘 자리 흙먼지
+            if (enrage && boss.isBossLive)
+            {
+                // 광폭 돌진 화염 흔적: 지나간 궤적에 Boss1_firewall 불길 (돌진 1회 = 1줄)
+                BossFlameLine trail = BossFlameLine.Create(boss.GetComponent<BossFxArt>(), start, prev, rushTrailWidth, rushTrailTime, boss, new Color(1f, .3f, .05f, .7f));
+                trails.Add(trail.gameObject);
+                StartCoroutine(TrailLife(trail.gameObject, start, prev));
+            }
         }
-        if (body != null) body.isTrigger = wasTrigger;
+        anim.SetBool("isBossDashReady", false);
+        anim.SetBool("isBossDash", false);
+        anim.SetTrigger("isBossDashDone");
+        glowing = false;
+        if (sprite != null) sprite.color = Color.white;
         boss.holdStill = false;
+        if (aborted) { AirAbortCount++; yield break; }   // 충돌체는 재배치가 착지 때 되돌림
+        if (body != null) body.isTrigger = wasTrigger;
+        if (repo != null) repo.HoldAfterDash();   // 돌진으로 멀어져도 바로 도약하지 않게
     }
-    private LineRenderer NewTrail(Vector2 a)
+
+    private SpriteRenderer glowTarget;
+    private bool glowing;
+
+    // 패턴 중 붉게 빛남 (피격 색 복구가 덮어써도 매 프레임 다시 칠함)
+    private void LateUpdate()
     {
-        LineRenderer lr = BossLaserPattern.NewLine("BossRush_FlameTrail", new Color(1f, .3f, .05f, .7f), rushTrailWidth, GetComponent<BossPattern>());
-        lr.SetPosition(0, a); lr.SetPosition(1, a);
-        trails.Add(lr.gameObject);
-        return lr;
+        if (!glowing || glowTarget == null) return;
+        float k = 0.5f + 0.5f * Mathf.Sin(Time.time * rushGlowPulse);
+        glowTarget.color = Color.Lerp(Color.white, rushGlowColor, 0.5f + 0.5f * k);
     }
+
+    // 플레이어(미끼 포함) 쪽 방향
+    private static Vector2 AimDir(BossPattern boss, Rigidbody2D rb)
+    {
+        Vector2 d = (Vector2)boss.TargetPosition - rb.position;
+        return d.sqrMagnitude < 0.001f ? Vector2.right : d.normalized;
+    }
+
+    // 돌진 끝 지점 (맵 사각형 안으로 제한)
+    private Vector2 DashEnd(Vector2 start, Vector2 dir)
+    {
+        Vector2 end = start + dir * rushDistance;
+        if (OffscreenSpawn.TryGetMapRect(out Rect map)) end = new Vector2(Mathf.Clamp(end.x, map.xMin, map.xMax), Mathf.Clamp(end.y, map.yMin, map.yMax));
+        return end;
+    }
+
     // 흔적 유지 + 도트 (판정 폭 = 흔적 그림 폭 rushTrailWidth)
     private IEnumerator TrailLife(GameObject go, Vector2 a, Vector2 b)
     {

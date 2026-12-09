@@ -3,15 +3,23 @@ using System.Collections.Generic;
 using UnityEngine;
 
 // 중간급 패턴 '화염의 벽 1 : 조준 레이저'
-// 보스 정지 → 플레이어를 따라 도는 붉은 조준선 → 흰색 깜빡임과 함께 각도 고정 → 고정 직선으로 레이저 발사
+// 보스 정지 → 플레이어를 따라 도는 붉은 조준선 → 흰색 깜빡임과 함께 각도 고정 → 고정 직선을 따라 불덩이를 빠르게 연사
 public class BossLaserPattern : MonoBehaviour, IBossPattern
 {
     [Min(0f)] public float laserAimTime = 1.5f;     // 조준 시간 (붉은 조준선이 플레이어를 따라감)
     [Min(0f)] public float laserLockTime = 0.3f;    // 각도 고정 후 발사까지 (흰색 깜빡임)
-    [Min(0f)] public float laserBeamTime = 0.3f;    // 레이저 유지 시간 (이 동안 닿으면 1회 피해)
+    [Min(0f)] public float laserBeamTime = 0.3f;    // 불덩이 그림이 없을 때 선 레이저 유지 시간 (이 동안 닿으면 1회 피해)
+    [Min(1)] public int laserShotCount = 6;          // 고정 직선을 따라 연사하는 불덩이 수 (Boss1_effect_0 둘째 줄)
+    [Min(0f)] public float laserShotInterval = 0.1f; // 불덩이 연사 간격
+    [Min(1f)] public float laserShotSpeed = 25f;     // 불덩이 속도 (월드/초)
+    [Min(0.1f)] public float laserShotSize = 2.6f;   // 불덩이 그림 가로 크기 (월드)
+    [Min(0f)] public float laserFireTurnSpeed = 40f; // 연사 중 플레이어 쪽으로 다시 조준하는 회전 속도 상한 (도/초, 0이면 고정 방향)
+    public float laserShotArtAngle = 200f;           // 불덩이 그림이 날아가는 방향 (그림 기준 각도, 머리가 왼쪽 아래)
+    public static float LastFireTurn { get; private set; }   // 확인용: 연사 동안 조준이 돈 총 각도
     [Min(1f)] public float laserLength = 40f;       // 레이저 길이 (맵 끝까지)
     [Min(0.05f)] public float laserWidth = 0.8f;    // 레이저 판정 폭 = 빔 그림 폭
-    [Min(0.01f)] public float aimLineWidth = 0.08f; // 조준선 그림 폭
+    [Min(0.01f)] public float aimLineWidth = 0.08f; // 조준선 그림 폭 (화살표 예고를 못 만들 때만)
+    [Min(0.3f)] public float laserWarnWidth = 2f;   // 조준 화살표 예고 크기 (월드, 케스킹 돌진 화살표)
     [Min(0f)] public float laserDamage = 15f;       // 레이저 피해 (임시 값)
     public Vector2 laserOriginOffset = new Vector2(0f, -1f);   // 발사 지점 (보스 중심 기준, 입 근처 임시)
     [Min(0.1f)] public float lockBlinkRate = 12f;   // 고정 중 깜빡임 (초당 횟수)
@@ -40,38 +48,66 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         boss.holdStill = true;
         LastHitCount = 0; MaxAngleChangeAfterLock = 0f;
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_FireShoot);
-        LineRenderer aim = NewLine("BossLaser_Aim", aimColor, aimLineWidth, boss);
-        Vector2 dir = Vector2.right;
+        // 조준 예고 = 케스킹 돌진 화살표 (플레이어를 따라감)
+        Vector2 dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
+        BossWarnLine aim = BossWarnLine.Create(Origin(boss), dir, laserLength, laserWarnWidth, 0f, boss.GetComponent<SpriteRenderer>());
 
         float t = 0f;
         while (t < laserAimTime && boss.isBossLive && aim != null)
         {
             dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
-            SetLine(aim, Origin(boss), dir, laserLength);
+            aim.Set(Origin(boss), dir, laserLength);
             t += Time.deltaTime;
             yield return null;
         }
 
-        // 각도 고정 + 흰색 깜빡임 (이후 방향은 바뀌지 않음)
+        // 각도 고정 + 깜빡임 (이후 방향은 바뀌지 않음)
         LockedAngle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
         Vector2 origin = Origin(boss);
         t = 0f;
         while (t < laserLockTime && boss.isBossLive && aim != null)
         {
-            SetLine(aim, origin, dir, laserLength);
-            bool white = Mathf.FloorToInt(t * lockBlinkRate * 2f) % 2 == 0;
-            aim.startColor = aim.endColor = white ? lockColor : aimColor;
-            MaxAngleChangeAfterLock = Mathf.Max(MaxAngleChangeAfterLock, Mathf.Abs(Mathf.DeltaAngle(LockedAngle, LineAngle(aim))));
+            aim.Set(origin, dir, laserLength);
+            aim.gameObject.SetActive(Mathf.FloorToInt(t * lockBlinkRate * 2f) % 2 == 0);
             t += Time.deltaTime;
             yield return null;
         }
         bool cleared = aim == null;   // 포효 등으로 지워졌으면 발사하지 않음
-        Remove(aim);
+        if (aim != null) aim.Stop();
         if (!boss.isBossLive || cleared) { boss.holdStill = false; yield break; }
 
-        // 발사: 고정 직선 레이저, 유지 시간 동안 닿으면 1회 피해 (전용 그림 없음: 선 그림 임시)
         boss.GetComponent<Animator>().SetTrigger("BossFire");
         CameraShake.Play(0.12f, 0.2f);
+        BossFxArt art = boss.GetComponent<BossFxArt>();
+        if (art != null && art.fireballFrames != null && art.fireballFrames.Length > 0 && art.fireballFrames[0] != null)
+        {
+            // 발사: 고정 직선을 따라 불덩이를 빠르게 연사, 불덩이 몸(폭 laserWidth)에 닿으면 패턴당 1회 피해
+            AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_FireShoot);
+            shotHit = false; shotsAlive = 0; LastFireTurn = 0f;
+            for (int i = 0; i < laserShotCount && boss.isBossLive; i++)
+            {
+                StartCoroutine(Shot(art, origin, dir, boss));
+                t = 0f;
+                while (t < laserShotInterval && boss.isBossLive)
+                {
+                    // 연사 중에도 플레이어 쪽으로 회전 (초당 laserFireTurnSpeed 도까지)
+                    Vector2 want = (Vector2)BossFireTrailPattern.PlayerPoint() - origin;
+                    if (want.sqrMagnitude > 0.0001f && laserFireTurnSpeed > 0f)
+                    {
+                        float cur = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
+                        float next = Mathf.MoveTowardsAngle(cur, Mathf.Atan2(want.y, want.x) * Mathf.Rad2Deg, laserFireTurnSpeed * Time.deltaTime);
+                        LastFireTurn += Mathf.Abs(Mathf.DeltaAngle(cur, next));
+                        dir = new Vector2(Mathf.Cos(next * Mathf.Deg2Rad), Mathf.Sin(next * Mathf.Deg2Rad));
+                    }
+                    t += Time.deltaTime; yield return null;
+                }
+            }
+            while (shotsAlive > 0 && boss.isBossLive) yield return null;
+            boss.holdStill = false;
+            yield break;
+        }
+
+        // 발사 (불덩이 그림이 없을 때): 고정 직선 레이저, 유지 시간 동안 닿으면 1회 피해
         LineRenderer beam = NewLine("BossLaser_Beam", beamColor, laserWidth, boss);
         SetLine(beam, origin, dir, laserLength);
         bool hit = false;
@@ -88,6 +124,55 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         }
         Remove(beam);
         boss.holdStill = false;
+    }
+
+    private bool shotHit;
+    private int shotsAlive;
+
+    // 불덩이 1발: origin에서 dir로 laserShotSpeed로 날아가 laserLength에서 사라짐 (그림은 왼쪽 아래로 나는 모양이라 laserShotArtAngle만큼 돌림)
+    private IEnumerator Shot(BossFxArt art, Vector2 origin, Vector2 dir, BossPattern boss)
+    {
+        shotsAlive++;
+        GameObject go = SpriteFx.Play(art.fireballFrames, origin, laserShotSize, art.fireballFps, null, false, 0f, 6);
+        if (go != null)
+        {
+            go.name = "BossLaser_Fireball";
+            lines.Add(go);
+            go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg - laserShotArtAngle);   // 그림의 비행 방향을 dir에 맞춤
+            SpriteFxAnimator anim = go.GetComponent<SpriteFxAnimator>();
+            if (anim != null) Destroy(anim);   // 한 번 재생 후 사라지지 않게 직접 프레임을 돌림
+        }
+        SpriteRenderer r = go != null ? go.GetComponent<SpriteRenderer>() : null;
+        float scale = r != null && r.sprite != null ? laserShotSize / Mathf.Max(0.01f, r.sprite.bounds.size.x) : 1f;
+        float d = 0f, time = 0f;
+        bool hadArt = go != null;
+        while (d < laserLength && boss.isBossLive && (!hadArt || go != null))   // 포효 등으로 지워지면 멈춤
+        {
+            float step = laserShotSpeed * Time.deltaTime;
+            Vector2 a = origin + dir * d, b = origin + dir * Mathf.Min(laserLength, d + step);
+            if (!shotHit && DistanceToSegment(BossFireTrailPattern.PlayerPoint(), a, b) <= laserWidth * 0.5f && BossPattern.HitPlayer(laserDamage))
+            {
+                shotHit = true; LastHitCount++;
+            }
+            d += step; time += Time.deltaTime;
+            if (go != null)
+            {
+                go.transform.position = b;
+                if (r != null)
+                {
+                    r.sprite = art.fireballFrames[(int)Mathf.Repeat(Mathf.FloorToInt(time * art.fireballFps), art.fireballFrames.Length)];
+                    go.transform.localScale = Vector3.one * scale;
+                }
+            }
+            yield return null;
+        }
+        if (go != null) { lines.Remove(go); Destroy(go); }
+        shotsAlive--;
+    }
+
+    private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b)
+    {
+        return Vector2.Distance(p, a + Mathf.Clamp01(Vector2.Dot(p - a, b - a) / Mathf.Max(0.0001f, (b - a).sqrMagnitude)) * (b - a));
     }
 
     private Vector2 Origin(BossPattern boss) => (Vector2)boss.transform.position + laserOriginOffset;

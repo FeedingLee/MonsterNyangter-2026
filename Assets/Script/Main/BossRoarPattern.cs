@@ -17,10 +17,11 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
     [Min(0f)] public float roarKnockbackSpeed = 15f;   // 실패 넉백 속도 (보스 돌진 넉백과 같음)
     [Min(0f)] public float roarKnockbackTime = 0.8f;   // 실패 넉백 이동 불가 시간
     [Header("커맨드 표시")]
-    [Min(1f)] public float keySize = 52f;              // 키 칸 크기 (px, 캔버스 1px = 0.01 월드)
-    [Min(0f)] public float keyGap = 8f;
-    [Min(1f)] public float gaugeHeight = 12f;          // 제한시간 게이지 높이 (px)
-    public float headGap = 0.9f;                       // 캐릭터 머리 위 간격 (월드)
+    [Min(1f)] public float keySize = 84f;              // 키 칸 크기 (px, 캔버스 1px = 0.01 월드)
+    [Min(0f)] public float keyGap = 12f;
+    [Min(1f)] public int keyFontSize = 54;             // 키 글자 크기
+    [Min(1f)] public float gaugeHeight = 18f;          // 제한시간 게이지 높이 (px)
+    public float headGap = 1.45f;                      // 캐릭터 머리 위 간격 (월드, 기절 별 표시 위)
     public Color keyDoneTint = new Color(0.55f, 1f, 0.55f, 1f);    // 입력 완료 칸 색
     public Color keyDoneText = new Color(0.1f, 0.45f, 0.1f, 1f);   // 입력 완료 글자 색
 
@@ -45,7 +46,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
     private Image gaugeFill;
     private int inputIndex;
 
-    private void OnDisable() { ResetState(); }   // 보스 비활성화·다시하기(씬 다시 불러오기) 때 정지가 남지 않게
+    private void OnDisable() { ResetState(); StopStun(); }   // 보스 비활성화·다시하기(씬 다시 불러오기) 때 정지가 남지 않게
 
     private void ResetState()
     {
@@ -64,6 +65,9 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         BossPattern.ClearHazards(true);                    // 보스 투사체·불길 장판 전부 제거
         Player player = GameManager.instance.player;
         player.StopForRoar();                              // 회피·넉백 이동 중이면 그 자리에서 멈춤
+        BossFxArt art = boss.GetComponent<BossFxArt>();
+        SpriteFx.Stop(playerStun);
+        playerStun = art != null ? art.StunOn(player.transform, false) : null;   // 움직일 수 없는 동안 머리 위 기절 별
 
         // 준비 자세 (전용 그림 없음: 발사 애니 + 외침 + 흔들림 임시 사용)
         boss.GetComponent<Animator>().SetTrigger("BossFire");
@@ -111,21 +115,37 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         bool success = inputIndex >= command.Count;
         ResetState();
         boss.holdStill = false;
-        if (!boss.isBossLive) { LastResult = "중단"; yield break; }
+        if (!boss.isBossLive) { LastResult = "중단"; StopStun(); yield break; }
         LastResult = success ? "성공" : wrongFail ? "오입력 실패" : "시간 초과";
-        if (!success) Shockwave(boss, player);
+        if (success) { StopStun(); yield break; }
+        if (Shockwave(boss, player)) StartCoroutine(StunDuringKnockback());   // 패턴은 바로 끝내고 별만 넉백 동안 유지
+        else StopStun();
     }
 
+    // 실패 넉백으로 움직일 수 없는 동안 기절 별 유지
+    private IEnumerator StunDuringKnockback()
+    {
+        float t = 0f;
+        while (t < roarKnockbackTime && playerStun != null) { t += Time.deltaTime; yield return null; }
+        StopStun();
+    }
+
+    private SpriteFxAnimator playerStun;
+    public static bool PlayerStunShown { get; private set; }   // 확인용: 플레이어 머리 위 기절 별 표시 중
+    private void StopStun() { SpriteFx.Stop(playerStun); playerStun = null; PlayerStunShown = false; }
+    private void LateUpdate() { PlayerStunShown = playerStun != null; }
+
     // 실패: 충격파 피해 + 보스 반대쪽 넉백 (피격 판정 OFF·회피 무적 중이면 없음)
-    private void Shockwave(BossPattern boss, Player player)
+    private bool Shockwave(BossPattern boss, Player player)
     {
         CameraShake.Play(0.25f, 0.3f);
         SpriteFx.BossDustBurst(BossFireTrailPattern.PlayerPoint(), 1f);
-        if (GameManager.instance.health <= 0f || player.IsInvincible) return;
+        if (GameManager.instance.health <= 0f || player.IsInvincible) return false;
         GameManager.instance.health -= roarDamage * MainWeaponController.DamageTakenScale;
         player.PlayHitSound();
         player.GetComponent<Animator>().SetTrigger("Damage");
         player.KnockBackFrom(boss.transform.position, roarKnockbackSpeed, roarKnockbackTime);
+        return true;
     }
 
     // 머리 위 커맨드 (양피지 칸 + 키 글자) + 제한시간 게이지 (기지 체력 바 그림)
@@ -154,7 +174,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
             Image box = RunUI.AssetPanel("Key", root, cfg.slotSprite, cfg.slotBorder, new Color(0.95f, 0.88f, 0.72f, 1f),
                 new Vector2(0.5f, 0.5f), pos, Vector2.one * keySize);
             box.raycastTarget = false;
-            Text label = RunUI.Label("Letter", box.transform, command[i].ToString(), 34, cfg.parchmentTextColor,
+            Text label = RunUI.Label("Letter", box.transform, command[i].ToString(), keyFontSize, cfg.parchmentTextColor,
                 TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * keySize, 0f);
             RunUI.ApplyPanelFont(label);
             keyBoxes.Add(box); keyTexts.Add(label);

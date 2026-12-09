@@ -8,9 +8,14 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
     [Min(0f)] public float spinJumpTime = 1f; // 중앙 도약 시간
     [Min(0f)] public float spinPrepTime = 1.2f; // 불길 예고 시간
     public float spinAngle = 360f; // 회전 각도
-    [Min(0f)] public float spinDuration = 8f; // 한 줄 회전 시간
-    [Min(0f)] public float spinDurationTwoBeams = 13f; // 두 줄 회전 시간
-    [Range(1, 2)] public int spinBeamCount = 1; // 회전 불길 수
+    [Min(0f)] public float spinDuration = 8f; // 회전 시간 (spinSpeedFromPlayer를 끄면 이 값 사용)
+    [Tooltip("켜면 회전 속도를 플레이어 기본 이동속도로 계산: 기준 반경에서 불길 끝 속도 = 기본속도 x 비율 (아슬아슬하게 피할 수 있게)")]
+    public bool spinSpeedFromPlayer = true;
+    [Min(0.1f)] public float spinDodgeSpeed = 2.55f;    // 기준 이동속도 = 가장 느린 캐릭터(2번: Player.speed 3 x 0.85, 사용자 결정)
+    [Min(0.5f)] public float spinDodgeRadius = 6f;      // 기준 반경 (보스 중심에서, 월드). 이보다 안쪽이면 더 쉽게 피함
+    [Range(0.1f, 1.5f)] public float spinDodgeRatio = 0.8f; // 기준 반경에서 불길이 움직이는 속도 / 기본 이동속도
+    public float SpinDegPerSec => spinSpeedFromPlayer ? spinDodgeSpeed * spinDodgeRatio / spinDodgeRadius * Mathf.Rad2Deg : spinAngle / Mathf.Max(.01f, spinDuration);
+    [Min(1)] public int spinArmCount = 7; // 불길 갈래 수 (사용자 결정 6→7, 360/갈래 간격으로 고르게)
     [Min(.05f)] public float spinBeamWidth = 1.2f; // 판정·그림 폭
     [Min(1f)] public float spinLength = 40f; // 불길 길이
     [Min(0f)] public float spinDamage = 20f; // 불길 피해 임시 값
@@ -26,39 +31,71 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
     private void OnEnable() { if (!owners.Contains(this)) owners.Add(this); }
     private void OnDisable() { owners.Remove(this); }
     public static void ClearAll() { foreach (var o in owners) if (o != null) o.StopAllCoroutines(); foreach (var l in lines) if (l != null) Destroy(l); lines.Clear(); }
+    public static int AirAbortCount;   // 확인용: 재배치 점프와 겹쳐 회전 불길을 멈춘 횟수
+
     public IEnumerator Run(BossPattern boss)
     {
+        // 재배치 점프 중(하늘)에는 시작하지 않고 착지를 기다림, 진행 중 점프가 시작되면 그 자리에서 중단
+        BossReposition repo = boss.GetComponent<BossReposition>();
+        bool Airborne() => repo != null && repo.IsBossFalling;
+        while (boss.isBossLive && Airborne()) yield return null;
         boss.holdStill = true;
         CurrentAngle = 0f;   // 지난 실행 각도가 남지 않게 (Claude 검토 수정)
         Rigidbody2D rb = boss.GetComponent<Rigidbody2D>();
         DayNightCycle cycle = FindObjectOfType<DayNightCycle>();
         Vector2 center = cycle != null ? (Vector2)cycle.MapCenter : Vector2.zero;
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
-        SpriteFx.GroundBurst(boss.transform.position + Vector3.down * 2f, 5f);
-        float t = 0f; Vector2 start = rb.position;
-        while (t < spinJumpTime && boss.isBossLive) { t += Time.deltaTime; rb.MovePosition(Vector2.Lerp(start, center, Mathf.Clamp01(t / Mathf.Max(.01f, spinJumpTime)))); yield return null; }
-        SpriteFx.BossDustBurst(center, 5f);
-        LineRenderer[] beams = new LineRenderer[spinBeamCount];
-        for (int i = 0; i < beams.Length; i++) { beams[i] = BossLaserPattern.NewLine("BossSpin_Warning", spinWarnColor, spinBeamWidth, boss); if (beams[i] != null) lines.Add(beams[i].gameObject); }
+        float t = 0f;
+        if (repo != null)
+        {
+            // 맵 중앙으로 점프 → 착지(착지 돌 발사 없음)한 뒤 불길. 패턴이 끝날 때까지 제자리
+            yield return StartCoroutine(repo.RunJumpTo(center, false));
+            if (!boss.isBossLive) { boss.holdStill = false; yield break; }
+            rb.velocity = Vector2.zero;
+        }
+        else
+        {
+            // 재배치 컴포넌트가 없으면 spinJumpTime 동안 미끄러지듯 이동
+            AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
+            Vector2 start = rb.position;
+            while (t < spinJumpTime && boss.isBossLive) { t += Time.deltaTime; rb.MovePosition(Vector2.Lerp(start, center, Mathf.Clamp01(t / Mathf.Max(.01f, spinJumpTime)))); yield return null; }
+            SpriteFx.BossDustBurst(center, 5f);
+        }
+        center = rb.position;   // 실제 착지 지점 기준으로 불길
+        // 예고: 갈래마다 케스킹 돌진과 같은 화살표 줄 (보스 중심에서 맵 끝까지)
+        float step = 360f / Mathf.Max(1, spinArmCount);
+        SpriteRenderer body = boss.GetComponent<SpriteRenderer>();
+        for (int i = 0; i < spinArmCount; i++)
+        {
+            float a = i * step * Mathf.Deg2Rad;
+            BossWarnLine.Create(center, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), spinLength, spinBeamWidth, spinPrepTime, body);
+        }
         t = 0f;
-        while (t < spinPrepTime && boss.isBossLive) { t += Time.deltaTime; for (int i=0;i<beams.Length;i++) SetBeam(beams[i], center, i*180f); yield return null; }
-        float duration = spinBeamCount == 2 ? spinDurationTwoBeams : spinDuration;
+        while (t < spinPrepTime && boss.isBossLive && !Airborne()) { t += Time.deltaTime; yield return null; }
+        if (Airborne()) { boss.holdStill = false; AirAbortCount++; yield break; }
+        LineRenderer[] beams = new LineRenderer[spinArmCount];
+        for (int i = 0; i < beams.Length; i++) { beams[i] = BossLaserPattern.NewLine("BossSpin_Flame", spinFireColor, spinBeamWidth, boss); if (beams[i] != null) lines.Add(beams[i].gameObject); }
+        float duration = Mathf.Abs(spinAngle) / Mathf.Max(.01f, SpinDegPerSec);
         t = 0f; float nextHit = 0f;
+        bool airAbort = false;
         while (t < duration && boss.isBossLive)
         {
+            if (Airborne()) { airAbort = true; break; }
             t += Time.deltaTime; CurrentAngle = spinAngle * Mathf.Clamp01(t / Mathf.Max(.01f, duration));
-            for (int i=0;i<beams.Length;i++) { if (beams[i] != null) { beams[i].startColor = beams[i].endColor = spinFireColor; SetBeam(beams[i], center, i*180f + CurrentAngle); } }
+            for (int i=0;i<beams.Length;i++) SetBeam(beams[i], center, i*step + CurrentAngle);
             if (Time.time >= nextHit && PlayerOnBeam(center, CurrentAngle)) { if (BossPattern.HitPlayer(spinDamage)) nextHit = Time.time + spinHitCooldown; }
             yield return null;
         }
         foreach (var beam in beams) if (beam != null) { lines.Remove(beam.gameObject); Destroy(beam.gameObject); }
         boss.holdStill = false;
+        if (airAbort) { AirAbortCount++; yield break; }
+        if (repo != null) repo.HoldAfterDash();   // 중앙으로 옮겨 멀어져도 바로 도약하지 않게
     }
     private void SetBeam(LineRenderer lr, Vector2 center, float angle) { if (lr == null) return; Vector2 dir = new Vector2(Mathf.Cos(angle*Mathf.Deg2Rad), Mathf.Sin(angle*Mathf.Deg2Rad)); BossLaserPattern.SetLine(lr, center, dir, spinLength); }
     private bool PlayerOnBeam(Vector2 center, float angle)
     {
         Vector2 p = BossFireTrailPattern.PlayerPoint();
-        for (int i=0;i<spinBeamCount;i++) { float a=(angle+i*180f)*Mathf.Deg2Rad; Vector2 d=new Vector2(Mathf.Cos(a),Mathf.Sin(a)); if (BossLaserPattern.InLine(p, center, d, spinLength, spinBeamWidth*.5f)) return true; }
+        float step = 360f / Mathf.Max(1, spinArmCount);
+        for (int i=0;i<spinArmCount;i++) { float a=(angle+i*step)*Mathf.Deg2Rad; Vector2 d=new Vector2(Mathf.Cos(a),Mathf.Sin(a)); if (BossLaserPattern.InLine(p, center, d, spinLength, spinBeamWidth*.5f)) return true; }
         return false;
     }
 }

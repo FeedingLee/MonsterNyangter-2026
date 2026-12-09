@@ -11,6 +11,8 @@ public class BossReposition : MonoBehaviour
     public bool isBossMove;             // 보스 이동 관련 bool 변수
     public bool IsBossFalling;          // 보스 순간이동 관련 bool 변수 
     public float WaitReposition;        // 보스 Reposition 쿨타임
+    [Min(0f)] public float afterDashGrace = 5f;   // 돌진(돌진·광폭 연속 돌진·중앙 이동)이 끝난 뒤 이 시간 동안은 멀어져도 도약하지 않음
+    [Min(0f)] public float landingWarnSize = 7f;  // 착지 예고 타원 가로 크기 (월드)
     public BossPattern bossPattern;
     private float time;
     Transform bossTransform;            // 자신(보스) 트랜스폼
@@ -22,6 +24,13 @@ public class BossReposition : MonoBehaviour
     Coroutine test;
     private bool patternLanding;
     private bool landingComplete;
+    private GameObject landingWarn;     // 착지 예고 타원 (그림자를 따라다님)
+
+    // 돌진 직후 바로 도약하지 않게: 쿨타임 계산을 afterDashGrace만큼 남겨 둠 (이미 더 남았으면 그대로)
+    public void HoldAfterDash()
+    {
+        time = Mathf.Min(time, WaitReposition - afterDashGrace);
+    }
 
     [Header("# Landing Firing")]        // 착지 전방향 발사 관련 변수
     public int LBulletCount;            // 발사 갯수 20
@@ -38,6 +47,16 @@ public class BossReposition : MonoBehaviour
         bossPattern = gameObject.GetComponent<BossPattern>();
         anim = GetComponent<Animator>();
         time = WaitReposition;
+    }
+
+    private void LateUpdate()
+    {
+        if (landingWarn != null && bossShadow != null) landingWarn.transform.position = bossShadow.transform.position;
+    }
+
+    private void OnDisable()
+    {
+        if (landingWarn != null) Destroy(landingWarn);
     }
 
     private void FixedUpdate()
@@ -84,7 +103,9 @@ public class BossReposition : MonoBehaviour
         }
     }
 
-    private IEnumerator StartBossReposition(bool fromPattern = false)
+    private bool skipLandingRocks;   // 이번 착지에 돌 사방 발사를 생략 (중앙 회전 불길 점프)
+
+    private IEnumerator StartBossReposition(bool fromPattern = false, Vector2? fixedTarget = null)
     {
         // 점프 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
@@ -101,18 +122,26 @@ public class BossReposition : MonoBehaviour
         IsBossFalling = true;
 
         // Player와 Boss 의 방향벡터 계산
-        Vector3 targetPosition = bossPattern.TargetPosition;
+        Vector3 targetPosition = fixedTarget.HasValue ? (Vector3)fixedTarget.Value : (Vector3)bossPattern.TargetPosition;
         Vector3 direction = (targetPosition - bossTransform.position).normalized;
 
-        // BossReposion
-        bossTransform.position = targetPosition + direction * 2.0f;
+        // BossReposion (고정 목표면 그 자리에 그대로 착지)
+        bossTransform.position = fixedTarget.HasValue ? targetPosition : targetPosition + direction * 2.0f;
 
         // 위치에 그림자 생성
         bossShadow = GameManager.instance.pool.GetEnemy(3);
         bossShadow.transform.position = bossTransform.position - new Vector3(0, 1, 0);
 
         // 그림자 추적 허용
-        bossShadow.GetComponent<BossShadow>().IsTraceTarget = true;
+        bossShadow.GetComponent<BossShadow>().IsTraceTarget = !fixedTarget.HasValue;   // 고정 목표 점프는 그림자가 플레이어를 따라가지 않음
+
+        // 착지 예고: 추적 불폭발과 같은 타원 예고를 그림자 위에 (착지할 때까지 따라다님)
+        BossFireTrailPattern ring = GetComponent<BossFireTrailPattern>();
+        if (landingWarn != null) Destroy(landingWarn);
+        landingWarn = ring != null && ring.warningFrames != null && ring.warningFrames.Length > 0
+            ? SpriteFx.Play(ring.warningFrames, bossShadow.transform.position, landingWarnSize, ring.warningFrames.Length / Mathf.Max(0.05f, fallingWaitTime), null, false, 10f, -1)
+            : null;
+        if (landingWarn != null) landingWarn.name = "BossLanding_Warning";
 
         // Boss 위치 하늘로 설정
         bossTransform.position += new Vector3(0, 5000, 0);
@@ -133,6 +162,19 @@ public class BossReposition : MonoBehaviour
         landingPos = CampZone.PushOut(bossShadow.transform.position, 1.2f);   // 텐트 울타리 안에는 내려앉지 않음
         gameObject.GetComponent<CapsuleCollider2D>().isTrigger = true;
         isDescending = true;
+    }
+
+    // 패턴에서 정한 지점으로 점프해 착지할 때까지 기다림 (중앙 회전 불길). rocks: 착지 때 돌 사방 발사 여부
+    public IEnumerator RunJumpTo(Vector2 target, bool rocks)
+    {
+        patternLanding = true;
+        landingComplete = false;
+        skipLandingRocks = !rocks;
+        yield return StartCoroutine(StartBossReposition(true, target));
+        while (!landingComplete) yield return null;
+        patternLanding = false;
+        skipLandingRocks = false;
+        time = 0f;
     }
 
     // 사이클에서 호출하는 점프 착지 패턴은 공격 코루틴을 중단하거나 재시작하지 않음
@@ -216,11 +258,12 @@ public class BossReposition : MonoBehaviour
         capsule.isTrigger = false;
         capsule.size = new Vector2(6.5f, 10.0f);
 
-        // 그림자 비활성화
+        // 그림자·착지 예고 비활성화
         bossShadow.SetActive(false);
+        if (landingWarn != null) Destroy(landingWarn);
 
-        // 사방으로 돌맹이 발사
-        Fire();
+        // 사방으로 돌맹이 발사 (중앙 회전 불길 점프는 생략)
+        if (!skipLandingRocks) Fire();
 
         StartCoroutine(WaitAnim(0.5f));
     }

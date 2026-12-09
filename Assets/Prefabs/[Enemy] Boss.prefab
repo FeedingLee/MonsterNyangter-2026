@@ -23,6 +23,7 @@ GameObject:
   - component: {fileID: 4851902906828559623}
   - component: {fileID: 7943032684787395345}
   - component: {fileID: 8715442076298920400}
+  - component: {fileID: 4096274007597945994}
   m_Layer: 6
   m_Name: '[Enemy] Boss'
   m_TagString: Boss
@@ -204,6 +205,8 @@ MonoBehaviour:
   IsBossDashing: 0
   BossDashDamage: 15
   BossDashDelay: 4
+  dashTime: 3
+  dashWarnWidth: 3
   interval: 4
   BossSpeed: 2.5
   currentHp: 0
@@ -257,6 +260,8 @@ MonoBehaviour:
   isBossMove: 0
   IsBossFalling: 0
   WaitReposition: 20
+  afterDashGrace: 5
+  landingWarnSize: 7
   bossPattern: {fileID: 0}
   LBulletCount: 30
   LBossBulletDamage: 15
@@ -307,6 +312,7 @@ MonoBehaviour:
   fireTrailDamage: 8
   warningRingFill: 0.95
   explosionSizeMul: 1.4
+  startSfx: 24
   warningFrames:
   - {fileID: -6421630977050517623, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
   - {fileID: 8094906620608007569, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
@@ -344,10 +350,11 @@ MonoBehaviour:
   roarDamage: 15
   roarKnockbackSpeed: 15
   roarKnockbackTime: 0.8
-  keySize: 52
-  keyGap: 8
-  gaugeHeight: 12
-  headGap: 0.9
+  keySize: 84
+  keyGap: 12
+  keyFontSize: 54
+  gaugeHeight: 18
+  headGap: 1.45
   keyDoneTint: {r: 0.55, g: 1, b: 0.55, a: 1}
   keyDoneText: {r: 0.1, g: 0.45, b: 0.1, a: 1}
 --- !u!114 &4776573034428181832
@@ -365,6 +372,10 @@ MonoBehaviour:
   laserAimTime: 1.5
   laserLockTime: 0.3
   laserBeamTime: 0.3
+  laserShotCount: 6
+  laserShotInterval: 0.1
+  laserShotSpeed: 25
+  laserShotSize: 2.6
   laserLength: 40
   laserWidth: 0.8
   aimLineWidth: 0.08
@@ -391,12 +402,11 @@ MonoBehaviour:
   flameWarnTime: 0.8
   flameDuration: 4
   flameRowLength: 40
+  flameRowMinAngle: 35
   flameRowWidth: 1
   flameHitDamage: 10
   flameDotDamage: 3
   flameDotInterval: 0.5
-  burstSpacing: 2.5
-  warnColor: {r: 1, g: 0.2, b: 0.1, a: 0.35}
   flameColor: {r: 1, g: 0.5, b: 0.1, a: 0.75}
 --- !u!114 &4851902906828559623
 MonoBehaviour:
@@ -413,7 +423,7 @@ MonoBehaviour:
   rushDashCount1: 2
   rushDashCount2: 3
   rushWindup: 0.6
-  rushRetargetPause: 0.15
+  rushRetargetPause: 1
   rushSpeed: 18
   rushDistance: 12
   rushHitWidth: 3
@@ -424,6 +434,9 @@ MonoBehaviour:
   rushDamage: 20
   rushTrailDotDamage: 3
   rushTrailDotInterval: 0.5
+  rushEnrageRoarTime: 0.5
+  rushGlowColor: {r: 1, g: 0.55, b: 0.5, a: 1}
+  rushGlowPulse: 8
 --- !u!114 &7943032684787395345
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -438,11 +451,14 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   stompCountMin: 12
   stompCountMax: 16
-  stompSpawnInterval: 0.15
-  stompTrackRatio: 0.5
+  stompRoarTime: 0.8
+  stompSpawnInterval: 0.3
+  stompStepShake: 0.08
+  stompTrackRatio: 0
   stompDelay: 0.6
   stompRadius: 1.2
   stompDamage: 15
+  stompArtSizeMul: 1.6
 --- !u!114 &8715442076298920400
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -459,11 +475,117 @@ MonoBehaviour:
   spinPrepTime: 1.2
   spinAngle: 360
   spinDuration: 8
-  spinDurationTwoBeams: 13
-  spinBeamCount: 1
+  spinArmCount: 7
   spinBeamWidth: 1.2
   spinLength: 40
   spinDamage: 20
   spinHitCooldown: 0.5
   spinWarnColor: {r: 1, g: 0.2, b: 0.1, a: 0.45}
   spinFireColor: {r: 1, g: 0.45, b: 0.05, a: 0.8}
+--- !u!114 &4096274007597945994
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1d5838a8db194924ab1100cbee62e3ac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  firewallRise:
+  - {fileID: 118040627, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -579388438, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 1068150154, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 1294648797, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -1413278967, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -1284050937, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 747763895, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 1642534603, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  firewallLoop:
+  - {fileID: 1649567588, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -1500187658, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -485588099, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 1413167091, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -1913220890, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 475302215, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 775078187, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 428487159, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  firewallEnd:
+  - {fileID: -1066445713, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -1441556143, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 1278158818, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 1152482836, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -202038338, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 953755026, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -38688909, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: 1972126404, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  firewallFps: 14
+  firewallSizeMul: 1.6
+  firewallSpacingMul: 0.8
+  fireballFrames:
+  - {fileID: -4571789556685749565, guid: d4784ae146b76664aa22aeb9c36dbe50, type: 3}
+  - {fileID: 4930021486830864918, guid: d4784ae146b76664aa22aeb9c36dbe50, type: 3}
+  - {fileID: 2772940238932596884, guid: d4784ae146b76664aa22aeb9c36dbe50, type: 3}
+  - {fileID: -1378452801011888562, guid: d4784ae146b76664aa22aeb9c36dbe50, type: 3}
+  fireballFps: 16
+  footprintBurst:
+  - {fileID: 119548086, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -1684784587, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -159327335, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 1240050460, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -913580140, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 617573571, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -1573167125, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -656709977, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  footprintCrack:
+  - {fileID: 2139662872, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 183165342, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -650368856, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 1600082818, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -692315416, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 1335637694, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 143008827, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 1008264386, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  footprintDust:
+  - {fileID: 765858672, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 1705748457, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -1165980429, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -1014349900, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: -354806190, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 1151614129, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 1134990292, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  - {fileID: 315881023, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
+  footprintFps: 16
+  stunFrames:
+  - {fileID: -494606511, guid: 3f3eb0b83655d234eb23b6eaf1c6756d, type: 3}
+  - {fileID: -1194253554, guid: 3f3eb0b83655d234eb23b6eaf1c6756d, type: 3}
+  - {fileID: -2020337317, guid: 3f3eb0b83655d234eb23b6eaf1c6756d, type: 3}
+  - {fileID: -1796435565, guid: 3f3eb0b83655d234eb23b6eaf1c6756d, type: 3}
+  stunFps: 8
+  stunSizePlayer: 1.8
+  stunOffsetPlayer: 0.15
+  stunSizeBoss: 3
+  stunOffsetBoss: -0.6
+  eyesClosedFrames:
+  - {fileID: -1654444719, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: -388138448, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 1403141131, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 1433240660, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 82879653, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 1204887098, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 1791461153, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: -1127629363, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 1897914369, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 538560296, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 1597844344, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: -2039887802, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 1238294728, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 2000583230, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: -210717587, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 389622157, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: -295283559, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 464521089, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: -1357046013, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+  - {fileID: 2009598476, guid: cc61934e83d758e4894ff02ff5992960, type: 3}

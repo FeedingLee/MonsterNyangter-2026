@@ -14,6 +14,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
     [Min(0f)] public float fireTrailDamage = 8f;        // 폭발 피해 (임시 값)
     [Range(0.1f, 1f)] public float warningRingFill = 0.95f; // 예고 그림 칸 가로폭 중 타원이 차지하는 비율 (r3_c0 146/154px)
     [Min(0f)] public float explosionSizeMul = 1.4f;     // 폭발 그림 가로폭 = 판정 지름 x 배율
+    public AudioManager.Sfx startSfx = AudioManager.Sfx.Anj_FireShoot; // 시작 효과음 (땅 구르기와 함께)
     public Sprite[] warningFrames;   // 예고 타원 (Boss1_effect_1 r3)
     public Sprite[] explosionFrames; // 폭발 (Boss1_effect_3 r0)
 
@@ -43,6 +44,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         LastHitCount = 0;
         // 땅 구르기 (전용 그림 없음: 기존 발사 애니 + 발밑 먼지 + 약한 흔들림 임시 사용)
         boss.GetComponent<Animator>().SetTrigger("BossFire");
+        AudioManager.instance.PlaySfxPriority(startSfx);   // 공격음으로 채널이 차 있어도 빠지지 않게
         SpriteFx.BossStepDust(BossFeet(boss), 1.4f, false);
         CameraShake.Play(0.05f, 0.12f);
         yield return Wait(fireTrailWindup, boss);

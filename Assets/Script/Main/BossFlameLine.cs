@@ -1,0 +1,99 @@
+﻿using System.Collections.Generic;
+using UnityEngine;
+
+// 바닥 직선 불길 그림 (Boss1_firewall): a→b 선분을 따라 불길을 줄지어 세우고, 솟음 → 유지(반복) → 꺼짐 순서로 재생
+// 판정은 쓰는 쪽(화염의 벽 2, 광폭 돌진 화염 흔적)이 따로 함. 그림이 없으면 단색 선으로 대신 그림
+public class BossFlameLine : MonoBehaviour
+{
+    private static readonly List<BossFlameLine> all = new List<BossFlameLine>();
+    public static int ActiveCount { get { all.RemoveAll(f => f == null); return all.Count; } }
+
+    private readonly List<SpriteRenderer> parts = new List<SpriteRenderer>();
+    private readonly List<float> phases = new List<float>();
+    private BossFxArt art;
+    private float life, time, partSize;
+    private LineRenderer fallback;
+
+    public static BossFlameLine Create(BossFxArt art, Vector2 a, Vector2 b, float width, float life, BossPattern boss, Color fallbackColor)
+    {
+        BossFlameLine f = new GameObject("BossFlameLine").AddComponent<BossFlameLine>();
+        f.art = art;
+        f.life = life;
+        all.Add(f);
+        bool hasArt = art != null && art.firewallLoop != null && art.firewallLoop.Length > 0 && art.firewallLoop[0] != null;
+        if (!hasArt)
+        {
+            f.fallback = BossLaserPattern.NewLine("BossFlameLine_Line", fallbackColor, width, boss);
+            f.fallback.transform.SetParent(f.transform, false);
+            f.fallback.SetPosition(0, a); f.fallback.SetPosition(1, b);
+            return f;
+        }
+
+        SpriteRenderer body = boss != null ? boss.GetComponent<SpriteRenderer>() : null;
+        f.partSize = width * art.firewallSizeMul;
+        float spacing = Mathf.Max(0.1f, width * art.firewallSpacingMul);
+        float len = Vector2.Distance(a, b);
+        int count = Mathf.Max(1, Mathf.CeilToInt(len / spacing) + 1);
+        for (int i = 0; i < count; i++)
+        {
+            Vector2 p = count > 1 ? Vector2.Lerp(a, b, i / (float)(count - 1)) : a;
+            SpriteRenderer r = new GameObject("Flame").AddComponent<SpriteRenderer>();
+            r.transform.SetParent(f.transform, false);
+            r.transform.position = p;
+            if (body != null) { r.sortingLayerID = body.sortingLayerID; r.sortingOrder = body.sortingOrder - 1; }
+            f.parts.Add(r);
+            f.phases.Add(Random.value);
+        }
+        f.Apply();
+        return f;
+    }
+
+    public static void ClearAll()
+    {
+        foreach (BossFlameLine f in all) if (f != null) Destroy(f.gameObject);
+        all.Clear();
+    }
+
+    private void OnDestroy() { all.Remove(this); }
+
+    private void Update()
+    {
+        time += Time.deltaTime;
+        if (time >= life) { Destroy(gameObject); return; }
+        Apply();
+    }
+
+    private void Apply()
+    {
+        if (fallback != null || art == null) return;
+        float fps = Mathf.Max(1f, art.firewallFps);
+        float riseTime = Len(art.firewallRise) / fps;
+        float endTime = Len(art.firewallEnd) / fps;
+        for (int i = 0; i < parts.Count; i++)
+        {
+            Sprite s;
+            if (time < riseTime) s = Frame(art.firewallRise, time * fps);
+            else if (time > life - endTime && Len(art.firewallEnd) > 0) s = Frame(art.firewallEnd, (time - (life - endTime)) * fps);
+            else s = Wrap(art.firewallLoop, (time - riseTime) * fps + phases[i] * Len(art.firewallLoop));   // 불길마다 다른 박자
+            if (s == null) continue;
+            parts[i].sprite = s;
+            parts[i].transform.localScale = Vector3.one * (partSize / Mathf.Max(0.01f, s.bounds.size.x));
+        }
+    }
+
+    private static int Len(Sprite[] f) => f != null ? f.Length : 0;
+
+    // 솟음·꺼짐: 끝 프레임에서 멈춤
+    private static Sprite Frame(Sprite[] f, float index)
+    {
+        if (f == null || f.Length == 0) return null;
+        return f[Mathf.Clamp(Mathf.FloorToInt(index), 0, f.Length - 1)];
+    }
+
+    // 유지: 반복
+    private static Sprite Wrap(Sprite[] f, float index)
+    {
+        if (f == null || f.Length == 0) return null;
+        return f[(int)Mathf.Repeat(Mathf.FloorToInt(index), f.Length)];
+    }
+}
