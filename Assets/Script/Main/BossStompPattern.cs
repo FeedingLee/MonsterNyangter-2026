@@ -7,6 +7,8 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
 {
     [Min(1)] public int stompCountMin = 12; // 발자국 최소 수
     [Min(1)] public int stompCountMax = 16; // 발자국 최대 수
+    [Range(0f, 1f)] public float stompComboChance = 0.5f; // 광폭화(2페이즈)에서 화염의 벽 2·중앙 회전 불길·추적 불폭발과 동시 발동할 확률 (사용자 지시 50%)
+    [Min(0f)] public float stompComboDelay = 0.2f;  // 동시 발동 때 상대 패턴 시작 뒤 기다리는 시간 (회전 불길은 점프 착지까지 추가로 기다림)
     [Min(0f)] public float stompRoarTime = 0.8f; // 시작 포효 시간 (외침·흔들림, 이 동안 발자국 없음)
     [Min(0f)] public float stompSpawnInterval = 0.3f; // 예고 생성 간격 (= 보스가 땅을 한 번 구르는 간격)
     [Min(0f)] public float stompStepShake = 0.08f; // 땅 구를 때 화면 흔들림 세기
@@ -24,9 +26,22 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
     private void OnEnable() { if (!owners.Contains(this)) owners.Add(this); }
     private void OnDisable() { owners.Remove(this); }
     public static void ClearAll() { foreach (var o in owners) if (o != null) o.StopAllCoroutines(); foreach (var m in marks) if (m != null) Destroy(m); marks.Clear(); }
-    public IEnumerator Run(BossPattern boss)
+    public IEnumerator Run(BossPattern boss) { return Body(boss, true); }
+
+    // 광폭화 동시 발동: 다른 패턴과 함께 돌므로 보스 정지(holdStill)를 건드리지 않음. 재배치 점프(하늘) 중이면 착지 뒤 시작
+    public static int ComboCount;   // 확인용: 동시 발동 횟수
+    public void StartCombo(BossPattern boss) { ComboCount++; StartCoroutine(Combo(boss)); }
+    private IEnumerator Combo(BossPattern boss)
     {
-        boss.holdStill = true;
+        BossReposition repo = boss.GetComponent<BossReposition>();
+        yield return Wait(stompComboDelay, boss);
+        while (boss.isBossLive && repo != null && repo.IsBossFalling) yield return null;
+        if (boss.isBossLive) yield return Body(boss, false);
+    }
+
+    private IEnumerator Body(BossPattern boss, bool hold)
+    {
+        if (hold) boss.holdStill = true;
         Animator anim = boss.GetComponent<Animator>();
         // 제자리 포효 (전용 그림 없음: 발사 애니 + 외침 + 흔들림)
         anim.SetTrigger("BossFire");
@@ -49,12 +64,13 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
             if (i + 1 < count) yield return Wait(stompSpawnInterval, boss);
         }
         yield return Wait(stompDelay, boss);
-        boss.holdStill = false;
+        if (hold) boss.holdStill = false;
     }
     private IEnumerator Stomp(Vector2 point, BossPattern boss)
     {
         BossFireTrailPattern art = boss.GetComponent<BossFireTrailPattern>();
-        GameObject warning = art != null && art.warningFrames != null && art.warningFrames.Length > 0 ? SpriteFx.Play(art.warningFrames, point, stompRadius * 2f / Mathf.Max(.05f, art.warningRingFill), art.warningFrames.Length / Mathf.Max(.05f, stompDelay), null, false, 0f, -1) : null;
+        Sprite[] warnFrames = art != null && art.stompWarningFrames != null && art.stompWarningFrames.Length > 0 ? art.stompWarningFrames : (art != null ? art.warningFrames : null);
+        GameObject warning = warnFrames != null && warnFrames.Length > 0 ? SpriteFx.Play(warnFrames, point, stompRadius * 2f, warnFrames.Length / Mathf.Max(.05f, stompDelay), null, false, 0f, SpriteFx.Ground) : null;
         if (warning != null) marks.Add(warning);
         yield return Wait(stompDelay, boss);
         if (warning != null) { marks.Remove(warning); Destroy(warning); }

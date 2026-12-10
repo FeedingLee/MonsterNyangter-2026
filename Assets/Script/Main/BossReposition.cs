@@ -139,7 +139,7 @@ public class BossReposition : MonoBehaviour
         BossFireTrailPattern ring = GetComponent<BossFireTrailPattern>();
         if (landingWarn != null) Destroy(landingWarn);
         landingWarn = ring != null && ring.warningFrames != null && ring.warningFrames.Length > 0
-            ? SpriteFx.Play(ring.warningFrames, bossShadow.transform.position, landingWarnSize, ring.warningFrames.Length / Mathf.Max(0.05f, fallingWaitTime), null, false, 10f, -1)
+            ? SpriteFx.Play(ring.warningFrames, bossShadow.transform.position, landingWarnSize, ring.warningFrames.Length / Mathf.Max(0.05f, fallingWaitTime), null, false, 10f, SpriteFx.Ground)
             : null;
         if (landingWarn != null) landingWarn.name = "BossLanding_Warning";
 
@@ -151,6 +151,12 @@ public class BossReposition : MonoBehaviour
 
         // 그림자 추적 종료
         bossShadow.GetComponent<BossShadow>().IsTraceTarget = false;
+        // 울타리 회피로 실제 착지 위치가 바뀌면 그림자와 바닥 예고도 같은 지점으로 옮김
+        landingPos = CampZone.PushOut(bossShadow.transform.position, 1.2f);
+        Rigidbody2D shadowRigid = bossShadow.GetComponent<Rigidbody2D>();
+        if (shadowRigid != null) shadowRigid.position = landingPos;
+        else bossShadow.transform.position = landingPos;
+        if (landingWarn != null) landingWarn.transform.position = landingPos;
 
         // 그림자 추적 종료 후 0.5초 뒤 하강 시작
         yield return new WaitForSeconds(0.5f);
@@ -159,7 +165,7 @@ public class BossReposition : MonoBehaviour
         bossTransform.position = bossShadow.transform.position + new Vector3(0, 50, 0);
 
         // 하강 중에는 플레이어나 벽에 막히지 않도록 충돌을 끄고 그림자 위치를 목표로 고정
-        landingPos = CampZone.PushOut(bossShadow.transform.position, 1.2f);   // 텐트 울타리 안에는 내려앉지 않음
+        // landingPos는 그림자와 바닥 예고를 옮길 때 이미 안전한 착지 지점으로 고정함
         gameObject.GetComponent<CapsuleCollider2D>().isTrigger = true;
         isDescending = true;
     }

@@ -201,12 +201,13 @@ MonoBehaviour:
   OBulletCount: 10
   OBossBulletDamage: 5
   OFireSpeed: 6.5
-  DashSpeed: 8
+  DashSpeed: 10.4
   IsBossDashing: 0
   BossDashDamage: 15
   BossDashDelay: 4
-  dashTime: 3
+  dashTime: 2.3
   dashWarnWidth: 3
+  bossMass: 100000
   interval: 4
   BossSpeed: 2.5
   currentHp: 0
@@ -284,7 +285,7 @@ MonoBehaviour:
   OBulletCount: 15
   OBossBulletDamage: 5
   OFireSpeed: 6.5
-  DashSpeed: 12
+  DashSpeed: 15.6
   BossDashDamage: 15
   BossDashDelay: 3.46
   interval: 3
@@ -314,14 +315,13 @@ MonoBehaviour:
   explosionSizeMul: 1.4
   startSfx: 24
   warningFrames:
-  - {fileID: -6421630977050517623, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
-  - {fileID: 8094906620608007569, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
-  - {fileID: 564962301328785687, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
-  - {fileID: -5152532910538205721, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
-  - {fileID: -6074238681235572082, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
-  - {fileID: -5697726043905518073, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
-  - {fileID: -2170980532658229969, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
-  - {fileID: -7726398623964022016, guid: ba80afdb5707e2e4a88cd8aef76aca66, type: 3}
+  - {fileID: 404318339, guid: 4429f3ee293e00f48b426949969b7c71, type: 3}
+  - {fileID: -1734208575, guid: 4429f3ee293e00f48b426949969b7c71, type: 3}
+  - {fileID: 1036084472, guid: 4429f3ee293e00f48b426949969b7c71, type: 3}
+  - {fileID: 165035352, guid: 4429f3ee293e00f48b426949969b7c71, type: 3}
+  - {fileID: 1562804568, guid: 4429f3ee293e00f48b426949969b7c71, type: 3}
+  - {fileID: 251877179, guid: 4429f3ee293e00f48b426949969b7c71, type: 3}
+  - {fileID: 1996537063, guid: 4429f3ee293e00f48b426949969b7c71, type: 3}
   explosionFrames:
   - {fileID: 3354434345384162233, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
   - {fileID: -2943887109320980968, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
@@ -330,6 +330,13 @@ MonoBehaviour:
   - {fileID: -9038742111279309524, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
   - {fileID: -6787767118481539065, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
   - {fileID: 7378271687271292859, guid: 6bb23e5fbd017f744b41fab0dc57c3b8, type: 3}
+  stompWarningFrames:
+  - {fileID: -304204401, guid: 55ce44173d92cd74c991b48ab17e446b, type: 3}
+  - {fileID: -544190720, guid: 55ce44173d92cd74c991b48ab17e446b, type: 3}
+  - {fileID: 1432857018, guid: 55ce44173d92cd74c991b48ab17e446b, type: 3}
+  - {fileID: 1771836195, guid: 55ce44173d92cd74c991b48ab17e446b, type: 3}
+  - {fileID: 383233772, guid: 55ce44173d92cd74c991b48ab17e446b, type: 3}
+  - {fileID: 1673359544, guid: 55ce44173d92cd74c991b48ab17e446b, type: 3}
 --- !u!114 &160625546081985040
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -376,9 +383,12 @@ MonoBehaviour:
   laserShotInterval: 0.1
   laserShotSpeed: 25
   laserShotSize: 2.6
+  laserFireTurnSpeed: 40
+  laserShotArtAngle: 200
   laserLength: 40
   laserWidth: 0.8
   aimLineWidth: 0.08
+  laserWarnWidth: 2
   laserDamage: 15
   laserOriginOffset: {x: 0, y: -1}
   lockBlinkRate: 12
@@ -400,9 +410,11 @@ MonoBehaviour:
   flameRowCount: 3
   flameRowInterval: 0.4
   flameWarnTime: 0.8
+  flameRowTrackTime: 2
+  flameRowScreenMargin: 1.5
+  flameRowMinAngle: 35
   flameDuration: 4
   flameRowLength: 40
-  flameRowMinAngle: 35
   flameRowWidth: 1
   flameHitDamage: 10
   flameDotDamage: 3
@@ -422,8 +434,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   rushDashCount1: 2
   rushDashCount2: 3
-  rushWindup: 0.6
-  rushRetargetPause: 1
+  rushWindup: 1.2
+  rushRetargetPause: 0.3
+  rushLockWait: 1
   rushSpeed: 18
   rushDistance: 12
   rushHitWidth: 3
@@ -451,10 +464,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   stompCountMin: 12
   stompCountMax: 16
+  stompComboChance: 0.5
+  stompComboDelay: 0.2
   stompRoarTime: 0.8
   stompSpawnInterval: 0.3
   stompStepShake: 0.08
   stompTrackRatio: 0
+  stompScreenMargin: 1.5
   stompDelay: 0.6
   stompRadius: 1.2
   stompDamage: 15
@@ -475,9 +491,16 @@ MonoBehaviour:
   spinPrepTime: 1.2
   spinAngle: 360
   spinDuration: 8
+  spinSpeedFromPlayer: 1
+  spinDodgeSpeed: 2.55
+  spinDodgeRadius: 6
+  spinDodgeRatio: 1.6
   spinArmCount: 7
   spinBeamWidth: 1.2
+  spinCenterGap: 3.5
   spinLength: 40
+  spinReachMapEdge: 1
+  spinEdgeMargin: 2
   spinDamage: 20
   spinHitCooldown: 0.5
   spinWarnColor: {r: 1, g: 0.2, b: 0.1, a: 0.45}
@@ -495,35 +518,35 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   firewallRise:
-  - {fileID: 118040627, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -579388438, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 1068150154, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 1294648797, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -1413278967, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -1284050937, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 747763895, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 1642534603, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -1855458973, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: 1757014320, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: -113185359, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: 632361172, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: 468988471, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: -941275897, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: 175078489, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: -2029891865, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
   firewallLoop:
-  - {fileID: 1649567588, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -1500187658, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -485588099, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 1413167091, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -1913220890, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 475302215, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 775078187, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 428487159, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -1543396157, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: -1689668620, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: -512649967, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: -686784795, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: 1291226235, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: -179820640, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: 1962874302, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
+  - {fileID: -1179746325, guid: ee8b7e675f1ea6941961dbf9d46b1034, type: 3}
   firewallEnd:
-  - {fileID: -1066445713, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -1441556143, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 1278158818, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 1152482836, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -202038338, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 953755026, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: -38688909, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
-  - {fileID: 1972126404, guid: f455bf2e8cf5d964692fb047676cd022, type: 3}
+  - {fileID: -2116272413, guid: 5707b593c306dc64a9d6dd50dd6694cb, type: 3}
+  - {fileID: 477634162, guid: 5707b593c306dc64a9d6dd50dd6694cb, type: 3}
+  - {fileID: -1423705690, guid: 5707b593c306dc64a9d6dd50dd6694cb, type: 3}
+  - {fileID: 116402623, guid: 5707b593c306dc64a9d6dd50dd6694cb, type: 3}
+  - {fileID: -396297819, guid: 5707b593c306dc64a9d6dd50dd6694cb, type: 3}
+  - {fileID: -1433419789, guid: 5707b593c306dc64a9d6dd50dd6694cb, type: 3}
+  - {fileID: 1413831583, guid: 5707b593c306dc64a9d6dd50dd6694cb, type: 3}
+  - {fileID: 2104383486, guid: 5707b593c306dc64a9d6dd50dd6694cb, type: 3}
   firewallFps: 14
-  firewallSizeMul: 1.6
-  firewallSpacingMul: 0.8
+  firewallSizeMul: 1.05
+  firewallSpacingMul: 1
   fireballFrames:
   - {fileID: -4571789556685749565, guid: d4784ae146b76664aa22aeb9c36dbe50, type: 3}
   - {fileID: 4930021486830864918, guid: d4784ae146b76664aa22aeb9c36dbe50, type: 3}
@@ -558,6 +581,25 @@ MonoBehaviour:
   - {fileID: 1134990292, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
   - {fileID: 315881023, guid: d42748570a9ddd14ab2c747c696e0093, type: 3}
   footprintFps: 16
+  groundFireFrames:
+  - {fileID: -1367066172, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -2144017813, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -2057255422, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -467835296, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -377781668, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -213571458, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: 1393286860, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -1605723568, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: 824507997, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: 1035580644, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: 1369884183, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -1853790665, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -220483211, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -843086596, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -1955749524, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  - {fileID: -1031066659, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
+  groundFireFps: 14
+  groundFireFadeOut: 0.45
   stunFrames:
   - {fileID: -494606511, guid: 3f3eb0b83655d234eb23b6eaf1c6756d, type: 3}
   - {fileID: -1194253554, guid: 3f3eb0b83655d234eb23b6eaf1c6756d, type: 3}

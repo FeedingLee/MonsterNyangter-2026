@@ -3,13 +3,13 @@
 // 보스 패턴 그림 모음 (보스 프리팹에 붙임, 메뉴 MonNyang > 보스 이펙트 에셋 설정으로 연결)
 public class BossFxArt : MonoBehaviour
 {
-    [Header("직선 불길 (Boss1_firewall: 솟음 / 유지 / 꺼짐)")]
+    [Header("직선 불길 (FireWall_1·2 시트)")]
     public Sprite[] firewallRise;
     public Sprite[] firewallLoop;
     public Sprite[] firewallEnd;
     [Min(1f)] public float firewallFps = 14f;            // 불길 프레임 속도
-    [Min(0.1f)] public float firewallSizeMul = 1.6f;     // 불길 그림 가로 = 판정 폭 x 배율
-    [Min(0.1f)] public float firewallSpacingMul = 0.8f;  // 불길 그림 간격 = 판정 폭 x 배율
+    [Min(0.1f)] public float firewallSizeMul = 1.05f;    // 불길 그림 가로 = 판정 폭 x 배율, 조각이 과하게 겹치지 않게
+    [Min(0.1f)] public float firewallSpacingMul = 1f;    // 불길 그림 간격 = 판정 폭 x 배율
 
     [Header("조준 레이저 불덩이 (Boss1_effect_0 둘째 줄)")]
     public Sprite[] fireballFrames;
@@ -20,6 +20,11 @@ public class BossFxArt : MonoBehaviour
     public Sprite[] footprintCrack;
     public Sprite[] footprintDust;
     [Min(1f)] public float footprintFps = 16f;
+
+    [Header("땅 불길 (Boss1_groundFire)")]
+    public Sprite[] groundFireFrames;
+    [Min(1f)] public float groundFireFps = 14f;
+    [Min(0f)] public float groundFireFadeOut = 0.45f; // 상승·사그라듦 프레임 뒤에 마지막 불빛을 서서히 지울 시간
 
     [Header("기절 (stun_effect 첫 줄)")]
     public Sprite[] stunFrames;

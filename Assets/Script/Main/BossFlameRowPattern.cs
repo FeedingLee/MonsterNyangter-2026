@@ -4,7 +4,7 @@ using UnityEngine;
 
 // 중간급 패턴 '화염의 벽 2 : 3줄 순차 불길'
 // 보스 정지 → 간격마다 맵 울타리(가장자리) 무작위 지점에서 그 순간 플레이어 발밑을 지나 반대쪽 울타리까지 직선 예고 1 → 2 → 3
-// (줄마다 출발 지점이 플레이어 기준으로 flameRowMinAngle 이상 벌어지게) → 예고 순서대로 불길이 솟아 초기 피해, 유지 시간 동안 밟으면 도트 피해
+// (2·3번째 줄은 화면 안 무작위 점을 지나는 서로 다른 방향의 직선) → 예고 순서대로 불길이 솟아 초기 피해, 유지 시간 동안 밟으면 도트 피해
 public class BossFlameRowPattern : MonoBehaviour, IBossPattern
 {
     [Min(1)] public int flameRowCount = 3;             // 줄 수
@@ -12,9 +12,9 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
     [Min(0f)] public float flameWarnTime = 0.8f;       // 줄마다 예고 → 불길 지연 (임시 값)
     [Min(0f)] public float flameRowTrackTime = 2f;     // 첫 번째 벽: 예고가 플레이어를 따라 도는 시간 (이 뒤 위치 확정, 사용자 결정 2초)
     [Min(0f)] public float flameRowScreenMargin = 1.5f; // 2·3번째 벽: 화면 가장자리에서 안쪽으로 둘 여백 (이 안의 무작위 점을 지남)
+    [Range(0f, 90f)] public float flameRowMinAngle = 35f; // 줄끼리 들어오는 각도 최소 차이 (플레이어 기준, 도)
     [Min(0f)] public float flameDuration = 4f;         // 불길 유지 시간
     [Min(1f)] public float flameRowLength = 40f;       // 맵 크기를 못 구할 때 줄 길이 (플레이어 발밑 기준 양쪽으로 반씩)
-    [Range(0f, 90f)] public float flameRowMinAngle = 35f; // 줄끼리 들어오는 각도 최소 차이 (플레이어 기준, 도)
     [Min(0.05f)] public float flameRowWidth = 1f;      // 줄 판정 폭 = 예고·불길 그림 폭
     [Min(0f)] public float flameHitDamage = 10f;       // 불길이 솟을 때 피해 (임시 값)
     [Min(0f)] public float flameDotDamage = 3f;        // 밟고 있을 때 한 번당 피해 (임시 값)
@@ -26,7 +26,6 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
     private static readonly List<BossFlameRowPattern> owners = new List<BossFlameRowPattern>();
     private float flameClock;      // 게임 시간 (일시정지 중 멈춤)
     private float nextDot;
-
     public static bool FlamesActive { get { Prune(); return flames.Count > 0; } }
     public static int ActiveCount { get { Prune(); return flames.Count; } }
     public static readonly List<float> LastRowTimes = new List<float>();   // 확인용: 줄마다 예고 시각 (게임 시간)
@@ -60,7 +59,6 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
     {
         boss.holdStill = true;
         LastRowTimes.Clear(); LastBurstTimes.Clear(); LastRowAngles.Clear(); LastRowLengths.Clear(); LastScreenRowCenters.Clear(); LastHitCount = 0; LastDotCount = 0;
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_FireShoot);
         float t = 0f;
         for (int i = 0; i < flameRowCount && boss.isBossLive; i++)
         {
@@ -77,7 +75,7 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
             }
             else
             {
-                // 2·3번째 벽: 지금 화면 안 무작위 점을 지나는 무작위 각도 직선 (울타리 끝에서 끝까지)
+                // 2·3번째 벽: 원래 방식대로 화면 안 무작위 지점을 지나는 서로 다른 각도의 직선
                 ScreenRow(out Vector2 start, out Vector2 dir, out float length);
                 LastRowAngles.Add(Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
                 LastRowLengths.Add(length);
@@ -169,13 +167,12 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
         {
             start = PerimeterPoint(map, Random.Range(0f, perimeter));
             dir = at - start;
-            if (dir.sqrMagnitude < 1f) continue;   // 플레이어가 울타리에 붙어 있으면 다시
+            if (dir.sqrMagnitude < 1f) continue;
             dir.Normalize();
             float ang = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
             bool ok = true;
             foreach (float prev in LastRowAngles)
             {
-                // 직선이라 반대 방향(180도)도 같은 줄로 봄
                 float diff = Mathf.Abs(Mathf.DeltaAngle(prev, ang));
                 if (Mathf.Min(diff, 180f - diff) < flameRowMinAngle) { ok = false; break; }
             }
@@ -216,8 +213,9 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
         if (warn != null) Destroy(warn.gameObject);
         if (!boss.isBossLive) yield break;
 
-        // 불길 (Boss1_firewall 그림을 줄 따라 세움, 판정 폭 = flameRowWidth)
+        // 불길 그림만 FireWall_1로 교체 (배치·판정은 기존 방식 유지)
         LastBurstTimes.Add(GameClock);
+        if (LastBurstTimes.Count == 1) AudioManager.instance.PlaySfxPriority(AudioManager.Sfx.Anj_FireShoot); // 첫 불길이 솟을 때 한 번만 재생
         BossFlameLine fire = BossFlameLine.Create(boss.GetComponent<BossFxArt>(), start, start + dir * length, flameRowWidth, flameDuration, boss, flameColor);
         flames.Add(new Flame { start = start, dir = dir, length = length, endTime = flameClock + flameDuration, go = fire.gameObject });
         CameraShake.Play(0.06f, 0.12f);

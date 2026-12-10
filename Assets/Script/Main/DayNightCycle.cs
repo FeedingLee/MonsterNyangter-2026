@@ -646,7 +646,10 @@ public class DayNightCycle : MonoBehaviour
         RectTransformUtility.ScreenPointToLocalPointInRectangle(overlayCanvasRect, screen, null, out Vector2 local);
 
         float radius = overlayCanvasRect.rect.height * config.nightVisionRadius * RunStats.Get(RunStat.NightVision);
-        float size = Mathf.Max(radius / VignetteHole, overlayCanvasRect.rect.height * 3f);
+        // 플레이어가 맵 구석(카메라 제한 밖)에 있어 화면 가장자리·밖에 있어도 어둠 판이 화면 전체를 덮게, 중심에서 화면 끝까지 거리의 2배 이상
+        Rect canvasRect = overlayCanvasRect.rect;
+        float cover = 2f * Mathf.Max(Mathf.Abs(local.x) + canvasRect.width * 0.5f, Mathf.Abs(local.y) + canvasRect.height * 0.5f) + 4f;
+        float size = Mathf.Max(radius / VignetteHole, canvasRect.height * 3f, cover);
         RectTransform rect = nightOverlay.rectTransform;
         rect.anchoredPosition = local;
         rect.sizeDelta = Vector2.one * size;

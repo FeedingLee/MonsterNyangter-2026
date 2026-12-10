@@ -26,8 +26,9 @@ public class BossPattern : MonoBehaviour
     public bool IsBossDashing;               // 보스 돌진 상태 체크
     public float BossDashDamage;             // 보스 돌진 데미지
     public float BossDashDelay;              // 보스 돌진 대기 시간
-    [Min(0.1f)] public float dashTime = 3f;  // 돌진 최대 시간 (예고 화살표 길이 = 속도 x 시간)
+    [Min(0.1f)] public float dashTime = 2.3f;  // 돌진 최대 시간 (예고 화살표 길이 = 속도 x 시간). 속도 30% 올리며 거리는 그대로 두려고 3 → 2.3
     [Min(0.1f)] public float dashWarnWidth = 3f; // 돌진 예고 화살표 크기 (월드, 몸 판정 폭)
+    [Min(1f)] public float bossMass = 100000f;  // 보스 질량: 플레이어(15)가 몸으로 밀어도 움직이지 않게 (돌진·이동은 속도·MovePosition이라 영향 없음)
 
     [Header("# BossState")]
     public float interval;                   // 사용 안 함(patternInterval로 대체)
@@ -99,6 +100,7 @@ public class BossPattern : MonoBehaviour
         BossRigid = GetComponent<Rigidbody2D>();
         targetRigid = GameManager.instance.player.GetComponent<Rigidbody2D>();
         defaultConstraints = BossRigid.constraints;
+        BossRigid.mass = bossMass;
         baseMaxHp = maxHp;
         patterns.Add(new BuiltinPattern("돌 던지기", BossPatternTier.Side, b => { b.Fire(); return null; }));
         patterns.Add(new BuiltinPattern("칼날 연속 쏘기", BossPatternTier.Side, b => b.BladePattern()));
@@ -171,7 +173,10 @@ public class BossPattern : MonoBehaviour
         // 보스가 돌진 패턴시 or 보스 사망시 이동 막음
         if (IsBossDashing || !isBossLive || breathing || holdStill ||   // 숨고르기·포효·화염의 벽 중에는 제자리 대기
             !transform.GetComponent<BossReposition>().isBossMove)
+        {
+            if (!IsBossDashing) BossRigid.velocity = Vector2.zero;   // 멈춰 있는 동안 부딪혀 생긴 속도가 남아 밀려나지 않게
             return;
+        }
 
         // 마비 두꺼비: 이동만 멈춤 (원거리 패턴은 계속)
         if (Time.time < stunEndTime)
@@ -200,7 +205,7 @@ public class BossPattern : MonoBehaviour
                 {
                     if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} 지정 실행 {manual.PatternName} {Phase}");
                     previousPattern = manual;
-                    yield return RunTracked(manual.Run(this));
+                    yield return RunPattern(manual);
                 }
                 continue;
             }
@@ -216,7 +221,7 @@ public class BossPattern : MonoBehaviour
             if (chosen == null) continue;
             if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} {(cycleStep == 0 ? "견제" : cycleStep == 1 ? "중간급" : "대형급")} {chosen.PatternName} {Phase}");
             previousPattern = chosen;
-            yield return RunTracked(chosen.Run(this));
+            yield return RunPattern(chosen);
             remaining--;
             if (remaining <= 0)
             {
@@ -234,7 +239,7 @@ public class BossPattern : MonoBehaviour
                     IBossPattern side = sides[Random.Range(0, sides.Count)];
                     if (logCycle) Debug.Log($"[BossCycle] t={Time.time:F2} 연계견제 {side.PatternName} {Phase}");
                     previousPattern = side;
-                    yield return RunTracked(side.Run(this));
+                    yield return RunPattern(side);
                 }
             }
         }
@@ -401,6 +406,15 @@ public class BossPattern : MonoBehaviour
         return true;
     }
     // 패턴 1개 실행 (공격 중 표시 + 동시 실행 수 기록)
+    // 패턴 실행 + 광폭화 예외: 2페이즈에서 화염의 벽 2·중앙 회전 불길·추적 불폭발이면 확률로 연속 발자국 찍기를 함께 발동
+    private IEnumerator RunPattern(IBossPattern p)
+    {
+        BossStompPattern stomp = GetComponent<BossStompPattern>();
+        if (phase == 2 && stomp != null && (p is BossFlameRowPattern || p is BossSpinFlamePattern || p is BossFireTrailPattern) && Random.value < stomp.stompComboChance)
+            stomp.StartCombo(this);
+        yield return RunTracked(p.Run(this));
+    }
+
     private IEnumerator RunTracked(IEnumerator run)
     {
         isBossAttacking = true; RunningCount++; MaxRunningCount = Mathf.Max(MaxRunningCount, RunningCount);
@@ -443,7 +457,7 @@ public class BossPattern : MonoBehaviour
         // 피격판정 복구
         gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(6.5f, 10.0f);
 
-        // 보스 화염 사운드 재생
+        // 보스 돌 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Rock);
         SpriteFx.RockBurst(transform.position + new Vector3(0f, -2.5f, 0f), 3f); // 발사 지점 돌 파편
         CameraShake.Play(0.08f, 0.12f);                                        // 화염 발사: 약하게

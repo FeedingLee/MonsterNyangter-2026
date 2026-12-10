@@ -1,7 +1,7 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-// 바닥 직선 불길 그림 (Boss1_firewall): a→b 선분을 따라 불길을 줄지어 세우고, 솟음 → 유지(반복) → 꺼짐 순서로 재생
+// 바닥 직선 불길 그림 (FireWall_1·2): a→b 선분을 따라 불길을 줄지어 세우고, 솟음 → 유지(반복) → 꺼짐 순서로 재생
 // 판정은 쓰는 쪽(화염의 벽 2, 광폭 돌진 화염 흔적)이 따로 함. 그림이 없으면 단색 선으로 대신 그림
 public class BossFlameLine : MonoBehaviour
 {
@@ -9,9 +9,9 @@ public class BossFlameLine : MonoBehaviour
     public static int ActiveCount { get { all.RemoveAll(f => f == null); return all.Count; } }
 
     private readonly List<SpriteRenderer> parts = new List<SpriteRenderer>();
-    private readonly List<float> phases = new List<float>();
     private BossFxArt art;
     private float life, time, partSize;
+    private Vector2 lineA, lineB;
     private LineRenderer fallback;
 
     public static BossFlameLine Create(BossFxArt art, Vector2 a, Vector2 b, float width, float life, BossPattern boss, Color fallbackColor)
@@ -19,6 +19,7 @@ public class BossFlameLine : MonoBehaviour
         BossFlameLine f = new GameObject("BossFlameLine").AddComponent<BossFlameLine>();
         f.art = art;
         f.life = life;
+        f.lineA = a; f.lineB = b;
         all.Add(f);
         bool hasArt = art != null && art.firewallLoop != null && art.firewallLoop.Length > 0 && art.firewallLoop[0] != null;
         if (!hasArt)
@@ -42,7 +43,6 @@ public class BossFlameLine : MonoBehaviour
             r.transform.position = p;
             if (body != null) { r.sortingLayerID = body.sortingLayerID; r.sortingOrder = body.sortingOrder - 1; }
             f.parts.Add(r);
-            f.phases.Add(Random.value);
         }
         f.Apply();
         return f;
@@ -55,6 +55,15 @@ public class BossFlameLine : MonoBehaviour
     }
 
     private void OnDestroy() { all.Remove(this); }
+
+    // 회전 불길처럼 실행 중 이동하는 직선의 불길 조각을 다시 배치
+    public void SetLine(Vector2 a, Vector2 b)
+    {
+        lineA = a; lineB = b;
+        if (fallback != null) { fallback.SetPosition(0, a); fallback.SetPosition(1, b); return; }
+        for (int i = 0; i < parts.Count; i++)
+            parts[i].transform.position = parts.Count > 1 ? Vector2.Lerp(a, b, i / (float)(parts.Count - 1)) : a;
+    }
 
     private void Update()
     {
@@ -74,7 +83,7 @@ public class BossFlameLine : MonoBehaviour
             Sprite s;
             if (time < riseTime) s = Frame(art.firewallRise, time * fps);
             else if (time > life - endTime && Len(art.firewallEnd) > 0) s = Frame(art.firewallEnd, (time - (life - endTime)) * fps);
-            else s = Wrap(art.firewallLoop, (time - riseTime) * fps + phases[i] * Len(art.firewallLoop));   // 불길마다 다른 박자
+            else s = Wrap(art.firewallLoop, (time - riseTime) * fps);   // 한 줄의 불길은 같은 프레임으로 움직여 조각이 따로 꿈틀거리지 않게
             if (s == null) continue;
             parts[i].sprite = s;
             parts[i].transform.localScale = Vector3.one * (partSize / Mathf.Max(0.01f, s.bounds.size.x));

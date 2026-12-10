@@ -7,8 +7,9 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
 {
     [Min(1)] public int rushDashCount1 = 2; // 1페이즈 돌진 수
     [Min(1)] public int rushDashCount2 = 3; // 2페이즈 돌진 수
-    [Min(0f)] public float rushWindup = 0.6f; // 첫 돌진 예고
-    [Min(0f)] public float rushRetargetPause = 1f; // 착지 후 재조준 정지 (화살표 예고가 보이게, 사용자 결정 1초)
+    [Min(0f)] public float rushWindup = 1.2f; // 1번째 돌진 예고: 화살표가 플레이어를 따라가는 시간, 끝나면 바로 돌진 (사용자 결정 0.6→1.2초)
+    [Min(0f)] public float rushRetargetPause = 0.3f; // 2번째부터: 멈춘 뒤 화살표가 플레이어를 따라가는 시간 (이 뒤 방향 확정, 사용자 결정)
+    [Min(0f)] public float rushLockWait = 1f; // 2번째부터: 방향 확정 뒤 고정 화살표를 보여 주고 기다리는 시간 (사용자 지시 1초)
     [Min(0f)] public float rushSpeed = 18f; // 돌진 속도
     [Min(0f)] public float rushDistance = 12f; // 최대 돌진 거리
     [Min(0.1f)] public float rushHitWidth = 3f; // 돌진 판정 폭
@@ -59,6 +60,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             float speed = rushSpeed * (enrage ? rushEnrageSpeedMul : 1f);
             float width = rushHitWidth * (enrage ? rushEnrageWidthMul : 1f);
             float pause = i == 0 ? rushWindup : rushRetargetPause + (enrage ? rushEnrageRoarTime : 0f);
+            float lockWait = i == 0 ? 0f : rushLockWait;
             if (enrage)
             {
                 // 3차: 더 크게 포효
@@ -69,7 +71,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             // 예고: 돌진 준비 자세 + 케스킹 돌진과 같은 화살표 줄이 플레이어를 따라 돌다가 출발 순간 고정
             anim.SetBool("isBossDash", false);
             anim.SetBool("isBossDashReady", true);
-            BossWarnLine warn = BossWarnLine.Create(rb.position, dir, rushDistance, width, pause, sprite);
+            BossWarnLine warn = BossWarnLine.Create(rb.position, dir, rushDistance, width, pause + lockWait, sprite);
             float wt = 0f;
             do
             {
@@ -80,6 +82,14 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
                 wt += Time.deltaTime;
                 yield return null;
             } while (boss.isBossLive);
+            // 2번째부터: 방향 확정 → 고정 화살표로 lockWait 동안 대기 (확정 경로를 보고 피할 수 있게)
+            wt = 0f;
+            while (!aborted && wt < lockWait && boss.isBossLive)
+            {
+                if (Airborne()) { aborted = true; break; }
+                wt += Time.deltaTime;
+                yield return null;
+            }
             if (warn != null) warn.Stop();
             if (aborted) break;
             Vector2 start = rb.position;
@@ -111,7 +121,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             SpriteFx.BossStepDust((Vector3)prev + new Vector3(0f, -2.5f, 0f), 1.4f, false);   // 멈춘 자리 흙먼지
             if (enrage && boss.isBossLive)
             {
-                // 광폭 돌진 화염 흔적: 지나간 궤적에 Boss1_firewall 불길 (돌진 1회 = 1줄)
+                // 광폭 돌진 화염 흔적: 지나간 궤적에 FireWall_1 불길 (돌진 1회 = 1줄)
                 BossFlameLine trail = BossFlameLine.Create(boss.GetComponent<BossFxArt>(), start, prev, rushTrailWidth, rushTrailTime, boss, new Color(1f, .3f, .05f, .7f));
                 trails.Add(trail.gameObject);
                 StartCoroutine(TrailLife(trail.gameObject, start, prev));

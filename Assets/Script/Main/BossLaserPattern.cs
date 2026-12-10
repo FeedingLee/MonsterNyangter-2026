@@ -47,7 +47,6 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
     {
         boss.holdStill = true;
         LastHitCount = 0; MaxAngleChangeAfterLock = 0f;
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_FireShoot);
         // 조준 예고 = 케스킹 돌진 화살표 (플레이어를 따라감)
         Vector2 dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
         BossWarnLine aim = BossWarnLine.Create(Origin(boss), dir, laserLength, laserWarnWidth, 0f, boss.GetComponent<SpriteRenderer>());

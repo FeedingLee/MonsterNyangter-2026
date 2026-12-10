@@ -17,6 +17,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
     public AudioManager.Sfx startSfx = AudioManager.Sfx.Anj_FireShoot; // 시작 효과음 (땅 구르기와 함께)
     public Sprite[] warningFrames;   // 예고 타원 (Boss1_effect_1 r3)
     public Sprite[] explosionFrames; // 폭발 (Boss1_effect_3 r0)
+    public Sprite[] stompWarningFrames; // 연속 발자국 예고 (Range_effect_3)
 
     // 필드에 남아 있는 장판 (포효 등에서 ClearAll로 한 번에 제거)
     private static readonly List<GameObject> plates = new List<GameObject>();
@@ -62,13 +63,17 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         float width = 2f * fireTrailRadius;
         GameObject warning = SpriteFx.Play(warningFrames, at, width / warningRingFill,
             warningFrames != null && warningFrames.Length > 0 ? warningFrames.Length / Mathf.Max(0.05f, fireTrailDelay) : 12f,
-            null, false, 0f, -1);
+            null, false, 0f, SpriteFx.Ground);
         if (warning != null) { warning.name = "BossFireTrail_Warning"; plates.Add(warning); }
         yield return Wait(fireTrailDelay, boss);
         if (warning != null) { plates.Remove(warning); Destroy(warning); }
         if (!boss.isBossLive) yield break;
 
-        GameObject explosion = SpriteFx.Play(explosionFrames, at, width * explosionSizeMul, 14f, null, false, 0.05f, 4);
+        BossFxArt art = boss.GetComponent<BossFxArt>();
+        Sprite[] fireFrames = art != null && art.groundFireFrames != null && art.groundFireFrames.Length > 0 ? art.groundFireFrames : explosionFrames;
+        float fireFps = art != null ? art.groundFireFps : 14f;
+        float fireFadeOut = art != null ? art.groundFireFadeOut : 0.45f;
+        GameObject explosion = SpriteFx.Play(fireFrames, at, width * explosionSizeMul, fireFps, null, false, fireFadeOut, 4);
         if (explosion != null) { explosion.name = "BossFireTrail_Explosion"; plates.Add(explosion); }
         if (InEllipse(PlayerPoint(), at)) HitPlayer();
     }
