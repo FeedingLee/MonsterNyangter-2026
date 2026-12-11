@@ -4,14 +4,22 @@ using UnityEngine;
 
 // 중간급 패턴 '화염의 벽 2 : 3줄 순차 불길'
 // 보스 정지 → 간격마다 맵 울타리(가장자리) 무작위 지점에서 그 순간 플레이어 발밑을 지나 반대쪽 울타리까지 직선 예고 1 → 2 → 3
-// (2·3번째 줄은 화면 안 무작위 점을 지나는 서로 다른 방향의 직선) → 예고 순서대로 불길이 솟아 초기 피해, 유지 시간 동안 밟으면 도트 피해
+// (2·3번째 줄은 플레이어 이동 방향 앞·옆을 가로막는 직선, 좁게 가둘지 넓게 가둘지는 실행마다 무작위) → 예고 순서대로 불길이 솟아 초기 피해, 유지 시간 동안 밟으면 도트 피해
 public class BossFlameRowPattern : MonoBehaviour, IBossPattern
 {
     [Min(1)] public int flameRowCount = 3;             // 줄 수
     [Min(0f)] public float flameRowInterval = 0.4f;    // 줄 예고 간격 (불길도 같은 간격으로 순서대로)
     [Min(0f)] public float flameWarnTime = 0.8f;       // 줄마다 예고 → 불길 지연 (임시 값)
     [Min(0f)] public float flameRowTrackTime = 2f;     // 첫 번째 벽: 예고가 플레이어를 따라 도는 시간 (이 뒤 위치 확정, 사용자 결정 2초)
-    [Min(0f)] public float flameRowScreenMargin = 1.5f; // 2·3번째 벽: 화면 가장자리에서 안쪽으로 둘 여백 (이 안의 무작위 점을 지남)
+    [Tooltip("켜면 2·3번째 벽이 플레이어 동선을 막음 (사용자 지시). 끄면 화면 안 무작위 직선")]
+    public bool flameBlockPath = true;
+    [Range(0f, 1f)] public float flameBlockWideChance = 0.5f; // 실행마다 넓게 가둘 확률 (나머지는 좁게, 사용자 결정: 좁거나 넓거나 무작위)
+    public Vector2 flameBlockNarrow = new Vector2(1.5f, 3f);  // 좁게: 플레이어에서 벽까지 거리 범위
+    public Vector2 flameBlockWide = new Vector2(4f, 6.5f);    // 넓게: 플레이어에서 벽까지 거리 범위
+    [Range(0f, 60f)] public float flameBlockSpread = 25f;     // 벽 방향 흔들림 (막는 방향의 수직에서 ± 도)
+    [Min(0f)] public float flameBlockMoveMin = 0.8f;        // 이 속도(칸/초)보다 느리면 서 있는 것으로 보고 막을 방향을 무작위로
+    [Min(0.01f)] public float flameBlockMoveSmooth = 0.25f; // 이동 방향 평균 시간 (초)
+    [Min(0f)] public float flameRowScreenMargin = 1.5f; // 동선 막기를 끄면: 화면 가장자리에서 안쪽으로 둘 여백 (이 안의 무작위 점을 지남)
     [Range(0f, 90f)] public float flameRowMinAngle = 35f; // 줄끼리 들어오는 각도 최소 차이 (플레이어 기준, 도)
     [Min(0f)] public float flameDuration = 4f;         // 불길 유지 시간
     [Min(1f)] public float flameRowLength = 40f;       // 맵 크기를 못 구할 때 줄 길이 (플레이어 발밑 기준 양쪽으로 반씩)
@@ -58,7 +66,8 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
     public IEnumerator Run(BossPattern boss)
     {
         boss.holdStill = true;
-        LastRowTimes.Clear(); LastBurstTimes.Clear(); LastRowAngles.Clear(); LastRowLengths.Clear(); LastScreenRowCenters.Clear(); LastHitCount = 0; LastDotCount = 0;
+        LastRowTimes.Clear(); LastBurstTimes.Clear(); LastRowAngles.Clear(); LastRowLengths.Clear(); LastScreenRowCenters.Clear(); LastBlockDistances.Clear(); LastBlockMoveAngles.Clear(); playerVel = Vector2.zero; hasLastPos = false; LastHitCount = 0;
+        LastBlockWide = Random.value < flameBlockWideChance;   // 이번 실행은 넓게 / 좁게 LastDotCount = 0;
         float t = 0f;
         for (int i = 0; i < flameRowCount && boss.isBossLive; i++)
         {
@@ -69,14 +78,16 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
                 bool locked = false; Vector2 lockedDir = dir; float lockedLength = length;
                 StartCoroutine(TrackedRow(start, boss, (d, l) => { locked = true; lockedDir = d; lockedLength = l; }));
                 float waitLock = 0f;   // 장판 정리(ClearAll)로 예고가 지워져도 멈춰 있지 않게
-                while (!locked && boss.isBossLive && waitLock < flameRowTrackTime + 0.5f) { waitLock += Time.deltaTime; yield return null; }
+                while (!locked && boss.isBossLive && waitLock < flameRowTrackTime + 0.5f) { SamplePlayer(); waitLock += Time.deltaTime; yield return null; }
                 LastRowAngles.Add(Mathf.Atan2(lockedDir.y, lockedDir.x) * Mathf.Rad2Deg);
                 LastRowLengths.Add(lockedLength);
             }
             else
             {
-                // 2·3번째 벽: 원래 방식대로 화면 안 무작위 지점을 지나는 서로 다른 각도의 직선
-                ScreenRow(out Vector2 start, out Vector2 dir, out float length);
+                // 2·3번째 벽: 2번째 = 이동 방향 앞, 3번째 = 옆(좌우 무작위)을 가로막는 직선. 끄면 화면 안 무작위 직선
+                Vector2 start, dir; float length;
+                if (flameBlockPath) BlockRow(i, out start, out dir, out length);
+                else ScreenRow(out start, out dir, out length);
                 LastRowAngles.Add(Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);
                 LastRowLengths.Add(length);
                 StartCoroutine(Row(start, dir, length, boss));
@@ -84,7 +95,7 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
             if (i < flameRowCount - 1)
             {
                 t = 0f;
-                while (t < flameRowInterval && boss.isBossLive) { t += Time.deltaTime; yield return null; }
+                while (t < flameRowInterval && boss.isBossLive) { SamplePlayer(); t += Time.deltaTime; yield return null; }
             }
         }
         // 마지막 줄 불길이 솟을 때까지 정지 (불길은 패턴이 끝난 뒤에도 유지)
@@ -115,6 +126,59 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
         if (!boss.isBossLive) yield break;
         yield return Row(start, dir, length, boss);   // 확정 위치로 예고 flameWarnTime → 불길
     }
+
+    // 동선 막기 직선: 2번째 = 이동 방향 앞, 3번째 = 이동 방향 옆(좌우 무작위)을 이번 실행의 거리 범위(좁게/넓게)에서 가로막음.
+    // 서 있으면 무작위 방향을 이동 방향으로 봄. 앞 줄들과 flameRowMinAngle 이상 차이 (최대 20회 다시 뽑음), 맵 사각형 끝에서 끝까지
+    private void BlockRow(int index, out Vector2 start, out Vector2 dir, out float length)
+    {
+        Vector2 at = BossFireTrailPattern.PlayerPoint();
+        Vector2 move = playerVel;   // 최근 실제 이동 (입력이 아니라 위치 변화, 밀림·회피 포함)
+        float baseAng = move.magnitude > flameBlockMoveMin ? Mathf.Atan2(move.y, move.x) * Mathf.Rad2Deg : Random.Range(0f, 360f);
+        LastBlockMoveAngles.Add(move.magnitude > flameBlockMoveMin ? baseAng : float.NaN);
+        Vector2 range = LastBlockWide ? flameBlockWide : flameBlockNarrow;
+        bool hasMap = OffscreenSpawn.TryGetMapRect(out Rect map);
+        Vector2 p = at; dir = Vector2.right;
+        for (int n = 0; n < 20; n++)
+        {
+            float side = index >= 2 ? (Random.value < 0.5f ? 90f : -90f) : 0f;   // 3번째는 옆으로 빠지는 길을 막음
+            float block = baseAng + side;
+            float dist = Random.Range(Mathf.Min(range.x, range.y), Mathf.Max(range.x, range.y));
+            p = at + new Vector2(Mathf.Cos(block * Mathf.Deg2Rad), Mathf.Sin(block * Mathf.Deg2Rad)) * dist;
+            if (hasMap) p = new Vector2(Mathf.Clamp(p.x, map.xMin + 0.5f, map.xMax - 0.5f), Mathf.Clamp(p.y, map.yMin + 0.5f, map.yMax - 0.5f));
+            float ang = block + 90f + Random.Range(-flameBlockSpread, flameBlockSpread);   // 막는 방향에 거의 수직인 벽
+            dir = new Vector2(Mathf.Cos(ang * Mathf.Deg2Rad), Mathf.Sin(ang * Mathf.Deg2Rad));
+            bool ok = true;
+            foreach (float prev in LastRowAngles)
+            {
+                float diff = Mathf.Abs(Mathf.DeltaAngle(prev, ang));
+                if (Mathf.Min(diff, 180f - diff) < flameRowMinAngle) { ok = false; break; }
+            }
+            if (ok) break;
+        }
+        if (hasMap)
+        {
+            start = p - dir * ExitDistance(map, p, -dir);
+            length = ExitDistance(map, start, dir);
+        }
+        else { start = p - dir * flameRowLength * 0.5f; length = flameRowLength; }
+        LastScreenRowCenters.Add(p);
+        LastBlockDistances.Add(Mathf.Abs(dir.x * (at.y - start.y) - dir.y * (at.x - start.x)));   // 플레이어에서 벽 직선까지 수직 거리
+    }
+    // 플레이어 이동 속도 추정: 패턴 진행 중 매 프레임 위치 변화를 부드럽게 평균
+    private Vector2 playerVel, lastPlayerPos; private bool hasLastPos;
+    private void SamplePlayer()
+    {
+        Vector2 p = BossFireTrailPattern.PlayerPoint();
+        if (hasLastPos && Time.deltaTime > 0f)
+        {
+            Vector2 v = (p - lastPlayerPos) / Time.deltaTime;
+            if (v.magnitude < 40f) playerVel = Vector2.Lerp(playerVel, v, 1f - Mathf.Exp(-Time.deltaTime / Mathf.Max(0.01f, flameBlockMoveSmooth)));   // 순간이동(재배치 등)은 무시
+        }
+        lastPlayerPos = p; hasLastPos = true;
+    }
+    public static readonly List<float> LastBlockMoveAngles = new List<float>(); // 확인용: 2·3번째 벽을 정할 때 본 이동 방향 (서 있으면 NaN)
+    public static bool LastBlockWide { get; private set; }   // 확인용: 최근 실행이 넓게였는지
+    public static readonly List<float> LastBlockDistances = new List<float>(); // 확인용: 2·3번째 벽과 플레이어 사이 거리
 
     // 화면 안 무작위 점을 지나는 무작위 각도 직선 (앞 줄들과 flameRowMinAngle 이상 차이, 맵 사각형 끝에서 끝까지)
     private void ScreenRow(out Vector2 start, out Vector2 dir, out float length)
@@ -147,7 +211,7 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
         else { start = p - dir * flameRowLength * 0.5f; length = flameRowLength; }
         LastScreenRowCenters.Add(p);
     }
-    public static readonly List<Vector2> LastScreenRowCenters = new List<Vector2>(); // 확인용: 2·3번째 벽이 지나는 화면 안 점
+    public static readonly List<Vector2> LastScreenRowCenters = new List<Vector2>(); // 확인용: 2·3번째 벽이 지나는 점
 
     // 첫 번째 벽 시작점 정하기: 맵 사각형 둘레(울타리)의 무작위 지점 → 플레이어 발밑 → 반대쪽 울타리. 앞 줄들과 들어오는 각도가 flameRowMinAngle 이상 차이 나게 (최대 20회 다시 뽑음)
     private void PickRow(Vector2 at, out Vector2 start, out Vector2 dir, out float length)

@@ -411,6 +411,13 @@ MonoBehaviour:
   flameRowInterval: 0.4
   flameWarnTime: 0.8
   flameRowTrackTime: 2
+  flameBlockPath: 1
+  flameBlockWideChance: 0.5
+  flameBlockNarrow: {x: 1.5, y: 3}
+  flameBlockWide: {x: 4, y: 6.5}
+  flameBlockSpread: 25
+  flameBlockMoveMin: 0.8
+  flameBlockMoveSmooth: 0.25
   flameRowScreenMargin: 1.5
   flameRowMinAngle: 35
   flameDuration: 4
