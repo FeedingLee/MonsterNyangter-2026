@@ -835,6 +835,30 @@ public static class SpriteFx
         Play(Crop(Sheet3, Sparkle), position, 0.5f, 18f, null, false, 0.05f, 5);
     }
 
+    // 처치 파편: 일반은 작은 돌 조각, 엘리트·대장·중간보스는 크게 (동시 처치 때 개수 제한, 큰 파편은 항상 나옴)
+    private static float shardWindowStart;
+    private static int shardCount;
+
+    public static void KillShards(Vector3 position, bool big)
+    {
+        WeaponSynergyData d = WeaponSynergy.Data;
+        if (Time.time - shardWindowStart >= 0.25f || Time.time < shardWindowStart)
+        {
+            shardWindowStart = Time.time;
+            shardCount = 0;
+        }
+        if (big)
+        {
+            Play(Crop(S(VRocks), VRocks), position, d.killShardBigSize, 14f, null, Random.value < 0.5f, 0.1f, 6);
+            Play(Crop(S(VPebbles), VPebbles), position + Vector3.up * 0.2f, d.killShardBigSize * 0.8f, 16f, null, Random.value < 0.5f, 0.1f, 7);
+            return;
+        }
+        if (shardCount >= d.killShardLimit)
+            return;
+        shardCount++;
+        Play(Crop(S(VPebbles), VPebbles), position, d.killShardSize, 18f, null, Random.value < 0.5f, 0.05f, 3);
+    }
+
     // 중간보스 쓰러짐: 발밑에서 흙먼지 한 번 (겹치지 않게 한 장만)
     public static void BossDeathDust(Vector3 feet, float size)
     {

@@ -68,15 +68,11 @@ public class BossPattern : MonoBehaviour
 
     public Coroutine repeatActionCoroutine;  // 실행 중인 코루틴을 저장할 변수
 
-    [Header("# Hit Flash")]
-    [Min(0f)] public float hitFlashTime = 0.12f; // 피격 시 붉게 표시되는 시간(초)
-
     public static BossPattern Current { get; private set; } // 현재 활성화된 보스
 
     // 보스가 향할 위치 (미끼의 보스 적용 시간 동안은 미끼 위치)
     public Vector2 TargetPosition => Decoy.GetBossTarget(targetRigid.position);
 
-    private Coroutine hitColorCoroutine;         // 진행 중인 피격 색상 복구 코루틴
     private RigidbodyConstraints2D defaultConstraints; // 돌진 대기 전 Rigidbody 제약
     private int phase = 1, cycleStep, remaining;
     private float breatherDamage;
@@ -445,12 +441,6 @@ public class BossPattern : MonoBehaviour
         Dead();
     }
 
-    private IEnumerator WaitHitChange(float time)
-    {
-        yield return new WaitForSeconds(time);
-        spriter.color = Color.white;
-    }
-
     // 발사체 생성 함수
     public void Fire()
     {
@@ -581,19 +571,6 @@ public class BossPattern : MonoBehaviour
         GameManager.instance.GameVictory();
     }
 
-    private void HitColorChange()
-    {
-        // 피격색상(빨간색)으로 변경
-        spriter.color = new Color(1f, 0.54f, 0.54f, 1f);
-
-        // 이전 복구 예약을 취소해 연속 피격 시 앞선 타격의 타이머가 색상을 먼저 되돌리지 않도록 함
-        if (hitColorCoroutine != null)
-        {
-            StopCoroutine(hitColorCoroutine);
-        }
-        hitColorCoroutine = StartCoroutine(WaitHitChange(hitFlashTime));
-    }
-
     private void OnTriggerEnter2D(Collider2D collision)
     {
         // 접촉한 오브젝트가 bullet일 경우
@@ -629,7 +606,7 @@ public class BossPattern : MonoBehaviour
             currentHp -= damage;
             DamageNumber.Add(spriter, damage);
             SpriteFx.HitSpark(transform.position + (Vector3)(Random.insideUnitCircle * 2f), 3f);   // 보스가 커서 별도 크게
-            HitColorChange();
+            HitFeedback.Play(HitGrade.Weak, transform.position, spriter);   // 흰 플래시·찌그러짐
 
             if (currentHp > 0)
             {
@@ -662,6 +639,7 @@ public class BossPattern : MonoBehaviour
             {
                 StopAttack();
                 isBossLive = false;
+                HitFeedback.Kill(transform.position);   // 메인 보스 처치: 극타
                 ClearHazards(false);   // 남은 불폭발·레이저·불길 즉시 제거
 
                 // 클리어가 확정되었으므로 이후 데미지 숫자는 표시하지 않음

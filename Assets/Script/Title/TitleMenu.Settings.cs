@@ -2,7 +2,7 @@
 using UnityEngine.UI;
 
 // 설정 화면: 왼쪽 탭, 오른쪽 옵션
-// 실제로 있는 옵션(배경음·효과음 볼륨, 기존 AudioSettings와 같은 저장 키)만 사운드 탭에 둠. 옵션이 없는 탭은 비워 둠
+// 사운드 탭: 배경음·효과음 볼륨 (기존 AudioSettings와 같은 저장 키) / 그래픽 탭: 화면 흔들림 세기, 화면 번쩍임 줄이기. 옵션이 없는 탭은 비워 둠
 // 슬라이더를 움직이면 바로 들리고, [적용]을 눌러야 저장. [기본값]은 MenuCatalog의 기본 볼륨으로 되돌림. 돌아가기(ESC)는 저장하지 않은 변경을 취소
 public partial class TitleMenu
 {
@@ -13,6 +13,9 @@ public partial class TitleMenu
     private Slider bgmSlider, sfxSlider;
     private Text bgmValue, sfxValue, toast;
     private float toastUntil;
+    private static readonly float[] ShakeScales = { 0f, 0.5f, 1f };
+    private Image[] shakeButtons, flashButtons;
+    private int shakeChoice, flashChoice;                     // 고른 칸 (적용 전). 번쩍임: 0 켜기, 1 끄기
 
     private CanvasGroup BuildSettings()
     {
@@ -40,6 +43,10 @@ public partial class TitleMenu
         {
             BuildSoundPage(tabPages[cat.soundTabIndex].transform);
         }
+        if (cat.graphicsTabIndex >= 0 && cat.graphicsTabIndex < count)
+        {
+            BuildGraphicsPage(tabPages[cat.graphicsTabIndex].transform);
+        }
 
         BottomButton(panel, "돌아가기", false, false, cat.iconBack, CancelSettings);
         BottomButton(panel, "적용", true, true, cat.iconConfirm, ApplySettings);
@@ -56,6 +63,58 @@ public partial class TitleMenu
     {
         bgmSlider = SoundRow(page, 0, cat.bgmIcon, "배경음", out bgmValue);
         sfxSlider = SoundRow(page, 1, cat.sfxIcon, "효과음", out sfxValue);
+    }
+
+    private void BuildGraphicsPage(Transform page)
+    {
+        shakeButtons = ChoiceRow(page, 0, "화면 흔들림 세기", new[] { "끄기", "50%", "100%" }, i => { shakeChoice = i; RefreshChoices(); });
+        flashButtons = ChoiceRow(page, 1, "화면 번쩍임 줄이기", new[] { "켜기", "끄기" }, i => { flashChoice = i; RefreshChoices(); });
+    }
+
+    // 이름 + 선택 버튼 한 줄 (고른 버튼은 초록, 나머지는 갈색)
+    private Image[] ChoiceRow(Transform page, int row, string title, string[] choices, System.Action<int> onPick)
+    {
+        float top = 20f + row * cat.settingRowHeight;
+        Text label = Label(title, page, title, cat.settingFontSize, cat.lightTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, Vector2.zero, true);
+        Place(label.rectTransform, 20f, top, new Vector2(cat.choiceLeft - 40f, cat.choiceButtonSize.y));
+        Image[] images = new Image[choices.Length];
+        for (int i = 0; i < choices.Length; i++)
+        {
+            int index = i;
+            Button b = MakeButton(title + " " + choices[i], page, choices[i], cat.settingFontSize, false, Center, Vector2.zero, cat.choiceButtonSize, () => onPick(index));
+            images[i] = (Image)b.targetGraphic;
+            Vector2 anchor = new Vector2(0f, 1f);
+            RectTransform r = (RectTransform)b.transform;
+            r.anchorMin = r.anchorMax = anchor;               // 버튼은 커졌다 작아지므로 가운데 기준으로 배치
+            r.anchoredPosition = new Vector2(cat.choiceLeft + i * (cat.choiceButtonSize.x + cat.choiceGap) + cat.choiceButtonSize.x * 0.5f, -top - cat.choiceButtonSize.y * 0.5f);
+        }
+        return images;
+    }
+
+    private void SetChoices(float shakeScale, bool reduceFlash)
+    {
+        shakeChoice = 0;
+        for (int i = 1; i < ShakeScales.Length; i++)
+            if (Mathf.Abs(ShakeScales[i] - shakeScale) < Mathf.Abs(ShakeScales[shakeChoice] - shakeScale)) shakeChoice = i;
+        flashChoice = reduceFlash ? 0 : 1;
+        RefreshChoices();
+    }
+
+    private void RefreshChoices()
+    {
+        PaintChoices(shakeButtons, shakeChoice);
+        PaintChoices(flashButtons, flashChoice);
+    }
+
+    private void PaintChoices(Image[] buttons, int picked)
+    {
+        for (int i = 0; i < buttons.Length; i++)
+        {
+            Sprite s = Sliced(i == picked ? cat.buttonGreen : cat.buttonBrown, cat.objectPanelBorder);
+            if (s != null) buttons[i].sprite = s;
+            Text t = buttons[i].GetComponentInChildren<Text>();
+            if (t != null) t.color = i == picked ? Color.white : cat.lightTextColor;
+        }
     }
 
     private Slider SoundRow(Transform page, int row, Sprite icon, string title, out Text valueText)
@@ -127,6 +186,7 @@ public partial class TitleMenu
             sfxSlider.SetValueWithoutNotify(MenuCatalog.SavedSfxVolume);
             OnVolumeChanged();
         }
+        if (shakeButtons != null) SetChoices(MenuCatalog.SavedShakeScale, MenuCatalog.SavedReduceFlash);
         toast.gameObject.SetActive(false);
         SelectTab(Mathf.Clamp(cat.startTabIndex, 0, cat.settingTabs.Length - 1));
     }
@@ -153,6 +213,7 @@ public partial class TitleMenu
 
     private void ResetSettings()
     {
+        if (shakeButtons != null) SetChoices(cat.defaultShakeScale, cat.defaultReduceFlash);
         if (bgmSlider == null)
             return;
         bgmSlider.value = cat.defaultBgmVolume;
@@ -165,8 +226,13 @@ public partial class TitleMenu
         {
             PlayerPrefs.SetFloat(MenuCatalog.BgmKey, bgmSlider.value);
             PlayerPrefs.SetFloat(MenuCatalog.SfxKey, sfxSlider.value);
-            PlayerPrefs.Save();
         }
+        if (shakeButtons != null)
+        {
+            PlayerPrefs.SetFloat(MenuCatalog.ShakeKey, ShakeScales[shakeChoice]);
+            PlayerPrefs.SetInt(MenuCatalog.ReduceFlashKey, flashChoice == 0 ? 1 : 0);
+        }
+        PlayerPrefs.Save();
         toast.gameObject.SetActive(true);
         toastUntil = Time.unscaledTime + cat.toastTime;
     }

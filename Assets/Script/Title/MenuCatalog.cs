@@ -34,6 +34,12 @@ public class MenuCatalog : ScriptableObject
     public static float SavedBgmVolume => PlayerPrefs.GetFloat(BgmKey, Instance.defaultBgmVolume);
     public static float SavedSfxVolume => PlayerPrefs.GetFloat(SfxKey, Instance.defaultSfxVolume);
 
+    // 그래픽 설정: 화면 흔들림 배율(0 / 0.5 / 1), 화면 번쩍임 줄이기
+    public const string ShakeKey = "ScreenShakeScale";
+    public const string ReduceFlashKey = "ReduceScreenFlash";
+    public static float SavedShakeScale => Mathf.Clamp01(PlayerPrefs.GetFloat(ShakeKey, Instance.defaultShakeScale));
+    public static bool SavedReduceFlash => PlayerPrefs.GetInt(ReduceFlashKey, Instance.defaultReduceFlash ? 1 : 0) != 0;
+
     // ---------------- 데이터 ----------------
     [Serializable]
     public class CharacterEntry
@@ -124,6 +130,7 @@ public class MenuCatalog : ScriptableObject
 
     [Header("# 설정 탭 (실제 옵션이 있는 탭만 내용이 생김)")]
     public string[] settingTabs = { "게임", "그래픽", "사운드", "조작", "기타" };
+    [Min(0)] public int graphicsTabIndex = 1;                    // 화면 흔들림·번쩍임 줄이기가 들어가는 탭
     [Min(0)] public int soundTabIndex = 2;                       // 배경음·효과음 볼륨이 들어가는 탭
     [Min(0)] public int startTabIndex = 2;                       // 설정을 열었을 때 먼저 보이는 탭
 
@@ -134,6 +141,10 @@ public class MenuCatalog : ScriptableObject
     [Range(0f, 1f)] public float defaultSfxVolume = 0.5f;
     public AudioClip clickSound;                                 // 메뉴 버튼 소리. 비우면 타이틀의 기존 시작 버튼 소리
     [Min(0f)] public float clickVolumeScale = 0.4f;             // 버튼 소리 = 효과음 볼륨 x 이 값
+
+    [Header("# 그래픽 (기본값 버튼이 되돌리는 값, 처음 실행할 때의 값)")]
+    [Range(0f, 1f)] public float defaultShakeScale = 1f;         // 화면 흔들림 세기 (0 끄기 / 0.5 / 1)
+    public bool defaultReduceFlash = false;                      // 화면 번쩍임 줄이기
 
     [Header("# 타이틀 씬 (새 메뉴가 대신하는 기존 오브젝트 이름, 실행할 때 숨김)")]
     public string[] hiddenTitleObjects = { };
@@ -295,6 +306,9 @@ public class MenuCatalog : ScriptableObject
     public Vector2 settingsPanelPosition = new Vector2(190f, -10f);
     public Vector2 settingsPanelSize = new Vector2(1180f, 640f);
     public float settingRowHeight = 110f;
+    public float choiceLeft = 420f;                              // 그래픽 탭 선택 버튼 시작 위치
+    public Vector2 choiceButtonSize = new Vector2(190f, 72f);
+    public float choiceGap = 16f;
     public Vector2 sliderSize = new Vector2(520f, 34f);
     public Vector2 sliderHandleSize = new Vector2(30f, 52f);
     [Min(1)] public int settingFontSize = 32;

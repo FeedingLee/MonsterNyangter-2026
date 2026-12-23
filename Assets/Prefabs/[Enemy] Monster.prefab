@@ -57,7 +57,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: fc0295cd3951f074f9cc6e9d686ac3b4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -194,6 +194,8 @@ MonoBehaviour:
   - {fileID: 22100000, guid: 030bee21c1a4e0a43a1b95b3a220ad6d, type: 2}
   - {fileID: 22100000, guid: 6983fcafac4fe7148be7953be157e23b, type: 2}
   target: {fileID: 0}
+  expSpawnRange: 0
+  expSpawnIndex: 0
 --- !u!114 &5685178228215475869
 MonoBehaviour:
   m_ObjectHideFlags: 0

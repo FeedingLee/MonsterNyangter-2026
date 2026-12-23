@@ -22,7 +22,6 @@ public class ColonyNest : MonoBehaviour
     private SpriteRenderer barFillRenderer;
     private GameObject barRoot;
     private float barWidth;
-    private float flashUntil;
     private RunConfig rc;
 
     public static ColonyNest Create(Vector2 position, float hp, Sprite[] frames, ColonySystem.Group guards)
@@ -45,6 +44,7 @@ public class ColonyNest : MonoBehaviour
         nest.body.sprite = frames != null && frames.Length > 0 ? frames[0] : null;
         nest.body.sortingLayerName = rc.colonySortingLayer;   // 몬스터와 같은 층 (몬스터보다 뒤 순서)
         nest.body.sortingOrder = rc.colonyNestSortingOrder;
+        if (WeaponSynergy.Data.hitMaterial != null) nest.body.sharedMaterial = WeaponSynergy.Data.hitMaterial;   // 피격 플래시 재질
 
         Rigidbody2D rb = go.AddComponent<Rigidbody2D>();
         rb.bodyType = RigidbodyType2D.Kinematic;              // 움직이지 않음, 밀리지 않음
@@ -137,7 +137,7 @@ public class ColonyNest : MonoBehaviour
                 frameTime += Time.deltaTime * rc.colonyNestFps;
                 body.sprite = frames[(int)frameTime % frames.Length];
             }
-            body.color = Time.time < flashUntil ? rc.colonyHitFlashColor : Color.white;   // 맞으면 잠깐 밝게
+            body.color = Color.white;                        // 피격 표시는 흰 플래시 (HitFeedback)
         }
     }
 
@@ -163,7 +163,7 @@ public class ColonyNest : MonoBehaviour
         health -= damage;
         DamageNumber.Add(body, damage);
         SpriteFx.HitSpark(transform.position + Vector3.up * 0.5f);
-        flashUntil = Time.time + 0.08f;
+        HitFeedback.Play(HitGrade.Weak, transform.position, body);   // 흰 플래시·찌그러짐
         if (Guards != null) Guards.Alert();                  // 둥지를 공격하면 호위 무리도 추적 시작
         UpdateBar();
         if (health <= 0f) Break();

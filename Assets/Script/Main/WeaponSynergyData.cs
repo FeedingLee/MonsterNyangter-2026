@@ -70,11 +70,37 @@ public class WeaponSynergyData : ScriptableObject
     [Min(0f)] public float beamAfterTime = 0.5f;                     // 활: 지나간 자리 빛줄기 잔상 시간
     [Min(0f)] public float awakenFlashTime = 0.1f;                   // 대검·랜스: 화면 흰 번쩍임 시간
 
-    [Header("# 화면 흔들림")]
-    [Min(0f)] public float shakeWeakPower = 0.1f;                    // 약: 무기 전용 스킬, 필살기
-    [Min(0f)] public float shakeWeakTime = 0.15f;
-    [Min(0f)] public float shakeStrongPower = 0.25f;                 // 강: 각성 효과
+    [Header("# 화면 흔들림 (게이지 방식: 실제 흔들림 = 게이지 제곱 x 최대 거리)")]
+    [Min(0f)] public float shakeWeakPower = 0.1f;                    // 약: 강타, 필살기 발동 (월드 거리)
+    [Min(0f)] public float shakeWeakTime = 0.15f;                    // 0보다 크면 됨 (길이는 shakeDecay가 정함)
+    [Min(0f)] public float shakeStrongPower = 0.25f;                 // 강: 극타, 정밀 저격
     [Min(0f)] public float shakeStrongTime = 0.3f;
+    [Min(0.1f)] public float shakeDecay = 3f;                        // 게이지가 1초에 줄어드는 양 (클수록 짧게 흔들림)
+    [Min(0.01f)] public float shakeMaxOffset = 0.35f;                // 흔들림이 겹쳐도 넘지 않는 최대 거리 (월드)
+
+    [Header("# 타격감: 피격 플래시·찌그러짐")]
+    public Material hitMaterial;                                     // 흰색 섞기·찌그러짐 재질 (HitSprite.mat, 군락 둥지에 사용)
+    [Min(0f)] public float flashTime = 0.08f;                        // 맞은 대상이 하얗게 보이는 시간
+    [Min(0f)] public float flashMinInterval = 0.2f;                  // 같은 대상의 플래시·찌그러짐 시작 간격
+    public Vector2 squashScale = new Vector2(1.2f, 0.8f);            // 찌그러짐 배율 (가로, 세로). 그림만 변형
+    [Min(0f)] public float squashTime = 0.1f;                        // 원래 모양으로 돌아오는 시간
+
+    [Header("# 타격감: 히트스톱 (실제 시간)")]
+    [Min(0f)] public float hitStopStrong = 0.04f;                    // 강타
+    [Min(0f)] public float hitStopMax = 0.08f;                       // 극타
+    [Min(0f)] public float hitStopCooldown = 0.3f;                   // 끝난 뒤 새 히트스톱을 무시하는 시간
+    [Range(0.001f, 0.5f)] public float hitStopTimeScale = 0.02f;     // 히트스톱 중 게임 속도 (0이면 일시정지와 구분할 수 없어 쓰지 않음)
+
+    [Header("# 타격감: 처치")]
+    [Min(0f)] public float killFadeTime = 0.45f;                     // 일반 몬스터가 쓰러지며 투명해지는 시간 (0이면 없음)
+    [Min(0f)] public float killShardSize = 0.8f;                     // 일반 처치 파편 크기
+    [Min(0f)] public float killShardBigSize = 2.2f;                  // 엘리트·대장·중간보스 처치 파편 크기
+    [Min(1)] public int killShardLimit = 6;                          // 0.25초 동안 나오는 파편 최대 개수
+
+    [Header("# 화면 전체 번쩍임")]
+    [Range(0f, 1f)] public float flashMaxAlpha = 0.6f;               // 최대 밝기
+    [Min(0f)] public float flashCooldown = 0.5f;                     // 끝난 뒤 새 번쩍임을 무시하는 시간
+    [Range(0f, 1f)] public float flashReduceMul = 0.3f;              // 설정 「화면 번쩍임 줄이기」를 켰을 때 밝기 배율
 
     [Header("# 각성 효과음 (비우면 기존 효과음)")]
     public AudioClip cleaveSound;

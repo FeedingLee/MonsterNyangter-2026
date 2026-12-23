@@ -6,6 +6,8 @@ Shader "MonNyang/MiniBoss Sprite"
     {
         [PerRendererData] _MainTex ("Sprite", 2D) = "white" {}
         _Cutoff ("잘라 낼 알파", Range(0, 1)) = 0.45
+        [HideInInspector] _FlashAmount ("흰색 섞기 (HitFeedback)", Range(0, 1)) = 0
+        [HideInInspector] _Squash ("찌그러짐: 기준 x, 기준 y, 가로 증가, 세로 증가 (월드)", Vector) = (0, 0, 0, 0)
     }
     SubShader
     {
@@ -23,6 +25,8 @@ Shader "MonNyang/MiniBoss Sprite"
 
             sampler2D _MainTex;
             fixed _Cutoff;
+            fixed _FlashAmount;
+            float4 _Squash;
 
             struct appdata { float4 vertex : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
             struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
@@ -30,7 +34,9 @@ Shader "MonNyang/MiniBoss Sprite"
             v2f vert (appdata v)
             {
                 v2f o;
-                o.pos = UnityObjectToClipPos(v.vertex);
+                float4 w = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1));
+                w.xy += (w.xy - _Squash.xy) * _Squash.zw;          // 피격 찌그러짐: 발밑 기준, 그림만
+                o.pos = mul(UNITY_MATRIX_VP, w);
                 o.uv = v.uv;
                 o.color = v.color;
                 return o;
@@ -41,7 +47,9 @@ Shader "MonNyang/MiniBoss Sprite"
                 fixed4 c = tex2D(_MainTex, i.uv);
                 clip(c.a - _Cutoff);
                 c.a = 1;
-                return c * i.color;
+                c *= i.color;
+                c.rgb = lerp(c.rgb, 1, _FlashAmount);              // 피격 흰색 플래시 (투명도는 유지)
+                return c;
             }
             ENDCG
         }

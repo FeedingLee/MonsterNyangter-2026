@@ -64,12 +64,14 @@ public static class SynergyAwakening
     }
 
     // a → b 직선 위(폭 width) 적에게 피해 1회
-    public static void HitLine(Vector3 a, Vector3 b, float width, float damage)
+    // 반환: 맞은 대상 수
+    public static int HitLine(Vector3 a, Vector3 b, float width, float damage)
     {
         Vector2 diff = b - a;
         float length = Mathf.Max(0.1f, diff.magnitude);
         float angle = Mathf.Atan2(diff.y, diff.x) * Mathf.Rad2Deg;
         Collider2D[] hits = Physics2D.OverlapBoxAll((a + b) * 0.5f, new Vector2(length + width, width), angle);
+        int struck = 0;
 
         HashSet<Object> done = new HashSet<Object>();
         foreach (Collider2D col in hits)
@@ -77,27 +79,30 @@ public static class SynergyAwakening
             Enemy enemy = col.GetComponent<Enemy>();
             if (enemy != null && done.Add(enemy))
             {
+                if (enemy.IsAlive) struck++;
                 enemy.TakeDamage(GimmickCards.SynergyDamage(damage, enemy.HuntKind));   // 피해 증가만
                 continue;
             }
             ColonyNest nest = col.GetComponentInParent<ColonyNest>();
             if (nest != null)
             {
-                if (done.Add(nest) && nest.IsLive) nest.TakeDamage(GimmickCards.SynergyDamage(damage, GimmickCards.TargetKind.Mob));   // 군락 둥지
+                if (done.Add(nest) && nest.IsLive) { struck++; nest.TakeDamage(GimmickCards.SynergyDamage(damage, GimmickCards.TargetKind.Mob)); }   // 군락 둥지
                 continue;
             }
             MiniBoss miniBoss = col.GetComponentInParent<MiniBoss>();
             if (miniBoss != null)
             {
-                if (done.Add(miniBoss)) miniBoss.TakeDamage(Mathf.Min(GimmickCards.SynergyDamage(damage, GimmickCards.TargetKind.MiniBoss), BossHitCap));
+                if (done.Add(miniBoss) && miniBoss.IsLive) { struck++; miniBoss.TakeDamage(Mathf.Min(GimmickCards.SynergyDamage(damage, GimmickCards.TargetKind.MiniBoss), BossHitCap)); }
                 continue;
             }
             BossPattern boss = col.GetComponentInParent<BossPattern>();
             if (boss != null && done.Add(boss))
             {
+                if (boss.isBossLive) struck++;
                 DamageBoss(boss, GimmickCards.SynergyDamage(damage, GimmickCards.TargetKind.Boss));
             }
         }
+        return struck;
     }
 
     public static void PlaySound(AudioClip clip, AudioManager.Sfx fallback)
@@ -113,11 +118,16 @@ public static class SynergyAwakening
         fx.Init(canvas.transform, duration);
     }
 
-    // 화면 전체 흰 번쩍임 (unscaled)
+    private static float flashReadyAt;                       // 이 시각(실제 시간) 전에는 새 번쩍임 무시
+
+    // 화면 전체 흰 번쩍임 (unscaled). 밝기는 flashMaxAlpha까지, 끝난 뒤 flashCooldown초 동안 무시, 설정 「화면 번쩍임 줄이기」 적용
     public static void ScreenFlash(float time, float alpha = 0.75f)
     {
-        if (time <= 0f)
+        if (time <= 0f || Time.unscaledTime < flashReadyAt)
             return;
+        WeaponSynergyData d = WeaponSynergy.Data;
+        flashReadyAt = Time.unscaledTime + time + d.flashCooldown;
+        alpha = Mathf.Min(alpha, d.flashMaxAlpha) * (MenuCatalog.SavedReduceFlash ? d.flashReduceMul : 1f);
         Canvas canvas = RunUI.CreateCanvas("Screen Flash", 46, false);
         Image image = RunUI.Panel("Flash", canvas.transform, new Color(1f, 1f, 1f, alpha), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(4000f, 4000f));
         image.sprite = null;
@@ -351,6 +361,7 @@ public class SynergyProjectile : MonoBehaviour
     public bool bossHitSparks;                // 보스 다단히트마다 타격 불꽃
     private int hitCount;
     private float nextTrail;
+    public System.Action onHit;               // 적중할 때마다 호출 (타격 등급: 첫 적중만 강타·극타)
 
     private Rigidbody2D rigid;
     private readonly HashSet<Object> hitTargets = new HashSet<Object>();
@@ -534,6 +545,7 @@ public class SynergyProjectile : MonoBehaviour
     private void CountHit()
     {
         hitCount++;
+        onHit?.Invoke();
         if (maxHits > 0 && hitCount >= maxHits)
         {
             Destroy(gameObject);

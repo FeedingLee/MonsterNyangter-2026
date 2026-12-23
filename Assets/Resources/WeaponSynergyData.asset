@@ -60,6 +60,24 @@ MonoBehaviour:
   shakeWeakTime: 0.15
   shakeStrongPower: 0.25
   shakeStrongTime: 0.3
+  shakeDecay: 3
+  shakeMaxOffset: 0.35
+  hitMaterial: {fileID: 2100000, guid: fc0295cd3951f074f9cc6e9d686ac3b4, type: 2}
+  flashTime: 0.08
+  flashMinInterval: 0.2
+  squashScale: {x: 1.2, y: 0.8}
+  squashTime: 0.1
+  hitStopStrong: 0.04
+  hitStopMax: 0.08
+  hitStopCooldown: 0.3
+  hitStopTimeScale: 0.02
+  killFadeTime: 0.45
+  killShardSize: 0.8
+  killShardBigSize: 2.2
+  killShardLimit: 6
+  flashMaxAlpha: 0.6
+  flashCooldown: 0.5
+  flashReduceMul: 0.3
   cleaveSound: {fileID: 0}
   beamSound: {fileID: 0}
   bladeStormSound: {fileID: 0}

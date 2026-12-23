@@ -37,10 +37,12 @@ public static class CombatUtil
     // 원 안의 몬스터와 보스에게 바로 피해
     // scaleWithBuff: 공격력 버프 적용 여부, ignoreBossCap: 보스 1회 피해 상한 무시 (폭탄 통)
     // knockChance: 넉백 확률 (0이면 넉백 없음)
-    public static void DamageInCircle(Vector3 center, float radius, float damage, bool scaleWithBuff = true, bool ignoreBossCap = false, float knockChance = 0f)
+    // 반환: 맞은 대상 수 (타격 등급 연출은 1 이상일 때만)
+    public static int DamageInCircle(Vector3 center, float radius, float damage, bool scaleWithBuff = true, bool ignoreBossCap = false, float knockChance = 0f)
     {
         float hitDamage = scaleWithBuff ? damage * PlayerBuff.Damage : damage;
         HashSet<Object> done = new HashSet<Object>();
+        int hits = 0;
         object strike = new object();                       // 이번 범위 공격 1회 (생명의 일격: 맞은 적 모두에게)
 
         foreach (Collider2D col in Physics2D.OverlapCircleAll(center, radius))
@@ -53,6 +55,7 @@ public static class CombatUtil
                     // 플레이어 공격(공격력 배율 적용)만 전투 기믹 적용. 무기 스킬 등 범위 공격은 메인무기 공격으로 봄
                     float d = scaleWithBuff ? GimmickCards.ModifyHit(hitDamage, true, enemy.HuntKind, strike) : hitDamage;
                     bool wasAlive = enemy.IsAlive;
+                    if (wasAlive) hits++;
                     enemy.TakeDamage(d, knockChance);
                     if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive);
                 }
@@ -64,6 +67,7 @@ public static class CombatUtil
             {
                 if (done.Add(nest) && nest.IsLive)
                 {
+                    hits++;
                     float d = scaleWithBuff ? GimmickCards.ModifyHit(hitDamage, true, GimmickCards.TargetKind.Mob, strike) : hitDamage;   // 군락 둥지 (사냥 본능 없음)
                     nest.TakeDamage(d);
                     if (scaleWithBuff) GimmickCards.AfterHit(nest.transform.position, d, false);   // 처치 폭발 없음
@@ -78,6 +82,7 @@ public static class CombatUtil
                 {
                     float d = scaleWithBuff ? GimmickCards.ModifyHit(hitDamage, true, GimmickCards.TargetKind.MiniBoss, strike) : hitDamage;
                     bool wasAlive = miniBoss.IsLive;
+                    if (wasAlive) hits++;
                     miniBoss.TakeDamage(d, knockChance);
                     if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(miniBoss.transform.position, d, !miniBoss.IsLive);
                 }
@@ -87,18 +92,21 @@ public static class CombatUtil
             BossPattern boss = col.GetComponentInParent<BossPattern>();
             if (boss != null && done.Add(boss))
             {
+                if (boss.isBossLive) hits++;
                 float d = scaleWithBuff ? GimmickCards.ModifyHit(hitDamage, true, GimmickCards.TargetKind.Boss, strike) : hitDamage;
                 boss.TakeDamage(d, ignoreBossCap);
                 if (scaleWithBuff) GimmickCards.AfterHit(boss.transform.position, d, false);
             }
         }
+        return hits;
     }
 
     // 원 안 광역 피해: 일반 몬스터와 보스·중간보스 피해 수치를 따로 (정밀 저격, 강철의 영역)
     // 공통 규칙: 공격력·기믹 적용, 연쇄 번개 적중 수·처치 폭발 포함, 보스·중간보스 1회 상한 적용
-    public static void DamageInCircleSplit(Vector3 center, float radius, float mobDamage, float bossDamage, float knockChance = 0f)
+    public static int DamageInCircleSplit(Vector3 center, float radius, float mobDamage, float bossDamage, float knockChance = 0f)
     {
         HashSet<Object> done = new HashSet<Object>();
+        int hits = 0;
         object strike = new object();
         float buff = PlayerBuff.Damage;
         foreach (Collider2D col in Physics2D.OverlapCircleAll(center, radius))
@@ -110,6 +118,7 @@ public static class CombatUtil
                 {
                     float d = GimmickCards.ModifyHit(mobDamage * buff, true, enemy.HuntKind, strike);
                     bool wasAlive = enemy.IsAlive;
+                    if (wasAlive) hits++;
                     enemy.TakeDamage(d, knockChance);
                     if (wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive);
                 }
@@ -120,6 +129,7 @@ public static class CombatUtil
             {
                 if (done.Add(nest) && nest.IsLive)
                 {
+                    hits++;
                     float d = GimmickCards.ModifyHit(mobDamage * buff, true, GimmickCards.TargetKind.Mob, strike);   // 군락 둥지: 일반 몬스터 피해
                     nest.TakeDamage(d);
                     GimmickCards.AfterHit(nest.transform.position, d, false);
@@ -133,6 +143,7 @@ public static class CombatUtil
                 {
                     float d = Mathf.Min(GimmickCards.ModifyHit(bossDamage * buff, true, GimmickCards.TargetKind.MiniBoss, strike), SynergyAwakening.BossHitCap);
                     bool wasAlive = miniBoss.IsLive;
+                    if (wasAlive) hits++;
                     miniBoss.TakeDamage(d, knockChance);
                     if (wasAlive) GimmickCards.AfterHit(miniBoss.transform.position, d, !miniBoss.IsLive);
                 }
@@ -141,11 +152,13 @@ public static class CombatUtil
             BossPattern bossPattern = col.GetComponentInParent<BossPattern>();
             if (bossPattern != null && done.Add(bossPattern))
             {
+                if (bossPattern.isBossLive) hits++;
                 float d = GimmickCards.ModifyHit(bossDamage * buff, true, GimmickCards.TargetKind.Boss, strike);
                 SynergyAwakening.DamageBoss(bossPattern, d);
                 GimmickCards.AfterHit(bossPattern.transform.position, d, false);
             }
         }
+        return hits;
     }
 
     // 원 안의 적 이동 불가 (보스는 이동만 멈추고 원거리 패턴은 계속)

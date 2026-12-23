@@ -225,7 +225,6 @@ public class RunConfig : ScriptableObject
     public float colonyBarGap = 0.2f;
     [Range(0.2f, 1.2f)] public float colonyBarHeight = 0.72f;    // 체력 바 높이 = 그림 칸 높이 x 이 값 (칸 위쪽 여백 제외)
     public Color colonyBarColor = new Color(0.9f, 0.22f, 0.16f, 1f);
-    public Color colonyHitFlashColor = new Color(1f, 0.75f, 0.75f, 1f);
     [Min(0f)] public float colonyBreakFxSize = 2.5f;
     [Min(0f)] public float colonyBreakFadeTime = 0.6f;
     public AudioClip colonyBreakSound;                           // 파괴 효과음 ([MHS] Anj_Rock)

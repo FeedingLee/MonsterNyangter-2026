@@ -20,6 +20,10 @@ public class Bullet : MonoBehaviour
     // 이 공격의 넉백 확률 (음수 = 지정 안 함 → 메인무기 좌클릭 확률). Init 때 지워지고, 공격을 만든 쪽이 지정
     public float KnockChance { get; set; } = -1f;
 
+    // 타격 등급: 강타·극타는 이 공격의 첫 적중만, 나머지 적중은 약타. Init 때 약타로 돌아가고, 공격을 만든 쪽이 지정
+    private HitGrade grade;
+    public void SetGrade(HitGrade value) => grade = value;
+
     // 쌍둥이 무기: 같은 발사(1회)로 나간 투사체 묶음 번호 (0 = 묶음 없음)
     public int VolleyId { get; set; }
     private static int volleyCounter;
@@ -134,6 +138,7 @@ public class Bullet : MonoBehaviour
         hitTargets.Clear();
         SubWeapon = false;
         KnockChance = -1f;
+        grade = HitGrade.Weak;
         VolleyId = 0;
         TwinBlade = false;
         OrbitScaled = false;
@@ -167,6 +172,12 @@ public class Bullet : MonoBehaviour
     public void NotifyHit(GameObject target)
     {
         Hit?.Invoke(target);
+        if (grade != HitGrade.Weak)
+        {
+            HitGrade first = grade;
+            grade = HitGrade.Weak;                           // 다음 적중부터 약타
+            HitFeedback.Play(first, target.transform.position);
+        }
     }
 
     public void RegisterHit(GameObject target)

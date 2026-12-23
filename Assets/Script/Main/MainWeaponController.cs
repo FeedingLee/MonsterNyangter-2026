@@ -905,6 +905,18 @@ public class MainWeaponController : MonoBehaviour
         bullet.IsHarmless = !harmful;
     }
 
+    // 여러 번 맞는 투사체용: 첫 적중 때만 등급 연출
+    private static System.Action FirstHit(HitGrade grade)
+    {
+        bool struck = false;
+        return () =>
+        {
+            if (struck) return;
+            struck = true;
+            HitFeedback.Play(grade, GameManager.instance.player.transform.position);
+        };
+    }
+
     // 이미 겹쳐 있는 적도 이번 공격에 다시 맞도록 충돌을 새로 시작
     // (관통 값을 -100으로 둔 공격만 사용. 콜라이더를 꺼도 Area 이탈로 꺼지지 않음)
     private void Rehit(Bullet bullet)
@@ -1590,7 +1602,6 @@ public class MainWeaponController : MonoBehaviour
             yield break;
 
         UseDashCharge(data.dashCooldown);                       // 각성이면 충전 1회 소모 (최대 2회 연속)
-        CameraShake.Weak();
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Weapon_Melee);
         SpriteFx.DualDash(transform.position, aimDir);           // 돌진 베기 궤적 + 흙먼지
         if (awakening)
@@ -1599,12 +1610,12 @@ public class MainWeaponController : MonoBehaviour
             SynergyAwakening.ScreenDim(0.3f, 0.08f, 0.4f);                         // 화면이 살짝 어두워졌다가 밝아짐
             SpriteFx.LightningStrikes(sd.lightningCount);                          // 화면 안 번개 내리꽂힘 (effect_2)
             SynergyAwakening.ScreenFlash(sd.lightningFlashTime);                    // 화면 흰 번쩍임
-            CameraShake.Strong();
         }
 
         // 칼이 「무기·총알 크기」만큼 바깥에서 도므로 회전 판정도 같은 비율로 (보이는 칼 위치와 일치)
         Bullet hit = CreateHitArea("Dash Spin Hit", transform.position, transform, s.dashHitRadius * WeaponSizeScale, dashDamage);   // 무기 숙련
         hit.KnockChance = GimmickCatalog.Instance.knockDualSkill;
+        hit.SetGrade(HitGrade.Strong);                          // 돌진 첫 적중: 강타
 
         float angle = BladeAngle(0);
         float elapsed = 0f;
@@ -1684,7 +1695,6 @@ public class MainWeaponController : MonoBehaviour
                 EndRainTargeting();
                 mouseHoldValid = false;              // 위치 지정 클릭으로 기본 공격이 나가지 않도록
                 StartSkillCooldown(data.rainCooldown);
-                CameraShake.Weak();
                 StartCoroutine(ArrowRain(mouseWorld));
             }
             else if (rightClicked || SkillPressed)
@@ -1794,13 +1804,19 @@ public class MainWeaponController : MonoBehaviour
         float endTime = Time.time + s.rainDuration;
         float nextTick = Time.time;
         float arrowBudget = 0f;
+        bool struck = false;                                 // 첫 적중만 강타
 
         while (Time.time < endTime)
         {
             if (Time.time >= nextTick)
             {
                 // 틱마다 범위 안에 있는 모든 적에게 직접 피해 (충돌 이벤트에 의존하지 않아 머무는 동안 계속 맞음)
-                CombatUtil.DamageInCircle(center, s.rainRadius, MainDamage * s.rainTickDamageMultiplier * ExtraCards.WeaponSkillScale, true, false, GimmickCatalog.Instance.knockBowRain);
+                int hits = CombatUtil.DamageInCircle(center, s.rainRadius, MainDamage * s.rainTickDamageMultiplier * ExtraCards.WeaponSkillScale, true, false, GimmickCatalog.Instance.knockBowRain);
+                if (hits > 0 && !struck)
+                {
+                    struck = true;
+                    HitFeedback.Play(HitGrade.Strong, center);
+                }
                 nextTick += s.rainTickInterval;
             }
 
@@ -2003,6 +2019,7 @@ public class MainWeaponController : MonoBehaviour
         slug.maxHits = 0;                                    // 무한 관통 (튕기는 동안에도)
         slug.bossHits = Mathf.Max(1, s.awakenBossHits);
         slug.bossHitSparks = true;
+        slug.onHit = FirstHit(HitGrade.Strong);              // 첫 적중만 강타
         slug.sparkTrail = true;                              // 빛 입자 꼬리
         slug.gameObject.AddComponent<SlugTrailFx>();         // 금빛 궤적 + 바람결
         SpriteFx.Muzzle(MuzzlePoint(), aimDir, false);
@@ -2081,8 +2098,9 @@ public class MainWeaponController : MonoBehaviour
     private void SniperShot(HeavyBowgunMainSettings s, Vector3 point)
     {
         float scale = ExtraCards.WeaponSkillScale;
-        CombatUtil.DamageInCircleSplit(point, s.sniperRadius, data.sniperMobDamage * AttackScale * scale, data.sniperBossDamage * scale, GimmickCatalog.Instance.knockHbgSniper);
-        CameraShake.Strong();
+        int hits = CombatUtil.DamageInCircleSplit(point, s.sniperRadius, data.sniperMobDamage * AttackScale * scale, data.sniperBossDamage * scale, GimmickCatalog.Instance.knockHbgSniper);
+        if (hits > 0) HitFeedback.Play(HitGrade.Strong, point, null, false);   // 등급은 강타, 흔들림만 예외로 강 (쏠 때마다)
+        HitFeedback.Shake(WeaponSynergy.Data.shakeStrongPower);
         SpriteFx.StarBurst(point, s.sniperRadius * 1.3f);
         SpriteFx.HitSpark(point, 2f);
         if (s.sniperShotSound != null) AudioManager.instance.PlayClipFrom(s.sniperShotSound, s.sniperShotSoundStart);
@@ -2197,6 +2215,7 @@ public class MainWeaponController : MonoBehaviour
         bullet.position = transform.position;
         bullet.rotation = Quaternion.FromToRotation(Vector3.up, aimDir);
         bullet.GetComponent<Bullet>().Init(damage, pierce, aimDir);   // 관통 -1 = 무한 관통
+        if (!rapid) bullet.GetComponent<Bullet>().SetGrade(HitGrade.Strong);   // 중량탄: 발당 첫 적중만 강타
         bullet.GetComponent<Bullet>().KnockChance = rapid ? GimmickCatalog.Instance.knockHbgLight : GimmickCatalog.Instance.knockHbgHeavy;
         SpriteFx.Muzzle(MuzzlePoint(), aimDir, rapid);           // 총구 끝에서 불꽃 + 연기 + 탄 궤적
 
@@ -2622,8 +2641,9 @@ public class MainWeaponController : MonoBehaviour
 
         float slamR = s.slamRange * WeaponSizeScale;         // 「무기·총알 크기」만큼 범위 증가
         Vector3 center = player.transform.position + dir * slamR * 0.6f;
-        CombatUtil.DamageInCircle(center, slamR, GsBasicDamage * s.slamDamageMul, true, false, GimmickCatalog.Instance.knockGsLeft);   // 관통 무한
-        HitFeedback.Strong(center, slamR * 1.2f);
+        int hits = CombatUtil.DamageInCircle(center, slamR, GsBasicDamage * s.slamDamageMul, true, false, GimmickCatalog.Instance.knockGsLeft);   // 관통 무한
+        if (hits > 0) HitFeedback.Play(HitGrade.Strong, center);
+        SpriteFx.StarBurst(center, slamR * 1.2f);
         SpriteFx.GreatCharge(center, dir, 1);                // 땅 갈라짐
         StartCoroutine(FlashCircle(center, slamR * 2f, new Color(s.slamRangeColor.r, s.slamRangeColor.g, s.slamRangeColor.b, 0.5f), 0.25f));   // 맞은 범위
         RunUI.PlayOr(s.slamSound, AudioManager.Sfx.Weapon_GreatSword);
@@ -2638,7 +2658,8 @@ public class MainWeaponController : MonoBehaviour
         float speed = AttackSpeedFactor;
         float from = PivotAngle;
         RunUI.PlayOr(s.sweepSound, AudioManager.Sfx.Weapon_GreatSword);
-        HitFeedback.Weak(player.transform.position, s.sweepRange * WeaponSizeScale);
+        HitFeedback.Play(HitGrade.Weak, player.transform.position);   // 약타
+        SpriteFx.HitSpark(player.transform.position, Mathf.Max(0.5f, s.sweepRange * WeaponSizeScale * 0.5f));
         SynergyAwakening.ShockRing(player.transform.position, s.sweepRange * WeaponSizeScale * 2f, 0.25f);
         bool flipped = swordRenderer != null && swordRenderer.flipX;
         SetHit(sword, GsBasicDamage * s.sweepDamageMul, true);   // 대검 그림 판정이 지나가는 적에게 피해 (관통 무한)
@@ -2661,8 +2682,9 @@ public class MainWeaponController : MonoBehaviour
 
         float upperR = s.upperRange * WeaponSizeScale;       // 「무기·총알 크기」만큼 범위 증가
         Vector3 center = player.transform.position + dir * upperR * 0.6f;
-        CombatUtil.DamageInCircle(center, upperR, GsBasicDamage * s.upperDamageMul, true, false, GimmickCatalog.Instance.knockGsJust);
-        HitFeedback.Strong(center, upperR * 1.3f);
+        int hits = CombatUtil.DamageInCircle(center, upperR, GsBasicDamage * s.upperDamageMul, true, false, GimmickCatalog.Instance.knockGsJust);
+        if (hits > 0) HitFeedback.Play(HitGrade.Strong, center);
+        SpriteFx.StarBurst(center, upperR * 1.3f);
         SpriteFx.GreatSlash(center, dir, upperR * 1.6f);
         SpriteFx.BoostSpark(center, 1.2f);
         RunUI.PlayOr(s.justSuccessSound, AudioManager.Sfx.Weapon_Sniper);   // 삐융!
@@ -2765,7 +2787,6 @@ public class MainWeaponController : MonoBehaviour
         chargePulse = 1f;
 
         player.SetWeaponRooted(true);               // 모으는 동안 이동 불가
-        CameraShake.Weak();
         gsChargeAura = SpriteFx.ChargeAura(player.transform, 1.6f);   // 발밑 금빛 기둥 (캐릭터 뒤)
         chargeVisual.gameObject.SetActive(gsChargeAura == null);       // 시트가 없을 때만 원 표시
         chargeVisual.color = Settings.greatSword.chargeStages[0].color;
@@ -2831,6 +2852,7 @@ public class MainWeaponController : MonoBehaviour
         transform.localRotation = UpTowards(AimAngle);
         SetHit(sword, damage, true);
         sword.KnockChance = GimmickCatalog.Instance.knockGsSkill;
+        sword.SetGrade(HitGrade.Strong);                     // 모아 베기 첫 적중: 강타
         Rehit(sword);
 
         int stageIndex = gsStage;
@@ -2841,6 +2863,7 @@ public class MainWeaponController : MonoBehaviour
 
         SetHit(sword, damage, false);
         sword.KnockChance = -1f;                             // 다시 좌클릭 확률
+        sword.SetGrade(HitGrade.Weak);
         SpriteFx.GreatCharge(transform.position + aimDir, aimDir, stageIndex);   // 도착 지점 땅 솟음
         SpriteFx.GreatSlash(transform.position + aimDir * 1.2f, aimDir, 3.5f + stageIndex);
 
@@ -3193,7 +3216,6 @@ public class MainWeaponController : MonoBehaviour
                 ApplyLanceForm();
             }
             zoneChargeAura = SpriteFx.ChargeAura(player.transform, 1.6f);   // 발밑 바람 + 흙먼지
-            CameraShake.Weak();
             RunUI.PlayOr(RunConfig.Instance.skillActivateSound, AudioManager.Sfx.Weapon_ChargeMod);   // 스킬 발동 소리
         }
         else if (rightClicked || SkillPressed)
@@ -3256,7 +3278,6 @@ public class MainWeaponController : MonoBehaviour
         {
             BeginLiberation(s.dropDelay + s.zoneDuration);   // 각성 「대검 해방」: 투창부터 영역 종료까지 대검
         }
-        CameraShake.Weak();
         RunUI.PlayOr(s.throwSound, AudioManager.Sfx.Weapon_Melee);
     }
 
@@ -3353,11 +3374,13 @@ public class MainWeaponController : MonoBehaviour
 
         // 꽂히는 순간 큰 피해 (보스·중간보스 1회 피해는 160 이하)
         float impact = baseDamage * s.impactDamageMultiplier * damageMul;
-        CombatUtil.DamageInCircleSplit(center, radius, impact, impact, GimmickCatalog.Instance.knockLanceZone);
+        if (CombatUtil.DamageInCircleSplit(center, radius, impact, impact, GimmickCatalog.Instance.knockLanceZone) > 0)
+        {
+            HitFeedback.Play(HitGrade.Strong, center);       // 꽂힘: 강타 (파장은 약타)
+        }
         SpriteFx.StarBurst(center, radius * 1.2f);
         SynergyAwakening.ShockRing(center, radius * 2.6f, 0.4f);
         StartCoroutine(FlashCircle(center, radius * 2f, s.zoneWaveColor, 0.35f));
-        CameraShake.Weak();
         RunUI.PlayOr(s.impactSound, AudioManager.Sfx.Weapon_GreatSword);
 
         // 영역 유지 + 파장
@@ -3749,6 +3772,7 @@ public class MainWeaponController : MonoBehaviour
     private IEnumerator HeavenSplit()
     {
         WeaponSynergyData d = WeaponSynergy.Data;
+        HitFeedback.EndHitStop();                            // 히트스톱 중이면 먼저 끝냄 (느려진 속도를 원래 속도로 기억하지 않게)
         float previousScale = Time.timeScale;
         Time.timeScale = 0f;
         SynergyAwakening.PlaySound(d.cleaveSound, AudioManager.Sfx.Weapon_GreatSword);
@@ -3784,6 +3808,7 @@ public class MainWeaponController : MonoBehaviour
         yield return new WaitForSecondsRealtime(ScreenSlice.TotalTime(0.25f));
         Enemy.SliceKill = true;                                 // 이 피해로 쓰러진 몬스터는 두 동강 (숫자는 실제 피해)
         Enemy.SliceDuration = d.sliceKillDuration;
+        HitFeedback.Muted = true;                               // 극타 흔들림은 정지 해제 때 1번, 히트스톱은 더하지 않음
         foreach (Enemy enemy in FindObjectsOfType<Enemy>())
         {
             if (SynergyAwakening.OnScreen(enemy.transform.position, 0.3f))
@@ -3792,7 +3817,6 @@ public class MainWeaponController : MonoBehaviour
             }
         }
         Enemy.SliceKill = false;
-        CameraShake.Weak();
         SynergyAwakening.DamageMiniBossesOnScreen(d.cleaveBossDamage * 2f);   // 모두 한 대 (일반·중간보스·보스 같은 피해)
         BossPattern boss = BossPattern.Current;
         if (boss != null && boss.isActiveAndEnabled && SynergyAwakening.OnScreen(boss.transform.position, 2f))
@@ -3800,6 +3824,7 @@ public class MainWeaponController : MonoBehaviour
             SpriteFx.StarBurst(boss.transform.position, 5f);
             SynergyAwakening.DamageBoss(boss, d.cleaveBossDamage * 2f);   // 한 대 (2연타 없음)
         }
+        HitFeedback.Muted = false;
     }
 
     // 활+헤비보우건 「관통 섬광」: 활 끝에 빛을 모은 뒤 거대 관통 화살 (굵은 빛 궤적 + 빛 입자 꼬리 + 지나간 자리 빛줄기)
@@ -3822,13 +3847,13 @@ public class MainWeaponController : MonoBehaviour
             d.beamLength, -90f, d.beamHitDamage, 0, hitLayer, playerSprite);   // 화살 그림은 위를 향함
         beam.bossHits = d.beamHitCount;
         beam.bossHitSparks = true;                           // 다단히트마다 타격 불꽃
+        beam.onHit = FirstHit(HitGrade.Max);                 // 첫 적중만 극타
         beam.sparkTrail = true;                              // 빛 입자 꼬리
         beam.GetComponent<SpriteRenderer>().color = new Color(1f, 0.95f, 0.7f, 1f);
         SpriteFx.AttachArrowStreak(beam.transform, dir, d.beamLength);   // 화살 뒤로 뻗는 빛 줄기 (effect_2)
 
         SpriteFx.StarBurst(start, 1.6f);
         SynergyAwakening.PlaySound(d.beamSound, AudioManager.Sfx.Weapon_Sniper);
-        CameraShake.Strong();
 
         // 지나간 자리: 화살을 따라 늘어나는 속도선 줄기(effect_2) → beamAfterTime 동안 사라짐
         StreakLine wake = SpriteFx.Streak(start, start, 0.9f, new Color(1f, 0.95f, 0.75f, 0.85f));
@@ -3849,6 +3874,7 @@ public class MainWeaponController : MonoBehaviour
         if (bladeSprite == null && wind == null)
             return;
 
+        System.Action first = FirstHit(HitGrade.Strong);     // 칼날 전체에서 첫 적중만 강타
         for (int i = 0; i < d.stormBladeCount; i++)
         {
             float a = 360f * i / d.stormBladeCount + 15f;
@@ -3857,10 +3883,10 @@ public class MainWeaponController : MonoBehaviour
                 1.6f, wind != null ? 0f : -90f, d.stormBladeDamage, 0, hitLayer, playerSprite);   // 검풍은 오른쪽, 칼날 그림은 위를 향함
             blade.homing = true;
             blade.turnSpeed = d.stormTurnSpeed;
+            blade.onHit = first;
             blade.maxHits = d.stormPierce + 1;               // 유도 대상 포함 최대 pierce+1마리 (보스는 1자루당 1회)
         }
         SpriteFx.DualWhirl(player.transform, 3f);
-        CameraShake.Strong();
         SynergyAwakening.PlaySound(d.bladeStormSound, AudioManager.Sfx.Weapon_Melee);
     }
 
@@ -3873,9 +3899,11 @@ public class MainWeaponController : MonoBehaviour
 
         line.Burst(0.3f);                                    // 줄기 전체가 굵어지며 번쩍인 뒤 사라짐
         SpriteFx.StarBurst(end, 2.2f);
-        SynergyAwakening.HitLine(start, end, d.dashExplodeWidth, d.dashExplodeDamage);
+        if (SynergyAwakening.HitLine(start, end, d.dashExplodeWidth, d.dashExplodeDamage) > 0)
+        {
+            HitFeedback.Play(HitGrade.Max, end);             // 경로 폭발: 극타
+        }
         SynergyAwakening.PlaySound(d.flashDashSound, AudioManager.Sfx.Weapon_Sniper);
-        CameraShake.Strong();
     }
 
     // 쌍검 각성: 돌진 충전 (최대 dualDashCharge회, 쿨타임마다 1회 회복)
@@ -3941,7 +3969,10 @@ public class MainWeaponController : MonoBehaviour
 
         LanceMainSettings s = Settings.lance;
         Vector3 center = transform.position;
-        CombatUtil.DamageInCircle(center, s.parryRadius, MainDamage * s.parryDamageMultiplier, true, false, GimmickCatalog.Instance.knockLanceParry);
+        if (CombatUtil.DamageInCircle(center, s.parryRadius, MainDamage * s.parryDamageMultiplier, true, false, GimmickCatalog.Instance.knockLanceParry) > 0)
+        {
+            HitFeedback.Play(HitGrade.Strong, center);       // 패링 반격: 강타
+        }
         StartCoroutine(FlashCircle(center, s.parryRadius * 2f, s.parryColor, 0.25f));
         SpriteFx.Parry(center, s.parryRadius * 2f);             // 방패 + 충격 별
 

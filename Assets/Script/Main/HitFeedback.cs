@@ -1,17 +1,211 @@
-﻿using UnityEngine;
+﻿using System.Collections.Generic;
+using UnityEngine;
 
-// 타격 등급 연출 (히트스톱 없음)
-// 강타: 화면 약흔들림 + 큰 타격 불꽃 / 약타: 작은 타격 불꽃
-public static class HitFeedback
+// 타격 등급. 약타: 흔들림·히트스톱 없음 / 강타: 약 흔들림 + 짧은 히트스톱 / 극타: 강 흔들림 + 긴 히트스톱
+public enum HitGrade { Weak, Strong, Max }
+
+// 타격 등급 연출 (수치는 WeaponSynergyData '타격감' 인스펙터)
+// - 맞은 대상의 흰색 플래시·찌그러짐: 몬스터·중간보스·보스·둥지의 TakeDamage에서 Play(약타, 위치, 대상)
+// - 히트스톱·화면 흔들림: 공격 1회당 첫 적중 때 1번 Play(강타·극타, 위치)
+public class HitFeedback : MonoBehaviour
 {
-    public static void Strong(Vector3 position, float size)
+    private static HitFeedback instance;
+    private static readonly int FlashId = Shader.PropertyToID("_FlashAmount");
+    private static readonly int SquashId = Shader.PropertyToID("_Squash");
+
+    private static WeaponSynergyData Data => WeaponSynergy.Data;
+
+    private static HitFeedback Instance
     {
-        CameraShake.Weak();
-        SpriteFx.StarBurst(position, size);
+        get
+        {
+            if (instance == null)
+            {
+                instance = new GameObject("Hit Feedback").AddComponent<HitFeedback>();
+            }
+            return instance;
+        }
     }
 
-    public static void Weak(Vector3 position, float size)
+    // 확인용: 흔들림이 있는 등급 연출이 실제로 나간 횟수
+    public static int StrongCount { get; private set; }
+    public static int MaxCount { get; private set; }
+
+    // 켜져 있는 동안 등급 흔들림·히트스톱 없음 (「천지 가르기」 피해 순간: 정지 해제 때 이미 1번 흔듦)
+    public static bool Muted { get; set; }
+
+    // 등급 연출. target이 있으면 그 그림을 하얗게 번쩍이고 찌그러뜨림
+    // shake: 흔들림을 따로 처리하는 공격(정밀 저격)은 끔
+    public static void Play(HitGrade grade, Vector3 position, SpriteRenderer target = null, bool shake = true)
     {
-        SpriteFx.HitSpark(position, Mathf.Max(0.5f, size * 0.5f));
+        if (target != null)
+        {
+            Instance.FlashBody(target);
+        }
+        if (grade == HitGrade.Weak || Muted)
+            return;
+
+        GameManager gm = GameManager.instance;
+        if (gm == null || !gm.isLive)                        // 결과 화면으로 넘어가는 중 (클리어 뒤 몬스터 정리 등)
+            return;
+
+        bool max = grade == HitGrade.Max;
+        if (max) MaxCount++;
+        else StrongCount++;
+        if (shake)
+        {
+            Shake(max ? Data.shakeStrongPower : Data.shakeWeakPower);
+        }
+        Instance.StartHitStop(max ? Data.hitStopMax : Data.hitStopStrong);
+    }
+
+    // 엘리트·대장·중간보스·메인 보스 처치: 극타. 화면 밖 처치(포탑 등)는 흔들지 않음
+    public static void Kill(Vector3 position)
+    {
+        if (SynergyAwakening.OnScreen(position, 0.5f))
+        {
+            Play(HitGrade.Max, position);
+        }
+    }
+
+    // 공격 흔들림: 같은 프레임에 여러 번 불려도 가장 센 것 1번만 (LateUpdate에서 실행)
+    public static void Shake(float power)
+    {
+        Instance.pendingShake = Mathf.Max(Instance.pendingShake, power);
+    }
+
+    private float pendingShake;
+
+    // ---------------------------------------------------------------
+    // 피격 플래시·찌그러짐 (셰이더 값만 바꿈: 몸 색·투명도·transform·충돌체는 그대로)
+    // ---------------------------------------------------------------
+    private class Body
+    {
+        public SpriteRenderer renderer;
+        public float start;
+    }
+
+    private readonly Dictionary<SpriteRenderer, Body> bodies = new Dictionary<SpriteRenderer, Body>();
+    private readonly List<SpriteRenderer> finished = new List<SpriteRenderer>();
+    private MaterialPropertyBlock block;
+
+    private void FlashBody(SpriteRenderer target)
+    {
+        // 시작한 지 flashMinInterval이 안 지난 피격은 무시 (연사에 계속 하얗게 보이지 않게)
+        if (bodies.TryGetValue(target, out Body body))
+        {
+            if (Time.time - body.start < Data.flashMinInterval)
+                return;
+            body.start = Time.time;
+        }
+        else
+        {
+            bodies.Add(target, new Body { renderer = target, start = Time.time });
+        }
+    }
+
+    private void UpdateBodies()
+    {
+        if (bodies.Count == 0)
+            return;
+        if (block == null) block = new MaterialPropertyBlock();
+
+        WeaponSynergyData d = Data;
+        GameManager gm = GameManager.instance;
+        bool paused = Time.timeScale <= 0f && (gm == null || !gm.isLive);   // 창이 열리면 하얗게 멈춰 있지 않게 바로 원래대로
+        float effect = Mathf.Max(d.flashTime, d.squashTime);
+        finished.Clear();
+        foreach (KeyValuePair<SpriteRenderer, Body> pair in bodies)
+        {
+            SpriteRenderer r = pair.Key;
+            if (r == null)
+            {
+                finished.Add(r);
+                continue;
+            }
+            float t = Time.time - pair.Value.start;
+            if (paused || t >= effect)
+            {
+                if (r.HasPropertyBlock()) r.SetPropertyBlock(null);
+                if (paused || t >= d.flashMinInterval) finished.Add(r);
+                continue;
+            }
+
+            float flash = t < d.flashTime ? 1f : 0f;
+            float k = d.squashTime > 0f ? 1f - Mathf.Clamp01(t / d.squashTime) : 0f;   // 바로 찌그러졌다가 서서히 복원
+            Bounds b = r.bounds;
+            r.GetPropertyBlock(block);
+            block.SetFloat(FlashId, flash);
+            block.SetVector(SquashId, new Vector4(b.center.x, b.min.y, (d.squashScale.x - 1f) * k, (d.squashScale.y - 1f) * k));   // 발밑 기준
+            r.SetPropertyBlock(block);
+        }
+        foreach (SpriteRenderer r in finished)
+        {
+            bodies.Remove(r);
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // 히트스톱 (실제 시간 기준)
+    // 멈춤 값으로 0 대신 hitStopTimeScale을 써서, 레벨업 창·일시정지 등이 timeScale을 바꾸면 그쪽에 맡기고 물러남
+    // ---------------------------------------------------------------
+    private bool stopping;
+    private float stopScale;
+    private float stopEnd;
+    private float stopReadyAt;
+
+    public static bool IsStopping => instance != null && instance.stopping && Time.timeScale == instance.stopScale;
+
+    private void StartHitStop(float seconds)
+    {
+        if (seconds <= 0f || stopping || Time.timeScale != 1f || Time.unscaledTime < stopReadyAt)
+            return;
+        stopping = true;
+        stopScale = Data.hitStopTimeScale;
+        stopEnd = Time.unscaledTime + seconds;
+        Time.timeScale = stopScale;
+    }
+
+    // 히트스톱을 바로 끝냄 (「천지 가르기」 정지 직전)
+    public static void EndHitStop()
+    {
+        if (instance != null) instance.FinishHitStop();
+    }
+
+    private void FinishHitStop()
+    {
+        if (!stopping)
+            return;
+        stopping = false;
+        stopReadyAt = Time.unscaledTime + Data.hitStopCooldown;
+        if (Time.timeScale == stopScale)                     // 다른 곳에서 바꿨으면 건드리지 않음
+        {
+            Time.timeScale = 1f;
+        }
+    }
+
+    private void Update()
+    {
+        if (stopping && (Time.timeScale != stopScale || Time.unscaledTime >= stopEnd))
+        {
+            FinishHitStop();
+        }
+    }
+
+    private void LateUpdate()
+    {
+        UpdateBodies();
+        if (pendingShake > 0f)
+        {
+            CameraShake.Play(pendingShake, 1f);
+            pendingShake = 0f;
+        }
+    }
+
+    private void OnDestroy()
+    {
+        FinishHitStop();
+        Muted = false;
+        if (instance == this) instance = null;
     }
 }

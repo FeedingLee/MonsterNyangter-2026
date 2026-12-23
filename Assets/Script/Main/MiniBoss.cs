@@ -47,7 +47,6 @@ public class MiniBoss : MonoBehaviour
     private float bodyRadius = 0.5f;
 
     private Vector2 knockVelocity;
-    private float hitUntil;
     private float animTime;
     private Sprite[] currentFrames;
     private float deathTime = -1f;
@@ -313,7 +312,6 @@ public class MiniBoss : MonoBehaviour
         chainCharge = false;
         wallRide = false;
         knockVelocity = Vector2.zero;
-        hitUntil = 0f;
         stunUntil = 0f;
         nextAction = Time.time + config.chargeInterval * Random.Range(0.6f, 1f);
         if (Data.kind == MiniBossConfig.Kind.Wasp && Group != null) Group.waspChasing = true;
@@ -378,8 +376,7 @@ public class MiniBoss : MonoBehaviour
         Vector2 toPlayer = player.position - transform.position;
         stateTime += Time.deltaTime;
 
-        // 피격: 프레임은 그대로 두고 색만 잠깐 물듦 (자주 맞아도 꿈틀거리지 않게)
-        sr.color = Time.time < hitUntil ? config.hitFlashColor * Data.tint : Data.tint;
+        sr.color = Data.tint;                                // 피격 표시는 흰 플래시 (HitFeedback)
         {
             switch (state)
             {
@@ -965,7 +962,7 @@ public class MiniBoss : MonoBehaviour
         Health -= damage;
         DamageNumber.Add(sr, damage);
         SpriteFx.HitSpark(transform.position + Vector3.up * sr.bounds.extents.y, 1.3f);
-        hitUntil = Time.time + config.hitFlashTime;
+        HitFeedback.Play(HitGrade.Weak, transform.position, sr);   // 흰 플래시·찌그러짐
 
         if (knockback && Data.knockbackResist < 1f && Data.kind != MiniBossConfig.Kind.Wasp)
         {
@@ -1013,5 +1010,10 @@ public class MiniBoss : MonoBehaviour
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Enemy_Dead);
         GameManager.instance.kill++;
         Group?.OnMemberDied(this);
+
+        // 처치 연출: 극타 + 큰 파편. 비드론은 수십 마리라 무리의 마지막 1마리만
+        bool big = Data.kind != MiniBossConfig.Kind.Wasp || Group == null || Group.dead >= Group.total;
+        SpriteFx.KillShards(sr.bounds.center, big);
+        if (big) HitFeedback.Kill(transform.position);
     }
 }

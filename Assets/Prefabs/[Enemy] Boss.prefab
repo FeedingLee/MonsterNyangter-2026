@@ -66,7 +66,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 2100000, guid: fc0295cd3951f074f9cc6e9d686ac3b4, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -240,7 +240,6 @@ MonoBehaviour:
   auraScale: 6
   auraOffsetY: -2.5
   auraColor: {r: 1, g: 0.15, b: 0.15, a: 0.75}
-  hitFlashTime: 0.12
   holdStill: 0
 --- !u!114 &-6791970273465413145
 MonoBehaviour:

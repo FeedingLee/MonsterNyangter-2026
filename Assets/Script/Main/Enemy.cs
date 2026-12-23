@@ -455,6 +455,7 @@ public class Enemy : MonoBehaviour
         {
             DamageNumber.Add(spriter, hitDamage);
         }
+        HitFeedback.Play(HitGrade.Weak, transform.position, spriter);   // 흰 플래시·찌그러짐
         SpriteFx.HitSpark(transform.position);                 // 맞은 자리에 작은 별
         if (health > 0) TryKnockback(knockChance);
 
@@ -472,6 +473,10 @@ public class Enemy : MonoBehaviour
             if (guardMark != null) guardMark.gameObject.SetActive(false);
             anim.SetBool("Dead", true);
             SpriteFx.EnemyPop(transform.position);                // 처치 흙먼지 + 별
+            bool bigKill = IsElite || BossUnit;
+            if (!slice) StartCoroutine(KillFade());               // 두 동강 난 몸은 이미 숨김
+            if (!slice || bigKill) SpriteFx.KillShards(transform.position, bigKill);
+            if (bigKill) HitFeedback.Kill(transform.position);    // 엘리트·대장 처치: 극타
             GameManager.instance.kill++;
             if (!turretHit) GimmickCards.OnEnemyKilled();         // 생명의 일격 처치 수 (포탑 처치는 제외)
 
@@ -519,6 +524,22 @@ public class Enemy : MonoBehaviour
 
             if (GameManager.instance.isLive)
                 AudioManager.instance.PlaySfx(AudioManager.Sfx.Enemy_Dead);
+        }
+    }
+
+    // 쓰러지는 동안 서서히 투명해짐 (색은 Dead·Vanish에서 원래대로)
+    private IEnumerator KillFade()
+    {
+        float time = WeaponSynergy.Data.killFadeTime;
+        if (time <= 0f)
+            yield break;
+        Color c = spriter.color;
+        float t = 0f;
+        while (t < time && !isLive)
+        {
+            t += Time.deltaTime;
+            spriter.color = new Color(c.r, c.g, c.b, c.a * (1f - Mathf.Clamp01(t / time)));
+            yield return null;
         }
     }
 

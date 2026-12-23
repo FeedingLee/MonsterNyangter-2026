@@ -67,8 +67,6 @@ public class MiniBossConfig : ScriptableObject
     [Min(0f)] public float patternShakeTime = 0.2f;
     [Range(0f, 180f)] public float spawnAngleGap = 100f;        // 화면 밖 등장 방향이 직전 방향과 이만큼(도) 이상 벌어지게
     public string sortingLayer = "Bottom Shadow";               // 그리는 레이어 (캠프 Shadow 레이어보다 위)
-    public Color hitFlashColor = new Color(1f, 0.55f, 0.55f, 1f); // 피격 시 잠깐 물드는 색 (프레임을 바꾸지 않아 꿈틀거림 없음)
-    [Min(0f)] public float hitFlashTime = 0.1f;
     [Range(0f, 1f)] public float knockbackTaken = 0.35f;        // 넉백을 받는 비율 (종별 넉백 저항 적용 후 곱함)
     [Min(0f)] public float separationPush = 8f;                 // 중간보스끼리 겹치지 않게 밀어내는 속도
     [Range(0.2f, 1.2f)] public float bodyRadiusRate = 0.4f;     // 몸 반지름 = 그림 가로 x 이 값

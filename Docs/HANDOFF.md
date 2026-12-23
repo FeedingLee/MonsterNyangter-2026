@@ -141,6 +141,18 @@
 - 넉백: 공격별 확률(`GimmickCatalog` knock*), 거리 = `knockbackBaseDist` x (1 + 밀어내기 단계), 같은 몬스터 `knockbackCooldown` 0.5초. 보스 면역, 중간보스 확률 x`miniBossKnockbackMul`. 연쇄 번개·각성·폭탄 통은 넉백 없음.
 - 보조 활 인식 범위 = scanRange x `Scanner.subBowRangeScale`(1.5).
 
+### 타격감 (HitFeedback / CameraShake)
+- 수치는 전부 `Assets/Resources/WeaponSynergyData.asset`의 '화면 흔들림'·'타격감'·'화면 전체 번쩍임' 칸.
+- 등급 `HitFeedback.Play(등급, 위치, 대상)`: 약타(흔들림·히트스톱 없음) / 강타(흔들림 0.1, 히트스톱 0.04초) / 극타(0.25, 0.08초). 강타·극타는 공격 1회당 첫 적중 때 1번.
+  - 강타: 쌍검 R 돌진, 활 화살비, 중량탄(튕기는 중량탄 포함), 정밀 저격(흔들림만 0.25, 쏠 때마다), 대검 내려찍기·저스트·R, 랜스 꽂힘·패링, 칼날 연사(칼날 전체에서 첫 적중).
+  - 극타: 관통 섬광, 쌍검 각성 경로 폭발, 엘리트·대장·중간보스·메인 보스 처치(화면 안일 때만). 비드론은 무리의 마지막 1마리만. 천지 가르기는 정지 해제 때 흔들림 1번만, 히트스톱 없음.
+  - 나머지(보조무기, 기본공격, 대검 해방 베기, 포탑, 기믹)는 약타.
+- 피격 표시(몬스터·중간보스·보스·둥지 공통): 흰 플래시 0.08초 + 찌그러짐(가로 1.2·세로 0.8, 0.1초), 같은 대상은 0.2초 간격. 셰이더 값만 바꾸고(`HitSprite.mat`, `MiniBossSprite.shader`) 몸 색·크기·충돌체는 그대로.
+- 처치: 일반은 작은 파편(`killShardSize`) + 0.45초 페이드아웃, 엘리트·대장·중간보스는 큰 파편(`killShardBigSize`).
+- 히트스톱: timeScale 0.02, 실제 시간 기준, 끝난 뒤 0.3초 무시. 다른 곳이 timeScale을 바꾸면 물러남.
+- 흔들림: 게이지 제곱 x 0.35, 초당 3 감소. 히트스톱 중에는 흔들지 않고 게이지 유지. `CameraShake.Play`의 시간 값은 쓰지 않음.
+- 화면 번쩍임: 최대 밝기 0.6, 끝난 뒤 0.5초 무시, 줄이기를 켜면 x0.3.
+
 ### 메인무기
 - 수치는 `Resources/MainWeapon/MainWeapon_0~4`(`MainWeaponData`)만 사용(보조무기 레벨 표와 `Weapon` 값은 읽지 않음). 처음 값은 `MonNyang/메인무기 데이터 만들기`. 기본값 = 분리 직전 전환 직후 실제 값(아이루, 카드·상점·젬 0), `attackSpeedGrowth`·`cooldownGrowth` 1.0.
 - 실행 시: 피해 = 데이터 기본 피해 x 캐릭터 공격력 x 레벨업 공격력 카드, 공격속도 = 성장 x 캐릭터 공격속도 x 스태미나 카드 x 능력치·버프(상한 `attackSpeedMax` 2.0), 쿨타임 = 성장 x 캐릭터 쿨타임 배율 x 쿨감 카드 x 능력치·버프(하한 `attackCooldownMin` 0.4), R = 데이터 쿨타임 x SkillCooldownFactor(하한 `skillCooldownMin` 0.5). 캐릭터 배율은 한 번만.
@@ -207,7 +219,7 @@
 - 데이터 `Assets/Resources/MenuCatalog.asset`(문구·능력치 점수·스테이지·설정 탭·기본 볼륨·배치·색·고지 문구). 스프라이트 재연결은 `MonNyang > 메뉴 UI 에셋 설정`.
 - 캐릭터 이름: 미케루·치카부·도스도스·휘청휘청. 해금은 PlayerPrefs(UnlockGaza/UnlockBowa/UnlockWigller), 잠긴 캐릭터는 실루엣·이름·해금 조건만 보이고 [다음] 막힘. companyName은 AILEE(의도된 변경).
 - 스테이지는 1번 '깊은 숲 캠프거점'만 플레이 가능(대표 이미지 `Stage_Image_1.png`), 데이터 없는 항목은 비어 있음. 별점·평가 UI 없음.
-- 설정은 사운드 탭(배경음·효과음)만, 저장 키 BgmVolume/SfxVolume. [적용]해야 저장, [기본값] 50%/50%. 실제 볼륨 = 설정값 x `bgmOutputScale` 1.4(인게임) / `titleBgmOutputScale` 1.26(타이틀).
+- 설정은 사운드 탭(배경음·효과음, 저장 키 BgmVolume/SfxVolume)과 그래픽 탭(화면 흔들림 세기 끄기/50%/100% 기본 100%, 화면 번쩍임 줄이기 켜기/끄기 기본 끄기, 저장 키 ScreenShakeScale/ReduceScreenFlash). [적용]해야 저장, [기본값] 50%/50%. 실제 볼륨 = 설정값 x `bgmOutputScale` 1.4(인게임) / `titleBgmOutputScale` 1.26(타이틀).
 - 게임 시작 `GameLaunch`: 출발 시 선택 저장, Main 씬에서 기존 캐릭터 버튼 클릭 실행. Main 씬을 에디터에서 바로 실행하면 기존 캐릭터 선택 화면(테스트용).
 - 결과 화면 다시하기: 선택을 지우고 타이틀의 캐릭터 선택 화면으로 간다(마지막 캐릭터가 골라진 상태, 바로 재시작하지 않음). 나가기는 타이틀 메인 메뉴.
 - 인게임 ESC 옵션 = 타이틀 [설정] 화면 그대로(`TitleMenu.InGame`, `Option.useTitleSettings` 켜짐): 뒤판 반투명(`inGameBackdropColor` 알파 0.8), 열려 있는 동안 낮에만 인게임 배경음 먹먹하게(`inGameBgmMuffleCutoff` 1200Hz, 열 때 바로, 닫을 때 `inGameBgmMuffleFade` 0.25초. 배경음 필터는 DayNightCycle이 정하고 밤 먹먹함이 걸려 있으면 추가 없음. 효과음·타이틀은 해당 없음), 정렬 순서 `inGameSortingOrder` 100. 돌아가기·ESC = 적용 안 한 변경 취소 후 재개, 적용 = 저장. 슬라이더는 바로 들림(인게임 배율 `bgmOutputScale`). 예전 옵션 판(씬의 Option Panel)은 끈 채로 남김.
@@ -288,6 +300,7 @@
 - 밤 웨이브 몬스터는 경로로 강제 이동(MovePosition)이라 플레이어를 밀었다. 그래서 물리 충돌을 끄고 겹침으로 접촉 피해를 준다.
 - 밤 웨이브 몬스터는 재배치(`RePostion`)에서 뺀다. 재배치가 밤 몬스터를 한 물리 프레임 동안 맵 밖으로 옮겨 포탑이 빈 곳을 조준·발사했기 때문이다.
 - 대장 그리기 순서를 3으로 둔다. 일반 몬스터 2와 같으면 겹칠 때 번갈아 그려져 깜빡이기 때문이다.
+- 히트스톱은 timeScale 0이 아닌 0.02를 쓴다. 0이면 레벨업·일시정지와 구분할 수 없고, 0일 때 숨는 표시(군락·중간보스·밤 웨이브)가 깜빡인다.
 - 대장은 맞아도 멈추지 않는다(`bossIgnoreHitStall`). 피격 애니메이션 정지와 일시정지 뒤 일정 재설정 때문에 새벽까지 못 오던 문제를 막기 위해서다.
 - 체력바는 플레이어 자식 월드 캔버스로 옮긴다. PixelPerfectCamera가 그릴 때 정사영 크기를 바꾸고 Follow가 FixedUpdate에서 위치를 계산해, 화면 캔버스 방식은 순서를 바꿔도 떨림이 남았기 때문이다.
 - 헤비보우건 탄창 게이지는 체력바 아래 끝을 매 프레임 따라간다. 고정 위치(`gaugeOffsetY`)가 화면 비율 변경 뒤 체력바와 겹쳐 가려졌기 때문이다.
