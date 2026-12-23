@@ -639,7 +639,7 @@ public class BossPattern : MonoBehaviour
             {
                 StopAttack();
                 isBossLive = false;
-                HitFeedback.Kill(transform.position);   // 메인 보스 처치: 극타
+                HitFeedback.Kill(transform.position, true);   // 메인 보스 처치: 극타
                 ClearHazards(false);   // 남은 불폭발·레이저·불길 즉시 제거
 
                 // 클리어가 확정되었으므로 이후 데미지 숫자는 표시하지 않음

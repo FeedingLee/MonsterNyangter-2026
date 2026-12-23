@@ -68,6 +68,7 @@ public class GameManager : MonoBehaviour
 
         // 낮/밤, 코인, 상점, 아침 선택지 진행 (씬 배치 없이 실행 중에 추가)
         gameObject.AddComponent<DayNightCycle>();
+        StartCoroutine(SpriteFx.Warmup());   // 이펙트 그림을 미리 잘라 둠 (전투 중 끊김 방지)
     }
 
     private void Update()

@@ -20,9 +20,10 @@ public class TestMode : MonoBehaviour
     public bool showPanel = true;                            // 화면 테스트 패널 표시
     [Min(0.5f)] public float panelScale = 1.5f;              // 패널 크기
     public bool collapsed;                                   // 패널 접기 (제목 줄만 표시)
-    [Min(240f)] public float panelWidth = 470f;
-    public Color panelBackColor = new Color(0.05f, 0.05f, 0.07f, 0.88f);   // 패널 뒤 어두운 바탕 (뒤 게임 화면에 묻히지 않게)
-    private static Texture2D backTex;              // 펼쳤을 때 패널 가로 폭 (패널 크기 배율 적용 전)
+    [Min(240f)] public float panelWidth = 470f;              // 펼쳤을 때 패널 가로 폭 (패널 크기 배율 적용 전)
+    [Range(0.3f, 1f)] public float panelHeightRate = 0.75f;  // 화면 높이 중 패널이 차지하는 비율
+    [Min(8)] public int panelFontSize = 15;                  // 글자 크기 (패널 크기 배율 적용 전)
+    [Min(0.5f)] public float panelPixel = 1.4f;              // 양피지·버튼 그림의 도트 1칸 크기 (패널 크기 배율 적용 전)
     private string seedInput = "";                           // 맵 시드 입력칸
     private int _bossPatternIndex;                           // 지정 실행할 보스 패턴
 
@@ -58,7 +59,7 @@ public class TestMode : MonoBehaviour
             if (!IsActive || !instance.showPanel)
                 return false;
 
-            Vector2 mouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y) / instance.PanelScale;
+            Vector2 mouse = new Vector2(Input.mousePosition.x, Screen.height - Input.mousePosition.y);
             return instance.windowRect.Contains(mouse);
         }
     }
@@ -77,6 +78,7 @@ public class TestMode : MonoBehaviour
 
     private void OnDestroy()
     {
+        ClearSkin();
         if (instance == this)
         {
             instance = null;
@@ -259,22 +261,140 @@ public class TestMode : MonoBehaviour
         if (!showPanel)
             return;
 
-        Matrix4x4 previous = GUI.matrix;
-        GUI.matrix = Matrix4x4.Scale(new Vector3(PanelScale, PanelScale, 1f));
-        windowRect.width = collapsed ? 120f : panelWidth;     // 인스펙터에서 폭을 바꾸면 바로 반영
-        if (backTex == null)
-        {
-            backTex = new Texture2D(1, 1);
-            backTex.SetPixel(0, 0, Color.white);
-            backTex.Apply();
-        }
-        Color oldColor = GUI.color;
-        GUI.color = panelBackColor;
-        GUI.DrawTexture(windowRect, backTex);                  // 창 뒤 어두운 바탕
-        GUI.color = oldColor;
-        windowRect = GUILayout.Window(GetInstanceID(), windowRect, DrawWindow, "TEST MODE");
-        GUI.matrix = previous;
+        BuildSkin();
+        GUISkin previous = GUI.skin;
+        GUI.skin = skin;
+        if (collapsed) windowRect.height = 0f;                // 접으면 버튼 하나 높이로
+        windowRect.width = U(collapsed ? 170f : panelWidth);  // 인스펙터에서 폭을 바꾸면 바로 반영
+        windowRect = GUILayout.Window(GetInstanceID(), windowRect, DrawWindow, GUIContent.none, collapsed ? smallWindow : skin.window);
+        GUI.skin = previous;
     }
+
+    // 패널 크기 배율을 곱한 화면 픽셀 값 (그림을 늘리지 않고 글자 크기 자체를 키워 또렷하게)
+    private float U(float value) => Mathf.Round(value * PanelScale);
+
+    // 양피지 판넬·버튼 바 스프라이트로 만든 패널 모양 (크기가 바뀌면 다시 만듦)
+    private GUISkin skin;
+    private GUIStyle smallWindow, section, header, title, danger, tab, small;
+    private readonly System.Collections.Generic.List<Object> skinObjects = new System.Collections.Generic.List<Object>();
+    private Vector4 skinKey;
+
+    private void ClearSkin()
+    {
+        foreach (Object o in skinObjects) Destroy(o);
+        skinObjects.Clear();
+        skin = null;
+    }
+
+    // 스프라이트 한 칸을 도트 크기에 맞춰 복사 (IMGUI는 색 변환 없이 그리므로 linear로 만들어야 원본 색이 나옴. GUIStyle은 스프라이트를 바로 쓸 수 없음). 에셋 도트 1칸 = 5픽셀
+    private const float ArtPixel = 5f;
+    private int DotSize => Mathf.Max(1, Mathf.RoundToInt(panelPixel * PanelScale));
+    private Texture2D Piece(Sprite sprite)
+    {
+        if (sprite == null) return null;
+        Texture src = sprite.texture;
+        Rect r = sprite.rect;
+        int w = Mathf.Max(1, Mathf.RoundToInt(r.width / ArtPixel) * DotSize), h = Mathf.Max(1, Mathf.RoundToInt(r.height / ArtPixel) * DotSize);
+        RenderTexture rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);
+        RenderTexture prev = RenderTexture.active;
+        Graphics.Blit(src, rt, new Vector2(r.width / src.width, r.height / src.height), new Vector2(r.x / src.width, r.y / src.height));
+        RenderTexture.active = rt;
+        Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false, true) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp, hideFlags = HideFlags.DontSave };
+        tex.ReadPixels(new Rect(0f, 0f, w, h), 0, 0, false);
+        tex.Apply(false);
+        RenderTexture.active = prev;
+        RenderTexture.ReleaseTemporary(rt);
+        skinObjects.Add(tex);
+        return tex;
+    }
+
+    // 테두리 (왼쪽, 아래, 오른쪽, 위 에셋 픽셀) → 복사한 그림 픽셀
+    private RectOffset Border(Vector4 b)
+    {
+        float k = DotSize / ArtPixel;
+        return new RectOffset(Mathf.CeilToInt(b.x * k), Mathf.CeilToInt(b.z * k), Mathf.CeilToInt(b.w * k), Mathf.CeilToInt(b.y * k));
+    }
+
+    private RectOffset Pad(float x, float y) => new RectOffset((int)U(x), (int)U(x), (int)U(y), (int)U(y));
+
+    // 상태마다 그림과 글자 색을 정함 (hover: 마우스를 올렸을 때, on: 켜짐·선택됨)
+    private static void Paint(GUIStyle s, Texture2D normal, Texture2D hover, Texture2D on, Color text)
+    {
+        s.normal.background = s.focused.background = normal;
+        s.hover.background = s.active.background = hover;
+        s.onNormal.background = s.onHover.background = s.onActive.background = s.onFocused.background = on;
+        foreach (GUIStyleState st in new[] { s.normal, s.focused, s.hover, s.active, s.onNormal, s.onHover, s.onActive, s.onFocused })
+        {
+            st.textColor = text;
+            st.scaledBackgrounds = new Texture2D[0];
+        }
+    }
+
+    private void BuildSkin()
+    {
+        Vector4 key = new Vector4(PanelScale, panelFontSize, panelPixel, 1f);
+        if (skin != null && skinKey == key)
+            return;
+        ClearSkin();
+        skinKey = key;
+
+        RunConfig c = RunConfig.Instance;
+        Color ink = c.parchmentTextColor;
+        Texture2D paper = Piece(c.panelSprite), card = Piece(c.cardSprite), row = Piece(c.rowSprite);
+        Texture2D brown = Piece(c.buttonBrown), green = Piece(c.buttonGreen), yellow = Piece(c.buttonYellow), red = Piece(c.buttonRed);
+        RectOffset bar = Border(c.buttonBorder);
+
+        skin = Instantiate(GUI.skin);
+        skin.hideFlags = HideFlags.DontSave;
+        skinObjects.Add(skin);
+        skin.font = c.panelFont != null ? c.panelFont : c.font;
+        int font = Mathf.RoundToInt(panelFontSize * PanelScale);
+
+        skin.window = new GUIStyle(skin.window) { border = Border(c.panelBorder), padding = Pad(20f, 40f), overflow = new RectOffset(), contentOffset = Vector2.zero };
+        Paint(skin.window, paper, paper, paper, ink);
+        smallWindow = new GUIStyle(skin.window) { border = Border(c.cardBorder), padding = Pad(10f, 10f) };
+        Paint(smallWindow, card, card, card, ink);
+
+        skin.label = new GUIStyle(skin.label) { fontSize = font, wordWrap = true, margin = Pad(3f, 2f), padding = Pad(2f, 1f), alignment = TextAnchor.MiddleLeft };
+        skin.label.normal.textColor = skin.label.hover.textColor = ink;
+        title = new GUIStyle(skin.label) { fontSize = Mathf.RoundToInt(font * 1.3f) };
+        header = new GUIStyle(skin.label) { fontSize = Mathf.RoundToInt(font * 1.1f), margin = Pad(3f, 3f) };
+        small = new GUIStyle(skin.label) { fontSize = Mathf.RoundToInt(font * 0.9f) };
+
+        skin.button = new GUIStyle(skin.button) { fontSize = font, wordWrap = true, border = bar, margin = Pad(3f, 3f), padding = Pad(6f, 6f), overflow = new RectOffset(), alignment = TextAnchor.MiddleCenter };
+        Paint(skin.button, brown, yellow, green, ink);
+        danger = new GUIStyle(skin.button);
+        Paint(danger, red, yellow, red, ink);
+        tab = new GUIStyle(skin.button) { padding = Pad(2f, 8f) };
+        skin.toggle = new GUIStyle(skin.button) { alignment = TextAnchor.MiddleLeft, padding = Pad(10f, 6f) };
+
+        skin.textField = new GUIStyle(skin.textField) { fontSize = font, border = Border(c.rowBorder), margin = Pad(3f, 3f), padding = Pad(9f, 6f), overflow = new RectOffset(), alignment = TextAnchor.MiddleLeft };
+        Paint(skin.textField, row, row, row, ink);
+        section = new GUIStyle { border = Border(c.rowBorder), padding = Pad(10f, 9f), margin = Pad(0f, 4f) };
+        section.normal.background = row;
+
+        // 막대·스크롤바: 갈색 바 위에 초록 손잡이
+        skin.horizontalSlider = new GUIStyle(skin.horizontalSlider) { border = bar, fixedHeight = U(14f), margin = Pad(4f, 4f), overflow = new RectOffset(), padding = new RectOffset() };
+        Paint(skin.horizontalSlider, brown, brown, brown, ink);
+        skin.horizontalSliderThumb = new GUIStyle(skin.horizontalSliderThumb) { border = bar, fixedHeight = U(14f), fixedWidth = U(22f), overflow = new RectOffset(), padding = new RectOffset() };
+        Paint(skin.horizontalSliderThumb, green, yellow, green, ink);
+        skin.verticalScrollbar = new GUIStyle(skin.verticalScrollbar) { border = bar, fixedWidth = U(14f), margin = new RectOffset((int)U(4f), 0, 0, 0), overflow = new RectOffset(), padding = new RectOffset() };
+        Paint(skin.verticalScrollbar, brown, brown, brown, ink);
+        skin.verticalScrollbarThumb = new GUIStyle(skin.verticalScrollbarThumb) { border = bar, fixedWidth = U(14f), overflow = new RectOffset(), padding = new RectOffset() };
+        Paint(skin.verticalScrollbarThumb, green, yellow, green, ink);
+    }
+
+    // 묶음 상자 (제목 + 내용)
+    private void BeginSection(string name)
+    {
+        GUILayout.BeginVertical(section);
+        GUILayout.Label(name, header);
+    }
+
+    private static void EndSection() => GUILayout.EndVertical();
+
+    // 켜고 끄는 줄: 켜지면 초록색 + '켜짐'
+    private static bool Switch(bool value, string label) => GUILayout.Toggle(value, (value ? "[켜짐]  " : "[꺼짐]  ") + label);
 
     private static readonly ItemData.ItemType[] MainWeaponTypes =
     {
@@ -283,16 +403,12 @@ public class TestMode : MonoBehaviour
     };
     private static readonly string[] MainWeaponNames = { "쌍검", "활", "헤비보우건", "대검", "랜스" };
 
-    // 가로 줄 안에서 버튼 n개마다 다음 줄로 넘김
+    // 같은 폭 버튼을 한 줄에 n개씩. 누른 번호를 돌려줌 (안 눌렀으면 -1)
     [Min(1)] public int buttonsPerRow = 3;
-    private void RowBreak(int index)
-    {
-        if (index > 0 && index % Mathf.Max(1, buttonsPerRow) == 0)
-        {
-            GUILayout.EndHorizontal();
-            GUILayout.BeginHorizontal();
-        }
-    }
+    private int ButtonGrid(string[] names) => names.Length > 0 ? GUILayout.SelectionGrid(-1, names, Mathf.Max(1, buttonsPerRow)) : -1;
+
+    private static readonly string[] TabNames = { "성장", "낮·밤", "전투", "무기", "능력치" };
+    private int tabIndex;
 
     private void DrawWindow(int windowId)
     {
@@ -300,42 +416,111 @@ public class TestMode : MonoBehaviour
         bool live = gm != null && gm.isLive;
 
         // 접기 / 열기
-        if (GUILayout.Button(collapsed ? "▶ 열기" : "▼ 접기"))
-        {
-            collapsed = !collapsed;
-            windowRect.height = 0f;                          // 접으면 창 높이를 다시 계산
-        }
         if (collapsed)
         {
+            if (GUILayout.Button("▶ 테스트 모드 열기"))
+            {
+                collapsed = false;
+                windowRect.height = 0f;                      // 창 높이를 다시 계산
+            }
             GUI.DragWindow();
             return;
         }
-
-        // 내용이 화면보다 길면 위아래로 스크롤 (마우스 휠 또는 오른쪽 스크롤바)
-        // 높이를 고정해야 창이 찌그러지지 않음 (가로 화면에서도 화면 높이의 대부분을 씀)
-        float viewHeight = Mathf.Max(220f, Screen.height / Mathf.Max(0.5f, PanelScale) - windowRect.y - 80f);
-        scroll = GUILayout.BeginScrollView(scroll, false, true, GUIStyle.none, GUI.skin.verticalScrollbar, GUI.skin.scrollView,
-            GUILayout.Width(panelWidth - 16f), GUILayout.Height(viewHeight));   // 세로 스크롤만 (가로 스크롤바 없음, 창 안쪽 여백만큼 좁게)
-
-        GUI.enabled = live;
-        if (GUILayout.Button("레벨업 발동"))
+        GUILayout.BeginHorizontal();
+        GUILayout.Label("테스트 모드", title);
+        if (GUILayout.Button("▼ 접기", GUILayout.Width(U(80f))))
         {
-            TriggerLevelUp();
+            collapsed = true;
+            windowRect.height = 0f;
+        }
+        GUILayout.EndHorizontal();
+
+        // 갈래 (고른 갈래는 초록색)
+        int picked = GUILayout.SelectionGrid(tabIndex, TabNames, TabNames.Length, tab);
+        if (picked != tabIndex)
+        {
+            tabIndex = picked;
+            scroll = Vector2.zero;
         }
 
+        // 내용이 길면 위아래로 스크롤 (마우스 휠 또는 오른쪽 스크롤바). 높이를 고정해야 창이 찌그러지지 않음
+        float viewHeight = Mathf.Max(U(160f), Mathf.Min(Screen.height * panelHeightRate, Screen.height - windowRect.y - U(10f)) - U(172f));
+        scroll = GUILayout.BeginScrollView(scroll, false, false, GUIStyle.none, GUI.skin.verticalScrollbar, GUIStyle.none, GUILayout.Height(viewHeight));   // 세로 스크롤만
+        switch (tabIndex)
+        {
+            case 0: DrawGrowthTab(gm, live); break;
+            case 1: DrawDayTab(gm, live); break;
+            case 2: DrawBattleTab(gm, live); break;
+            case 3: DrawWeaponTab(live); break;
+            default: DrawStatTab(gm, live); break;
+        }
+        GUI.enabled = true;
+        GUILayout.EndScrollView();
+        GUI.DragWindow();
+    }
+
+    // 갈래 1: 레벨업·기믹 카드·젬·코인·아침 선택지
+    private void DrawGrowthTab(GameManager gm, bool live)
+    {
+        BeginSection("레벨업");
+        GUI.enabled = live;
+        if (GUILayout.Button("레벨업 발동")) TriggerLevelUp();
         // 지정한 레벨의 선택 규칙으로 레벨업 (17의 배수·5의 배수·짝수·홀수 확인)
         GUILayout.BeginHorizontal();
-        GUILayout.Label("레벨", GUILayout.Width(40f));
-        levelInput = GUILayout.TextField(levelInput, GUILayout.Width(60f));
+        GUILayout.Label("레벨", GUILayout.Width(U(40f)));
+        levelInput = GUILayout.TextField(levelInput, GUILayout.Width(U(70f)));
         if (GUILayout.Button("이 레벨로 레벨업") && int.TryParse(levelInput.Trim(), out int targetLevel) && gm != null && LevelUp.instance != null && LevelUp.instance.LevelUpFinish)
         {
             gm.level = Mathf.Max(0, targetLevel - 1);
             TriggerLevelUp();
         }
         GUILayout.EndHorizontal();
+        GUI.enabled = true;
+        infiniteReroll = Switch(infiniteReroll, "리롤 횟수 무한");
+        noLevelUp = Switch(noLevelUp, "레벨업 불가 (경험치로 레벨업 안 함)");
+        // 전투 기믹 카드 1단계 올리기
+        showGimmicks = Switch(showGimmicks, "전투 기믹 카드 올리기");
+        if (showGimmicks && LevelUp.instance != null)
+        {
+            foreach (ItemData.ItemType type in GimmickCatalog.Order)
+            {
+                Item card = System.Array.Find(LevelUp.instance.Items, x => x != null && x.data != null && x.data.itemType == type);
+                if (card == null) continue;
+                bool max = card.level >= card.data.damages.Length;
+                GUI.enabled = live && !max;
+                if (GUILayout.Button(card.data.itemName + " (" + card.level + "/" + card.data.damages.Length + ")")) card.OnClick();
+            }
+        }
+        EndSection();
+
+        BeginSection("코인 · 아침 선택지");
+        GUILayout.BeginHorizontal();
+        GUI.enabled = live;
+        if (GUILayout.Button("코인 +100")) CoinWallet.Add(100);
+        GUI.enabled = live && !MorningChoice.IsOpen;
+        if (GUILayout.Button("아침 선택지 열기")) MorningChoice.Open(1);
+        GUI.enabled = true;
+        GUILayout.EndHorizontal();
+        showMorningCards = Switch(showMorningCards, "아침 카드 골라서 제시");
+        if (showMorningCards)
+        {
+            foreach (System.Collections.Generic.KeyValuePair<string, string> card in MorningChoice.CardList())
+            {
+                GUI.enabled = live && !MorningChoice.IsOpen;
+                if (GUILayout.Button(card.Value))
+                {
+                    MorningChoice.ForcedId = card.Key;       // 그 등급 자리에 이 카드
+                    MorningChoice.Open(1);
+                }
+            }
+            GUI.enabled = true;
+        }
+        EndSection();
 
         // 캐릭터 강화(젬) 저장 데이터
-        GUILayout.Label("── 젬 (저장 " + GemSave.Current.clearCount + "회 클리어) ──");
+        BeginSection("젬 (저장 " + GemSave.Current.clearCount + "회 클리어)");
+        GUI.enabled = live;
+        GUILayout.Label("특수 젬 " + GemSave.Current.specials.Count + "개 · 조각 " + GemSave.Current.shards, small);
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("젬 +5 지급")) GemSave.AddGems(5);
         if (GUILayout.Button("젬 +16 (전종)"))
@@ -345,259 +530,168 @@ public class TestMode : MonoBehaviour
         }
         GUILayout.EndHorizontal();
         GUILayout.BeginHorizontal();
-        GUILayout.Label("클리어 횟수", GUILayout.Width(80f));
-        for (int n = 0; n <= 2; n++)
-        {
-            if (GUILayout.Button(n.ToString(), GUILayout.Width(40f))) { GemSave.Current.clearCount = n; GemSave.Save(); }
-        }
-        if (GUILayout.Button("저장 초기화")) GemSave.ResetAll();
-        GUILayout.EndHorizontal();
-        GUILayout.BeginHorizontal();
         if (GUILayout.Button("특수 젬 +1 생성")) GemSave.CreateSpecial();
         if (GUILayout.Button("조각 +50")) GemSave.AddShards(50);
         GUILayout.EndHorizontal();
-        GUILayout.Label("특수 젬 " + GemSave.Current.specials.Count + "개 · 조각 " + GemSave.Current.shards);
-
-        // 전투 기믹 카드 1단계 올리기
-        showGimmicks = GUILayout.Toggle(showGimmicks, " 전투 기믹 카드 올리기");
-        if (showGimmicks && LevelUp.instance != null)
-        {
-            foreach (ItemData.ItemType type in GimmickCatalog.Order)
-            {
-                Item card = System.Array.Find(LevelUp.instance.Items, x => x != null && x.data != null && x.data.itemType == type);
-                if (card == null) continue;
-                bool max = card.level >= card.data.damages.Length;
-                GUI.enabled = live && !max;
-                if (GUILayout.Button(card.data.itemName + " (" + card.level + "/" + card.data.damages.Length + ")"))
-                {
-                    card.OnClick();
-                }
-            }
-            GUI.enabled = live;
-        }
-
-        GUI.enabled = live && !gm.isBossSpawn;
-        if (GUILayout.Button(gm != null && gm.isBossSpawn ? "보스 소환됨" : "보스 즉시 소환"))
-        {
-            SpawnBoss();
-        }
-
-        GUI.enabled = live && BossPattern.Current != null;
-        if (GUILayout.Button("보스 체력 50%로")) BossHalfHealth();
-        BossPattern activeBoss = BossPattern.Current;
-        if (activeBoss != null && activeBoss.Patterns.Count > 0)
-        {
-            string[] names = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(activeBoss.Patterns, p => p.PatternName));
-            int selected = Mathf.Clamp(_bossPatternIndex, 0, names.Length - 1);
-            _bossPatternIndex = GUILayout.SelectionGrid(selected, names, 2);
-            if (GUILayout.Button("보스 패턴 지정 실행")) RunBossPattern(_bossPatternIndex);
-        }
-
-        GUI.enabled = live;
-        if (GUILayout.Button("체력 회복"))
-        {
-            HealFull();
-        }
-
         GUILayout.BeginHorizontal();
-        GUI.enabled = live && CampLoiterPenalty.Instance != null;
-        if (GUILayout.Button("캠프 처벌 +10초"))
+        GUILayout.Label("클리어 횟수", GUILayout.Width(U(90f)));
+        for (int n = 0; n <= 2; n++)
         {
-            CampLoiterPenalty.Instance.AddTestSeconds(10f);   // 처벌 전: 누적 +10초 / 처벌 중: 게이지 +10
+            if (GUILayout.Button(n.ToString(), GUILayout.Width(U(40f)))) { GemSave.Current.clearCount = n; GemSave.Save(); }
         }
-        if (GUILayout.Button("버틴 시간 +10초"))
-        {
-            CampLoiterPenalty.Instance.AddTestOvertime(10f);  // 처벌 중: 스택 +1
-        }
+        if (GUILayout.Button("저장 초기화", danger)) GemSave.ResetAll();
         GUILayout.EndHorizontal();
-        GUI.enabled = live && MainWeaponController.Current != null;
-        if (GUILayout.Button("메인무기 제거"))
-        {
-            RemoveMainWeapon();
-        }
         GUI.enabled = true;
-        // [임시 확인용] 캠프 처벌 확인창 (경고 영역·상점 예외 영역·수치) - CampLoiterDebug를 지울 때 같이 지울 것
-        if (GUILayout.Button(CampLoiterDebug.Visible ? "캠프 처벌 확인창 닫기" : "캠프 처벌 확인창 열기"))
-        {
-            CampLoiterDebug.Visible = !CampLoiterDebug.Visible;
-        }
-        GUI.enabled = live;
+        EndSection();
+    }
 
-        GUILayout.BeginHorizontal();
-        if (GUILayout.Button("코인 +100"))
-        {
-            CoinWallet.Add(100);
-        }
-        bool canSkip = live && DayNightCycle.Instance != null && !gm.isBossSpawn;
-        GUI.enabled = canSkip;
-        string phaseName = DayNightCycle.Instance != null && DayNightCycle.Instance.CurrentPhase == DayNightCycle.Phase.Night ? "밤" : "낮";
-        if (GUILayout.Button(phaseName + " 넘기기"))
-        {
-            DayNightCycle.Instance.SkipPhase();
-        }
-        GUILayout.EndHorizontal();
+    // 갈래 2: 낮밤·기지·군락·포탑·캠프 처벌·맵
+    private void DrawDayTab(GameManager gm, bool live)
+    {
+        DayNightCycle cycle = DayNightCycle.Instance;
+        bool day = live && cycle != null && cycle.CurrentPhase == DayNightCycle.Phase.Day;
 
-        // 밤 디펜스: 귀환 준비부터 바로 시작 / 기지 체력 깎기
+        BeginSection("낮 · 밤");
         GUILayout.BeginHorizontal();
-        if (GUILayout.Button("밤 즉시 시작"))
-        {
-            DayNightCycle.Instance.StartReturnPrepNow();
-        }
-        GUI.enabled = live && NightDefense.Instance != null;
-        if (GUILayout.Button("기지 체력 -10"))
-        {
-            NightDefense.Instance.Damage(10);
-        }
+        GUI.enabled = live && cycle != null && !gm.isBossSpawn;
+        string phaseName = cycle != null && cycle.CurrentPhase == DayNightCycle.Phase.Night ? "밤" : "낮";
+        if (GUILayout.Button(phaseName + " 넘기기")) cycle.SkipPhase();
+        if (GUILayout.Button("밤 즉시 시작")) cycle.StartReturnPrepNow();   // 귀환 준비부터 바로 시작
+        GUI.enabled = day;
+        if (GUILayout.Button("낮 즉시 종료")) cycle.StartReturnPrepNow();   // 군락 미처치 페널티 확인
         GUILayout.EndHorizontal();
         GUI.enabled = live && NightDefense.Instance != null && DayNightCycle.IsNight;
         if (GUILayout.Button("대장 몬스터 즉시 소환 (밤)")) NightDefense.Instance.SpawnBossUnitNow();
-        // 군락: 즉시 생성(현재 일차 기준) / 파괴(보상 확인) / 낮 즉시 종료(미처치 페널티 확인)
+        GUI.enabled = live && NightDefense.Instance != null;
+        if (GUILayout.Button("기지 체력 -10", danger)) NightDefense.Instance.Damage(10);
+        GUI.enabled = true;
+        EndSection();
+
+        BeginSection("군락");
         GUILayout.BeginHorizontal();
-        GUI.enabled = live && ColonySystem.Instance != null && DayNightCycle.Instance != null && DayNightCycle.Instance.CurrentPhase == DayNightCycle.Phase.Day;
+        GUI.enabled = day && ColonySystem.Instance != null;
         if (GUILayout.Button("군락 즉시 생성")) ColonySystem.Instance.SpawnNow();
         GUI.enabled = live && ColonySystem.Instance != null && ColonyNest.Alive.Count > 0;
-        if (GUILayout.Button("군락 파괴")) ColonySystem.Instance.BreakAllNow();
-        GUI.enabled = live && DayNightCycle.Instance != null && DayNightCycle.Instance.CurrentPhase == DayNightCycle.Phase.Day;
-        if (GUILayout.Button("낮 즉시 종료")) DayNightCycle.Instance.StartReturnPrepNow();
+        if (GUILayout.Button("군락 파괴", danger)) ColonySystem.Instance.BreakAllNow();
         GUILayout.EndHorizontal();
-        GUI.enabled = live;
-        ColonySystem.ShowZones = GUILayout.Toggle(ColonySystem.ShowZones, " [임시] 군락 생성 제외 구역 표시");
+        GUI.enabled = true;
+        ColonySystem.ShowZones = Switch(ColonySystem.ShowZones, "[임시] 군락 생성 제외 구역 표시");
+        EndSection();
 
-        // 포탑: 전체 건설(코인 소모 없음) / 초기화 / [임시] 사거리 원 표시 (HANDOFF 기록)
+        BeginSection("포탑");
         GUILayout.BeginHorizontal();
         GUI.enabled = live && TurretSystem.Instance != null;
         if (GUILayout.Button("포탑 전체 건설")) TurretSystem.Instance.BuildAllFree();
-        if (GUILayout.Button("포탑 초기화")) TurretSystem.Instance.ResetTurrets();
+        if (GUILayout.Button("포탑 초기화", danger)) TurretSystem.Instance.ResetTurrets();
         GUILayout.EndHorizontal();
         GUI.enabled = true;
-        TurretSystem.ShowRange = GUILayout.Toggle(TurretSystem.ShowRange, " 포탑 사거리 원 표시 (임시)");
+        TurretSystem.ShowRange = Switch(TurretSystem.ShowRange, "포탑 사거리 원 표시 (임시)");
+        EndSection();
 
-        // 아침 선택지: 바로 열기 / 카드를 골라 강제로 제시
-        GUI.enabled = live && !MorningChoice.IsOpen;
-        if (GUILayout.Button("아침 선택지 열기")) MorningChoice.Open(1);
-        GUI.enabled = true;
-        showMorningCards = GUILayout.Toggle(showMorningCards, " 아침 카드 골라서 제시 ▼");
-        if (showMorningCards)
-        {
-            foreach (System.Collections.Generic.KeyValuePair<string, string> card in MorningChoice.CardList())
-            {
-                GUI.enabled = live && !MorningChoice.IsOpen;
-                if (GUILayout.Button(card.Value))
-                {
-                    MorningChoice.ForcedId = card.Key;               // 그 등급 자리에 이 카드
-                    MorningChoice.Open(1);
-                }
-            }
-            GUI.enabled = true;
-        }
-        GUI.enabled = live;
-        GUI.enabled = true;
-
-        // 메인무기 바로 얻기
-        bool hasMain = MainWeaponController.Current != null;
-        GUILayout.Label(hasMain ? "── 메인무기 확정됨 ──" : "── 메인무기로 얻기 ──");
-        GUI.enabled = live && !hasMain;
+        BeginSection("캠프 처벌");
         GUILayout.BeginHorizontal();
-        for (int i = 0; i < MainWeaponTypes.Length; i++)
-        {
-            RowBreak(i);
-            if (GUILayout.Button(MainWeaponNames[i]))
-            {
-                GiveMainWeapon(MainWeaponTypes[i]);
-            }
-        }
+        GUI.enabled = live && CampLoiterPenalty.Instance != null;
+        if (GUILayout.Button("캠프 처벌 +10초")) CampLoiterPenalty.Instance.AddTestSeconds(10f);   // 처벌 전: 누적 +10초 / 처벌 중: 게이지 +10
+        if (GUILayout.Button("버틴 시간 +10초")) CampLoiterPenalty.Instance.AddTestOvertime(10f);  // 처벌 중: 스택 +1
         GUILayout.EndHorizontal();
         GUI.enabled = true;
-
-        // 무기 레벨 +1 (시너지 공명/각성 확인용)
-        GUILayout.Label("── 무기 레벨 +1 (시너지: " + SynergyStageName() + ") ──");
-        GUI.enabled = live;
-        GUILayout.BeginHorizontal();
-        for (int i = 0; i < MainWeaponTypes.Length; i++)
-        {
-            RowBreak(i);
-            if (GUILayout.Button(MainWeaponNames[i] + " " + WeaponSynergy.Level(MainWeaponTypes[i])))
-            {
-                LevelUpWeapon(MainWeaponTypes[i]);
-            }
-        }
-        GUILayout.EndHorizontal();
-        GUI.enabled = true;
-
-        GUI.enabled = live && MainWeaponController.Current != null && WeaponSynergy.IsAwakening;
-        if (GUILayout.Button("각성 효과 즉시 발동"))
-        {
-            MainWeaponController.Current.TestAwakening();
-        }
-        GUI.enabled = true;
-
-        // 중간보스 단계 강제 시작
-        GUILayout.Label("── 중간보스 (다음 단계: " + (MiniBossDirector.NextStage + 1) + ") ──");
-        GUI.enabled = live && !gm.isBossSpawn;
-        GUILayout.BeginHorizontal();
-        // 이름은 MiniBossConfig 의 표시 이름 (명세와 같게)
-        MiniBossConfig.Species[] species = MiniBossConfig.Instance != null ? MiniBossConfig.Instance.species : null;
-        string[] stageNames = new string[species != null ? species.Length : 0];
-        for (int s = 0; s < stageNames.Length; s++)
-        {
-            stageNames[s] = (s + 1) + " " + species[s].displayName;
-        }
-        for (int i = 0; i < stageNames.Length; i++)
-        {
-            RowBreak(i);
-            if (GUILayout.Button(stageNames[i]))
-            {
-                MiniBossDirector.ForceStage(i);
-            }
-        }
-        GUILayout.EndHorizontal();
-        GUI.enabled = true;
+        // [임시 확인용] 캠프 처벌 확인창 (경고 영역·상점 예외 영역·수치) - CampLoiterDebug를 지울 때 같이 지울 것
+        if (GUILayout.Button(CampLoiterDebug.Visible ? "캠프 처벌 확인창 닫기" : "캠프 처벌 확인창 열기")) CampLoiterDebug.Visible = !CampLoiterDebug.Visible;
+        EndSection();
 
         // 맵 장식 시드 (같은 시드 = 같은 배치)
-        GUILayout.Label("── 맵 시드 : " + (MapDecorGenerator.Generated ? MapDecorGenerator.CurrentSeed.ToString() : "없음") + " ──");
+        BeginSection("맵 시드 : " + (MapDecorGenerator.Generated ? MapDecorGenerator.CurrentSeed.ToString() : "없음"));
         GUILayout.BeginHorizontal();
-        seedInput = GUILayout.TextField(seedInput, GUILayout.Width(120f));
-        if (GUILayout.Button("이 시드로 생성") && int.TryParse(seedInput.Trim(), out int seed))
-        {
-            MapDecorGenerator.Generate(seed);
-        }
+        seedInput = GUILayout.TextField(seedInput, GUILayout.Width(U(120f)));
+        if (GUILayout.Button("이 시드로 생성") && int.TryParse(seedInput.Trim(), out int seed)) MapDecorGenerator.Generate(seed);
         if (GUILayout.Button("새 시드"))
         {
             MapDecorGenerator.GenerateRandom();
             seedInput = MapDecorGenerator.CurrentSeed.ToString();
         }
         GUILayout.EndHorizontal();
+        EndSection();
+    }
 
-        noHit = GUILayout.Toggle(noHit, " 피격 판정 OFF (무적)");
-        infiniteReroll = GUILayout.Toggle(infiniteReroll, " 리롤 횟수 무한");
-        noSkillCooldown = GUILayout.Toggle(noSkillCooldown, " 전용 스킬 쿨타임 없음");
-        noLevelUp = GUILayout.Toggle(noLevelUp, " 레벨업 불가 (경험치로 레벨업 안 함)");
-
-        if (gm != null && gm.player != null)
-        {
-            DrawStats(gm.player);
-        }
-
-        showStatAdd = GUILayout.Toggle(showStatAdd, " 세부 능력치 더하기 (상점 출처로 적용)");
-        if (showStatAdd)
-        {
-            DrawStatAdd(live);
-        }
-
-        showFinalStats = GUILayout.Toggle(showFinalStats, " 최종 능력치 확인 (출처별)");
-        if (showFinalStats)
-        {
-            DrawFinalStats();
-        }
-
-        if (GUILayout.Button("능력치 원래대로"))
-        {
-            ResetStats();
-        }
-
+    // 갈래 3: 플레이어 상태·메인 보스·중간보스
+    private void DrawBattleTab(GameManager gm, bool live)
+    {
+        BeginSection("플레이어");
+        noHit = Switch(noHit, "피격 판정 OFF (무적)");
+        GUI.enabled = live;
+        if (GUILayout.Button("체력 회복")) HealFull();
         GUI.enabled = true;
-        GUILayout.EndScrollView();
-        GUI.DragWindow();
+        EndSection();
+
+        BeginSection("메인 보스");
+        GUILayout.BeginHorizontal();
+        GUI.enabled = live && !gm.isBossSpawn;
+        if (GUILayout.Button(gm != null && gm.isBossSpawn ? "보스 소환됨" : "보스 즉시 소환")) SpawnBoss();
+        BossPattern boss = BossPattern.Current;
+        GUI.enabled = live && boss != null;
+        if (GUILayout.Button("보스 체력 50%로")) BossHalfHealth();
+        GUILayout.EndHorizontal();
+        if (boss != null && boss.Patterns.Count > 0)
+        {
+            string[] names = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(boss.Patterns, p => p.PatternName));
+            _bossPatternIndex = GUILayout.SelectionGrid(Mathf.Clamp(_bossPatternIndex, 0, names.Length - 1), names, 2);
+            if (GUILayout.Button("보스 패턴 지정 실행")) RunBossPattern(_bossPatternIndex);
+        }
+        GUI.enabled = true;
+        EndSection();
+
+        // 중간보스 단계 강제 시작 (이름은 MiniBossConfig 의 표시 이름)
+        BeginSection("중간보스 (다음 단계: " + (MiniBossDirector.NextStage + 1) + ")");
+        GUI.enabled = live && !gm.isBossSpawn;
+        MiniBossConfig.Species[] species = MiniBossConfig.Instance != null ? MiniBossConfig.Instance.species : null;
+        string[] stages = new string[species != null ? species.Length : 0];
+        for (int i = 0; i < stages.Length; i++) stages[i] = (i + 1) + " " + species[i].displayName;
+        int stage = ButtonGrid(stages);
+        if (stage >= 0) MiniBossDirector.ForceStage(stage);
+        GUI.enabled = true;
+        EndSection();
+    }
+
+    // 갈래 4: 메인무기·시너지
+    private void DrawWeaponTab(bool live)
+    {
+        bool hasMain = MainWeaponController.Current != null;
+        BeginSection(hasMain ? "메인무기 확정됨" : "메인무기로 얻기");
+        GUI.enabled = live && !hasMain;
+        int give = ButtonGrid(MainWeaponNames);
+        if (give >= 0) GiveMainWeapon(MainWeaponTypes[give]);
+        GUI.enabled = live && hasMain;
+        if (GUILayout.Button("메인무기 제거", danger)) RemoveMainWeapon();
+        GUI.enabled = true;
+        noSkillCooldown = Switch(noSkillCooldown, "전용 스킬 쿨타임 없음");
+        EndSection();
+
+        BeginSection("무기 레벨 +1 (시너지: " + SynergyStageName() + ")");
+        GUI.enabled = live;
+        string[] levels = new string[MainWeaponTypes.Length];
+        for (int i = 0; i < levels.Length; i++) levels[i] = MainWeaponNames[i] + " " + WeaponSynergy.Level(MainWeaponTypes[i]);
+        int up = ButtonGrid(levels);
+        if (up >= 0) LevelUpWeapon(MainWeaponTypes[up]);
+        GUI.enabled = live && MainWeaponController.Current != null && WeaponSynergy.IsAwakening;
+        if (GUILayout.Button("각성 효과 즉시 발동")) MainWeaponController.Current.TestAwakening();
+        GUI.enabled = true;
+        EndSection();
+    }
+
+    // 갈래 5: 능력치 막대·세부 능력치
+    private void DrawStatTab(GameManager gm, bool live)
+    {
+        BeginSection("캐릭터 전체 능력치 (막대로 조절)");
+        if (gm != null && gm.player != null) DrawStats(gm.player);
+        if (GUILayout.Button("능력치 원래대로", danger)) ResetStats();
+        EndSection();
+
+        BeginSection("세부 능력치");
+        showStatAdd = Switch(showStatAdd, "세부 능력치 더하기 (상점 출처로 적용)");
+        if (showStatAdd) DrawStatAdd(live);
+        showFinalStats = Switch(showFinalStats, "최종 능력치 확인 (출처별)");
+        if (showFinalStats) DrawFinalStats();
+        EndSection();
     }
 
     private bool showMorningCards;
@@ -620,8 +714,8 @@ public class TestMode : MonoBehaviour
             float step = d.unit == StatUnit.Percent ? statStepPercent : d.unit == StatUnit.Flat ? statStepFlat : statStepCount;
             GUILayout.BeginHorizontal();
             GUILayout.Label(d.name + " : " + sc.FormatDelta(d.stat, shown));
-            if (GUILayout.Button("-", GUILayout.Width(36f))) RunStats.AddValue(d.stat, -step, StatSource.Shop);
-            if (GUILayout.Button("+", GUILayout.Width(36f))) RunStats.AddValue(d.stat, step, StatSource.Shop);
+            if (GUILayout.Button("-", GUILayout.Width(U(36f)))) RunStats.AddValue(d.stat, -step, StatSource.Shop);
+            if (GUILayout.Button("+", GUILayout.Width(U(36f)))) RunStats.AddValue(d.stat, step, StatSource.Shop);
             GUILayout.EndHorizontal();
         }
         GUI.enabled = true;
@@ -632,8 +726,6 @@ public class TestMode : MonoBehaviour
     private void DrawStats(Player player)
     {
         GameManager gm = GameManager.instance;
-        GUILayout.Space(6f);
-        GUILayout.Label("── 캐릭터 전체 능력치 (막대로 조절) ──");
         GUILayout.Label("체력 : " + Mathf.CeilToInt(gm.health) + " / " + Mathf.CeilToInt(gm.maxHealth));
 
         // 공격력 (기본 100%)
@@ -657,8 +749,7 @@ public class TestMode : MonoBehaviour
         moveSpeedMultiplier = move / totalMove;
 
         // 보유 무기의 실제 피해량
-        GUILayout.Space(4f);
-        GUILayout.Label("── 보유 무기 피해량 ──");
+        GUILayout.Label("보유 무기 피해량", header);
         foreach (Weapon weapon in player.GetComponentsInChildren<Weapon>())
         {
             if (weapon.Data == null)
@@ -677,7 +768,7 @@ public class TestMode : MonoBehaviour
     private void DrawFinalStats()
     {
         StatCatalog cat = StatCatalog.Instance;
-        GUILayout.Label("── 최종 능력치 (상점 / 젬 / 특수 젬 / 아침 → 최종) ──");
+        GUILayout.Label("상점 / 젬 / 특수 젬 / 아침 → 최종", small);
         GUILayout.Label("상점 구매 " + RunStats.ShopPurchases + "회, 다음 가격 " + cat.Price(RunStats.ShopPurchases) + " 냥냥코인");
         foreach (StatCatalog.StatDef d in cat.stats)
         {

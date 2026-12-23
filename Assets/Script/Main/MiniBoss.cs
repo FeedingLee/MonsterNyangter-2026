@@ -1014,6 +1014,6 @@ public class MiniBoss : MonoBehaviour
         // 처치 연출: 극타 + 큰 파편. 비드론은 수십 마리라 무리의 마지막 1마리만
         bool big = Data.kind != MiniBossConfig.Kind.Wasp || Group == null || Group.dead >= Group.total;
         SpriteFx.KillShards(sr.bounds.center, big);
-        if (big) HitFeedback.Kill(transform.position);
+        if (big) HitFeedback.Kill(transform.position, true);
     }
 }

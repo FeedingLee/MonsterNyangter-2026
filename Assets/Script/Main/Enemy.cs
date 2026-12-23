@@ -476,7 +476,7 @@ public class Enemy : MonoBehaviour
             bool bigKill = IsElite || BossUnit;
             if (!slice) StartCoroutine(KillFade());               // 두 동강 난 몸은 이미 숨김
             if (!slice || bigKill) SpriteFx.KillShards(transform.position, bigKill);
-            if (bigKill) HitFeedback.Kill(transform.position);    // 엘리트·대장 처치: 극타
+            if (bigKill) HitFeedback.Kill(transform.position, false);    // 엘리트·대장 처치: 극타
             GameManager.instance.kill++;
             if (!turretHit) GimmickCards.OnEnemyKilled();         // 생명의 일격 처치 수 (포탑 처치는 제외)
 

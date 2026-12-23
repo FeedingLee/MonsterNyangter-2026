@@ -22,7 +22,12 @@ public class Bullet : MonoBehaviour
 
     // 타격 등급: 강타·극타는 이 공격의 첫 적중만, 나머지 적중은 약타. Init 때 약타로 돌아가고, 공격을 만든 쪽이 지정
     private HitGrade grade;
-    public void SetGrade(HitGrade value) => grade = value;
+    private bool gradeShake = true;                          // 등급 연출에 화면 흔들림 포함
+    public void SetGrade(HitGrade value, bool shake = true)
+    {
+        grade = value;
+        gradeShake = shake;
+    }
 
     // 쌍둥이 무기: 같은 발사(1회)로 나간 투사체 묶음 번호 (0 = 묶음 없음)
     public int VolleyId { get; set; }
@@ -176,7 +181,7 @@ public class Bullet : MonoBehaviour
         {
             HitGrade first = grade;
             grade = HitGrade.Weak;                           // 다음 적중부터 약타
-            HitFeedback.Play(first, target.transform.position);
+            HitFeedback.Play(first, target.transform.position, null, gradeShake);
         }
     }
 

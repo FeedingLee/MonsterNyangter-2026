@@ -85,8 +85,8 @@ public class SynergyPopup : MonoBehaviour
         float descTop = nameBottom - d.popupTextGap;
 
         string body = awakening
-            ? entry.awakeningDesc + "\n\n<size=20>공명 「" + entry.resonanceName + "」 효과 유지\n" + entry.resonanceDesc + "</size>"
-            : entry.resonanceDesc;
+            ? d.Describe(entry.awakeningDesc) + "\n\n<size=20>공명 「" + entry.resonanceName + "」 효과 유지\n" + d.Describe(entry.resonanceDesc) + "</size>"
+            : d.Describe(entry.resonanceDesc);
         // 설명: 구분선 아래 남은 칸의 가운데 (카드 아래 여백 40)
         const float cardBottom = -380f + 40f;
         float descHeight = descTop - cardBottom;

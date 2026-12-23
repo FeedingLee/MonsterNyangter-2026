@@ -300,7 +300,7 @@ public class Player : MonoBehaviour
     // 회피 시작 (게임 정지, 넉백 중, 회피 중, 고정 중, 쿨타임 중에는 무시)
     public void TryDodge()
     {
-        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || Time.time < dodgeReadyTime || MainWeaponController.Scoping || BossRoarPattern.PlayerLocked)
+        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || Time.time < dodgeReadyTime || MainWeaponController.Scoping || MainWeaponController.SubWeaponsPaused || BossRoarPattern.PlayerLocked)   // 대검 모으는 중에는 이동만 (회피는 전과 같이 불가)
             return;
 
         isDodging = true;
@@ -410,7 +410,7 @@ public class Player : MonoBehaviour
         anim.SetTrigger("Damage");
 
         // 보스가 플레이어와 충돌 시 데미지를 받음
-        GameManager.instance.health -= collision.gameObject.GetComponent<BossPattern>().BossDashDamage * MainWeaponController.ChargeGuardScale;   // 공명 「철벽 모으기」
+        GameManager.instance.health -= collision.gameObject.GetComponent<BossPattern>().BossDashDamage;
         
         // 보스 위치 계산
         Rigidbody2D target = collision.gameObject.GetComponent<Rigidbody2D>();

@@ -35,7 +35,7 @@ public class HitFeedback : MonoBehaviour
     public static bool Muted { get; set; }
 
     // 등급 연출. target이 있으면 그 그림을 하얗게 번쩍이고 찌그러뜨림
-    // shake: 흔들림을 따로 처리하는 공격(정밀 저격)은 끔
+    // shake: 자주 나가는 기본 공격과, 흔들림을 따로 처리하는 것(정밀 저격, 처치)은 끔
     public static void Play(HitGrade grade, Vector3 position, SpriteRenderer target = null, bool shake = true)
     {
         if (target != null)
@@ -59,13 +59,19 @@ public class HitFeedback : MonoBehaviour
         Instance.StartHitStop(max ? Data.hitStopMax : Data.hitStopStrong);
     }
 
-    // 엘리트·대장·중간보스·메인 보스 처치: 극타. 화면 밖 처치(포탑 등)는 흔들지 않음
-    public static void Kill(Vector3 position)
+    // 엘리트·대장·중간보스·메인 보스 처치: 극타(히트스톱), 흔들림은 대상별로 따로 약하게. 화면 밖 처치(포탑 등)는 연출 없음
+    public static void Kill(Vector3 position, bool boss)
     {
-        if (SynergyAwakening.OnScreen(position, 0.5f))
+        if (!SynergyAwakening.OnScreen(position, 0.5f))
+            return;
+        GameManager gm = GameManager.instance;
+        if (gm != null && gm.isLive && !Muted)
         {
-            Play(HitGrade.Max, position);
+            // 연달아 처치해도 더해지지 않게, 지금 흔들림에서 모자란 만큼만
+            float now = CameraShake.Gauge * CameraShake.Gauge * Data.shakeMaxOffset;
+            Shake(Mathf.Max(0f, (boss ? Data.shakeBossKillPower : Data.shakeElitePower) - now));
         }
+        Play(HitGrade.Max, position, null, false);
     }
 
     // 공격 흔들림: 같은 프레임에 여러 번 불려도 가장 센 것 1번만 (LateUpdate에서 실행)
@@ -131,7 +137,7 @@ public class HitFeedback : MonoBehaviour
                 continue;
             }
 
-            float flash = t < d.flashTime ? 1f : 0f;
+            float flash = t < d.flashTime ? d.flashStrength * (1f - t / d.flashTime) : 0f;   // 옅게 밝아졌다가 서서히 원래 색으로
             float k = d.squashTime > 0f ? 1f - Mathf.Clamp01(t / d.squashTime) : 0f;   // 바로 찌그러졌다가 서서히 복원
             Bounds b = r.bounds;
             r.GetPropertyBlock(block);

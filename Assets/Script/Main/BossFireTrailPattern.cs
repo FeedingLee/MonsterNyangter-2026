@@ -61,7 +61,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
     private IEnumerator Plate(Vector3 at, BossPattern boss)
     {
         float width = 2f * fireTrailRadius;
-        GameObject warning = SpriteFx.Play(warningFrames, at, width / warningRingFill,
+        GameObject warning = SpriteFx.Play(SpriteFx.Soften(warningFrames), at, width / warningRingFill,
             warningFrames != null && warningFrames.Length > 0 ? warningFrames.Length / Mathf.Max(0.05f, fireTrailDelay) : 12f,
             null, false, 0f, SpriteFx.Ground);
         if (warning != null) { warning.name = "BossFireTrail_Warning"; plates.Add(warning); }

@@ -21,12 +21,13 @@ MonoBehaviour:
   popupGlowOffset: {x: 0, y: -150}
   resonanceColor: {r: 0.35, g: 0.75, b: 1, a: 1}
   awakeningColor: {r: 1, g: 0.78, b: 0.25, a: 1}
-  chargeDamageTakenRate: 0.5
+  chargeMoveSpeedRate: 0.5
   guardBladeCount: 2
   guardBladeDistance: 1.5
   guardBladeSpeed: 300
   arrowInterval: 0.3
-  arrowScale: 0.6
+  swordWindSize: 1.5
+  swordWindHitRate: 0.8
   arrowRange: 6
   arrowDamageRate: 0.5
   arrowSpeed: 15
@@ -56,15 +57,32 @@ MonoBehaviour:
   beamChargeTime: 0.3
   beamAfterTime: 0.5
   awakenFlashTime: 0.1
-  shakeWeakPower: 0.1
+  awakenSpinScale: 1.3
+  awakenSpinInterval: 0.06
+  awakenSpinBurst: 8
+  heavyShockSize: 3.2
+  heavyShockRapidSize: 2.3
+  heavyShockRapidInterval: 0.18
+  heavySmokeCount: 3
+  heavySmokeSize: 1
+  heavyFlameSize: 1.5
+  heavyBlastInterval: 0.05
+  greatDustCount: 7
+  greatDustSize: 1.1
+  greatDustAlpha: 0.7
+  lanceBackDustSize: 2
+  shakeWeakPower: 0.07
   shakeWeakTime: 0.15
   shakeStrongPower: 0.25
   shakeStrongTime: 0.3
+  shakeElitePower: 0.04
+  shakeBossKillPower: 0.15
   shakeDecay: 3
   shakeMaxOffset: 0.35
   hitMaterial: {fileID: 2100000, guid: fc0295cd3951f074f9cc6e9d686ac3b4, type: 2}
-  flashTime: 0.08
-  flashMinInterval: 0.2
+  flashStrength: 0.4
+  flashTime: 0.12
+  flashMinInterval: 0.3
   squashScale: {x: 1.2, y: 0.8}
   squashTime: 0.1
   hitStopStrong: 0.04
@@ -85,36 +103,41 @@ MonoBehaviour:
   entries:
   - main: 3
     partner: 4
-    resonanceName: "\uACAC\uB514\uAE30"
-    resonanceDesc: "\uCC28\uC9C0 \uC911 \uBC1B\uB294 \uD53C\uD574 \uAC10\uC18C"
+    resonanceName: "\uCC28\uC9C0 \uC774\uB3D9"
+    resonanceDesc: "{\uCC28\uC9C0\uAC10\uC18D} \uAC10\uC18C\uB41C \uC774\uB3D9\uC18D\uB3C4\uB85C
+      \uCC28\uC9C0\uD558\uBA74\uC11C \uC774\uB3D9 \uAC00\uB2A5"
     awakeningName: "\uCC9C\uC9C0 \uAC00\uB974\uAE30"
     awakeningDesc: "\uCD5C\uB300\uB85C \uBAA8\uC544 \uBCA0\uBA74 \uD654\uBA74 \uC548\uC758
-      \uC801\uC744 \uBAA8\uB450 \uBCA4\uB2E4"
+      \uBAA8\uB4E0 \uC801\uC5D0\uAC8C \uD070 \uD53C\uD574"
   - main: 1
     partner: 2
     resonanceName: "\uAFF0\uB6AB\uB294 \uD654\uC0B4"
-    resonanceDesc: "\uD654\uC0B4\uC774 \uB05D\uC5C6\uC774 \uAD00\uD1B5"
+    resonanceDesc: "\uD654\uC0B4\uC774 \uC801\uC744 \uB05D\uC5C6\uC774 \uAD00\uD1B5"
     awakeningName: "\uAD00\uD1B5 \uC12C\uAD11"
-    awakeningDesc: "\uD654\uC0B4\uBE44 \uD6C4 \uAC70\uB300 \uAD00\uD1B5 \uD654\uC0B4
-      \uBC1C\uC0AC"
+    awakeningDesc: "\uD654\uC0B4\uBE44\uAC00 \uB05D\uB098\uBA74 \uC870\uC900 \uBC29\uD5A5\uC73C\uB85C
+      \uAC70\uB300 \uAD00\uD1B5 \uD654\uC0B4 \uBC1C\uC0AC"
   - main: 4
     partner: 3
     resonanceName: "\uB300\uAC80 \uACF5\uBA85"
-    resonanceDesc: "\uD328\uB9C1\uD558\uBA74 \uB300\uAC80\uC774 \uD568\uAED8 \uB3C8\uB2E4"
+    resonanceDesc: "\uD328\uB9C1\uC5D0 \uC131\uACF5\uD558\uBA74 \uBCF4\uC870 \uB300\uAC80\uC774
+      \uD55C \uBC14\uD034 \uB3C8\uB2E4"
     awakeningName: "\uB300\uAC80 \uD574\uBC29"
-    awakeningDesc: "\uCC3D\uC744 \uB358\uC9C0\uBA74 \uB300\uAC80\uC744 \uBF51\uC544
-      \uB4E0\uB2E4"
+    awakeningDesc: "\uCC3D\uC744 \uB358\uC9C4 \uB4A4 \uC601\uC5ED\uC774 \uB05D\uB0A0
+      \uB54C\uAE4C\uC9C0 \uB300\uAC80\uC73C\uB85C \uC2F8\uC6B4\uB2E4"
   - main: 2
     partner: 0
     resonanceName: "\uCE7C\uB0A0 \uC5F0\uC0AC"
-    resonanceDesc: "\uC5F0\uC0AC\uD0C4 25\uBC1C\uB9C8\uB2E4 \uCE7C\uB0A0\uC774 \uC801\uC744
-      \uCD94\uACA9"
+    resonanceDesc: "\uC5F0\uC0AC\uD0C4 {\uCE7C\uB0A0\uBC1C\uC218}\uBC1C\uB9C8\uB2E4
+      \uCE7C\uB0A0 {\uCE7C\uB0A0\uC218}\uAC1C\uAC00 \uC801\uC744 \uCD94\uACA9"
     awakeningName: "\uCE7C\uB0A0 \uC911\uB7C9\uD0C4"
-    awakeningDesc: "\uC911\uB7C9\uD0C4\uC774 \uD654\uBA74 \uB05D\uC5D0\uC11C \uD295\uAE34\uB2E4"
+    awakeningDesc: "\uC911\uB7C9\uD0C4\uC774 \uD654\uBA74 \uB05D\uC5D0\uC11C {\uD295\uAE40}\uBC88\uAE4C\uC9C0
+      \uD295\uAE30\uBA70 \uC801\uC744 \uAD00\uD1B5"
   - main: 0
     partner: 1
     resonanceName: "\uCD94\uACA9\uC758 \uAE43\uD138"
-    resonanceDesc: "\uBCA0\uAE30\uB9C8\uB2E4 \uC791\uC740 \uD654\uC0B4 \uBC1C\uC0AC"
+    resonanceDesc: "\uBCA0\uAE30\uB9C8\uB2E4 \uB0A0\uCE74\uB85C\uC6B4 \uAC80\uD48D
+      \uBC1C\uC0AC"
     awakeningName: "\uC12C\uAD11 \uB3CC\uACA9"
-    awakeningDesc: "\uB3CC\uC9C4\uC774 \uB354 \uBA40\uB9AC, \uB354 \uBE60\uB974\uAC8C,
-      \uB354 \uAC15\uD558\uAC8C"
+    awakeningDesc: "\uB3CC\uC9C4\uC774 \uB354 \uBA40\uB9AC\xB7\uBE60\uB974\uAC8C\xB7\uAC15\uD558\uAC8C,
+      {\uB3CC\uC9C4\uC218}\uBC88 \uC5F0\uC18D \uAC00\uB2A5\n\uC9C0\uB098\uAC04 \uAE38\uC774
+      \uD3ED\uBC1C"

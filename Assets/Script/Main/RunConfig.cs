@@ -645,6 +645,7 @@ public class RunConfig : ScriptableObject
     public Color eliteAuraColor = new Color(1f, 0.45f, 0.3f, 0.95f);          // 강화 몬스터 발밑 오라 색
     [Range(0, 200)] public int fxHazeCut = 90;                                 // 빛 안개 시트: 이 알파 이하는 투명으로
     [Range(0, 120)] public int fxBlackCut = 24;                                // 검은 배경 시트: 이 밝기 이하는 투명으로
+    [Range(0, 190)] public int fxGlowCut = 60;                                 // 별 폭발·불길 시트: 불투명하게 칠해진 어두운 빛무리를 이 밝기부터 서서히 보이게
     [Min(1f)] public float effectFps = 16f;
     [Min(0f)] public float effectEdgeFeather = 6f;                              // 잘라 쓴 이펙트 가장자리를 서서히 투명하게 (픽셀, 0이면 끔). 네모 경계 방지
     public Rect[] explosionFrames =                                            // 시트1: 불꽃 → 폭발 → 연기 (폭탄 통)

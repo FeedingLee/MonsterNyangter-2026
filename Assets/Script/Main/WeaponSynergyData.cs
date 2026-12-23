@@ -32,15 +32,16 @@ public class WeaponSynergyData : ScriptableObject
     public Color awakeningColor = new Color(1f, 0.78f, 0.25f, 1f);   // 각성
 
     [Header("# 공명 효과 수치")]
-    [Range(0f, 1f)] public float chargeDamageTakenRate = 0.5f;       // 대검+랜스: 기 모으는 동안 받는 피해 배율
+    [Range(0f, 1f)] public float chargeMoveSpeedRate = 0.5f;         // 대검+랜스: 기 모으는 동안 이동속도 배율 (0.5 = 50% 감소)
     [Min(1)] public int guardBladeCount = 2;                         // 헤비보우건+쌍검: 호위 칼날 수
     [Min(0.1f)] public float guardBladeDistance = 1.5f;              // 호위 칼날 거리 (보조 쌍검과 같음)
     [Min(1f)] public float guardBladeSpeed = 300f;                   // 호위 칼날 회전 속도 (도/초)
-    [Min(0.05f)] public float arrowInterval = 0.3f;                  // 쌍검+활: 회전 중 화살 간격
-    [Min(0.05f)] public float arrowScale = 0.6f;                     // 쌍검+활: 작은 화살 크기 배율
-    [Min(0.1f)] public float arrowRange = 6f;                        // 쌍검+활: 작은 화살 사거리
-    [Min(0f)] public float arrowDamageRate = 0.5f;                   // 쌍검+활: 베기 피해 대비 화살 피해
-    [Min(0.1f)] public float arrowSpeed = 15f;                       // 쌍검+활: 작은 화살 속도
+    [Min(0.05f)] public float arrowInterval = 0.3f;                  // 쌍검+활: 회전 중 검풍 간격
+    [Min(0.1f)] public float swordWindSize = 1.5f;                   // 쌍검+활: 검풍 폭 (월드, 기본 베기 초승달과 비슷하게)
+    [Range(0.1f, 1f)] public float swordWindHitRate = 0.8f;          // 쌍검+활: 검풍 그림 대비 판정 크기
+    [Min(0.1f)] public float arrowRange = 6f;                        // 쌍검+활: 검풍 사거리
+    [Min(0f)] public float arrowDamageRate = 0.5f;                   // 쌍검+활: 베기 피해 대비 검풍 피해
+    [Min(0.1f)] public float arrowSpeed = 15f;                       // 쌍검+활: 검풍 속도
 
     [Header("# 각성 효과 수치 (보스 1회 피해는 160 이하로 잘림)")]
     [Min(0f)] public float freezeTime = 0.4f;                        // 대검: 천지 가르기 정지 시간
@@ -70,18 +71,37 @@ public class WeaponSynergyData : ScriptableObject
     [Min(0f)] public float beamAfterTime = 0.5f;                     // 활: 지나간 자리 빛줄기 잔상 시간
     [Min(0f)] public float awakenFlashTime = 0.1f;                   // 대검·랜스: 화면 흰 번쩍임 시간
 
+    [Header("# 무기 이펙트")]
+    [Min(0.1f)] public float awakenSpinScale = 1.3f;                 // 쌍검 각성: 3타 회전베기 이펙트 크기 배율
+    [Min(0.02f)] public float awakenSpinInterval = 0.06f;            // 쌍검 각성: 회전 중 칼바람이 나오는 간격
+    [Min(0)] public int awakenSpinBurst = 8;                         // 쌍검 각성: 회전이 끝날 때 사방으로 퍼지는 칼바람 수 (그림만)
+    [Min(0.1f)] public float heavyShockSize = 3.2f;                  // 헤비보우건 각성: 중량탄 발밑 충격파 폭
+    [Min(0.1f)] public float heavyShockRapidSize = 2.3f;             // 헤비보우건 각성: 연사 발밑 충격파 폭
+    [Min(0f)] public float heavyShockRapidInterval = 0.18f;          // 헤비보우건 각성: 연사 충격파 최소 간격
+    [Min(0)] public int heavySmokeCount = 3;                         // 헤비보우건 각성: 연사 1회마다 나오는 연기 수
+    [Min(0.1f)] public float heavySmokeSize = 1f;                    // 헤비보우건 각성: 연기 크기
+    [Min(0.1f)] public float heavyFlameSize = 1.5f;                  // 헤비보우건 각성: 총구 불꽃 크기
+    [Min(0f)] public float heavyBlastInterval = 0.05f;               // 헤비보우건 각성: 연기·불꽃 최소 간격
+    [Min(0)] public int greatDustCount = 7;                          // 대검: 공격 때 캐릭터 주위로 퍼지는 먼지 수
+    [Min(0.1f)] public float greatDustSize = 1.1f;                   // 대검: 먼지 크기
+    [Range(0f, 1f)] public float greatDustAlpha = 0.7f;             // 대검: 먼지 진하기
+    [Min(0.1f)] public float lanceBackDustSize = 2f;                 // 랜스 각성: 찌를 때 발 뒤로 뻗는 먼지·풍압 길이
+
     [Header("# 화면 흔들림 (게이지 방식: 실제 흔들림 = 게이지 제곱 x 최대 거리)")]
-    [Min(0f)] public float shakeWeakPower = 0.1f;                    // 약: 강타, 필살기 발동 (월드 거리)
+    [Min(0f)] public float shakeWeakPower = 0.07f;                   // 약: 스킬·저스트·패링 등 강타, 필살기 발동 (월드 거리)
     [Min(0f)] public float shakeWeakTime = 0.15f;                    // 0보다 크면 됨 (길이는 shakeDecay가 정함)
     [Min(0f)] public float shakeStrongPower = 0.25f;                 // 강: 극타, 정밀 저격
     [Min(0f)] public float shakeStrongTime = 0.3f;
+    [Min(0f)] public float shakeElitePower = 0.04f;                  // 엘리트·대장 처치
+    [Min(0f)] public float shakeBossKillPower = 0.15f;               // 중간보스·메인 보스 처치
     [Min(0.1f)] public float shakeDecay = 3f;                        // 게이지가 1초에 줄어드는 양 (클수록 짧게 흔들림)
     [Min(0.01f)] public float shakeMaxOffset = 0.35f;                // 흔들림이 겹쳐도 넘지 않는 최대 거리 (월드)
 
     [Header("# 타격감: 피격 플래시·찌그러짐")]
     public Material hitMaterial;                                     // 흰색 섞기·찌그러짐 재질 (HitSprite.mat, 군락 둥지에 사용)
-    [Min(0f)] public float flashTime = 0.08f;                        // 맞은 대상이 하얗게 보이는 시간
-    [Min(0f)] public float flashMinInterval = 0.2f;                  // 같은 대상의 플래시·찌그러짐 시작 간격
+    [Range(0f, 1f)] public float flashStrength = 0.4f;               // 맞은 순간 하얀 정도 (1 = 완전히 하얗게), 이후 서서히 원래 색으로
+    [Min(0f)] public float flashTime = 0.12f;                        // 원래 색으로 돌아오는 시간
+    [Min(0f)] public float flashMinInterval = 0.3f;                  // 같은 대상의 플래시·찌그러짐 시작 간격
     public Vector2 squashScale = new Vector2(1.2f, 0.8f);            // 찌그러짐 배율 (가로, 세로). 그림만 변형
     [Min(0f)] public float squashTime = 0.1f;                        // 원래 모양으로 돌아오는 시간
 
@@ -112,21 +132,35 @@ public class WeaponSynergyData : ScriptableObject
     public Entry[] entries =
     {
         new Entry { main = ItemData.ItemType.GreatSword, partner = ItemData.ItemType.Lance,
-            resonanceName = "견디기", resonanceDesc = "차지 중 받는 피해 감소",
-            awakeningName = "천지 가르기", awakeningDesc = "최대로 모아 베면 화면 안의 적을 모두 벤다" },
+            resonanceName = "차지 이동", resonanceDesc = "{차지감속} 감소된 이동속도로 차지하면서 이동 가능",
+            awakeningName = "천지 가르기", awakeningDesc = "최대로 모아 베면 화면 안의 모든 적에게 큰 피해" },
         new Entry { main = ItemData.ItemType.HuntingBow, partner = ItemData.ItemType.SniperHBG,
-            resonanceName = "꿰뚫는 화살", resonanceDesc = "화살이 끝없이 관통",
-            awakeningName = "관통 섬광", awakeningDesc = "화살비 후 거대 관통 화살 발사" },
+            resonanceName = "꿰뚫는 화살", resonanceDesc = "화살이 적을 끝없이 관통",
+            awakeningName = "관통 섬광", awakeningDesc = "화살비가 끝나면 조준 방향으로 거대 관통 화살 발사" },
         new Entry { main = ItemData.ItemType.Lance, partner = ItemData.ItemType.GreatSword,
-            resonanceName = "대검 공명", resonanceDesc = "패링하면 대검이 함께 돈다",
-            awakeningName = "대검 해방", awakeningDesc = "창을 던지면 대검을 뽑아 든다" },
+            resonanceName = "대검 공명", resonanceDesc = "패링에 성공하면 보조 대검이 한 바퀴 돈다",
+            awakeningName = "대검 해방", awakeningDesc = "창을 던진 뒤 영역이 끝날 때까지 대검으로 싸운다" },
         new Entry { main = ItemData.ItemType.SniperHBG, partner = ItemData.ItemType.DualBlades,
-            resonanceName = "칼날 연사", resonanceDesc = "연사탄 25발마다 칼날이 적을 추격",
-            awakeningName = "칼날 중량탄", awakeningDesc = "중량탄이 화면 끝에서 튕긴다" },
+            resonanceName = "칼날 연사", resonanceDesc = "연사탄 {칼날발수}발마다 칼날 {칼날수}개가 적을 추격",
+            awakeningName = "칼날 중량탄", awakeningDesc = "중량탄이 화면 끝에서 {튕김}번까지 튕기며 적을 관통" },
         new Entry { main = ItemData.ItemType.DualBlades, partner = ItemData.ItemType.HuntingBow,
-            resonanceName = "추격의 깃털", resonanceDesc = "베기마다 작은 화살 발사",
-            awakeningName = "섬광 돌격", awakeningDesc = "돌진이 더 멀리, 더 빠르게, 더 강하게" },
+            resonanceName = "추격의 깃털", resonanceDesc = "베기마다 날카로운 검풍 발사",
+            awakeningName = "섬광 돌격", awakeningDesc = "돌진이 더 멀리·빠르게·강하게, {돌진수}번 연속 가능\n지나간 길이 폭발" },
     };
+
+    // 설명 문구의 {이름}을 실제 게임 수치로 바꿈 (수치를 조정해도 문구가 어긋나지 않게)
+    public string Describe(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return "";
+        GameManager gm = GameManager.instance;
+        HeavyBowgunMainSettings hbg = gm != null ? gm.mainWeapon.heavyBowgun : new HeavyBowgunMainSettings();
+        return text
+            .Replace("{차지감속}", Mathf.RoundToInt((1f - chargeMoveSpeedRate) * 100f) + "%")
+            .Replace("{칼날발수}", hbg.bladeEveryRapidShots.ToString())
+            .Replace("{칼날수}", stormBladeCount.ToString())
+            .Replace("{튕김}", hbg.awakenBounces.ToString())
+            .Replace("{돌진수}", dualDashCharge.ToString());
+    }
 
     public Entry Find(ItemData.ItemType main)
     {

@@ -42,6 +42,15 @@ MonoBehaviour:
   nightColor: {r: 0.01, g: 0.02, b: 0.08, a: 0.93}
   nightVisionRadius: 0.286
   nightInnerDarkness: 0.35
+  bossClearFadeTime: 0.6
+  campWithdrawSpread: 1.2
+  campWithdrawFadeTime: 0.5
+  campWithdrawEndScale: 0.6
+  campWithdrawMargin: 1
+  campWithdrawDustSize: 0.8
+  campWithdrawRoots:
+  - Camp Zone
+  - Map Object
   totalTime: 780
   lastDayTime: 60
   returnPrepTime: 15
@@ -151,7 +160,6 @@ MonoBehaviour:
   colonyBarGap: 0.2
   colonyBarHeight: 0.72
   colonyBarColor: {r: 0.9, g: 0.22, b: 0.16, a: 1}
-  colonyHitFlashColor: {r: 1, g: 0.75, b: 0.75, a: 1}
   colonyBreakFxSize: 2.5
   colonyBreakFadeTime: 0.6
   colonyBreakSound: {fileID: 8300000, guid: 09a1eb7114a464e0dbcbf5c73bcc3eb2, type: 3}
@@ -823,6 +831,7 @@ MonoBehaviour:
   eliteAuraColor: {r: 1, g: 0.45, b: 0.3, a: 0.95}
   fxHazeCut: 90
   fxBlackCut: 24
+  fxGlowCut: 60
   effectFps: 16
   effectEdgeFeather: 6
   explosionFrames:

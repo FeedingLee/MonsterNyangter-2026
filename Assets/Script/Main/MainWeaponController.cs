@@ -433,19 +433,14 @@ public class MainWeaponController : MonoBehaviour
     public static float MoveSpeedScale { get; private set; } = 1f;
     public static float DamageTakenScale
     {
-        get => damageTakenBase * ChargeGuardScale * RunStats.Get(RunStat.DamageTaken);   // 능력치 「받는 피해 감소」
+        get => damageTakenBase * RunStats.Get(RunStat.DamageTaken);   // 능력치 「받는 피해 감소」
         private set => damageTakenBase = value;
     }
     private static float damageTakenBase = 1f;
 
-    // 무기 스킬 모드 중 (헤비보우건 연사·정밀 저격, 랜스 돌진, 대검 철벽 모으기): 능력치 「받는 피해 감소」는 포함하지 않음
+    // 무기 스킬 모드 중 (헤비보우건 연사·정밀 저격, 랜스 돌진, 대검 이동하며 모으기): 능력치 「받는 피해 감소」는 포함하지 않음
     public static bool SkillModeActive =>
-        !Mathf.Approximately(MoveSpeedScale, 1f) || !Mathf.Approximately(damageTakenBase, 1f) || !Mathf.Approximately(ChargeGuardScale, 1f);
-
-    // 공명 「철벽 모으기」: 대검 메인이 기를 모으는 동안 받는 피해 배율 (그 외 1)
-    public static float ChargeGuardScale =>
-        Current != null && Current.resonance && Current.weapon != null && Current.weapon.id == 3 && Current.gsCharging
-            ? WeaponSynergy.Data.chargeDamageTakenRate : 1f;
+        !Mathf.Approximately(MoveSpeedScale, 1f) || !Mathf.Approximately(damageTakenBase, 1f);
 
     // 메인 무기 (시너지 판정용)
     public Weapon MainWeapon => weapon;
@@ -906,14 +901,14 @@ public class MainWeaponController : MonoBehaviour
     }
 
     // 여러 번 맞는 투사체용: 첫 적중 때만 등급 연출
-    private static System.Action FirstHit(HitGrade grade)
+    private static System.Action FirstHit(HitGrade grade, bool shake = true)
     {
         bool struck = false;
         return () =>
         {
             if (struck) return;
             struck = true;
-            HitFeedback.Play(grade, GameManager.instance.player.transform.position);
+            HitFeedback.Play(grade, GameManager.instance.player.transform.position, null, shake);
         };
     }
 
@@ -1505,10 +1500,10 @@ public class MainWeaponController : MonoBehaviour
             SetHit(blades[index], damage, true);
             Rehit(blades[index]);
 
-            // 공명 「추격의 깃털」: 1·2단계 베기를 휘두를 때마다 (적중 여부와 무관) 정면으로 작은 화살 1발
+            // 공명 「추격의 깃털」: 1·2단계 베기를 휘두를 때마다 (적중 여부와 무관) 정면으로 검풍 1발
             if (resonance)
             {
-                FireFeather(aimDir, damage);
+                FireSwordWind(aimDir, damage);
             }
 
             float duration = data.slashTime / speed;
@@ -1552,18 +1547,28 @@ public class MainWeaponController : MonoBehaviour
             float elapsed = 0f;
             float nextWhirl = 0f;
             float nextFeather = 0f;
+            float spinSize = (s.bladeDistance + 1.1f) * WeaponSizeScale * 2f;   // 회전 판정 범위 (크기 반영)
+            int spinStep = 0;
             while (elapsed < data.spinDuration / speed)                // 3단 회전 동작 시간 = 공격속도
             {
-                // 공명 「추격의 깃털」: 회전 중 일정 간격으로 무작위 방향 작은 화살
+                // 공명 「추격의 깃털」: 회전 중 일정 간격으로 무작위 방향 검풍
                 if (resonance && elapsed >= nextFeather)
                 {
                     nextFeather += WeaponSynergy.Data.arrowInterval;
-                    FireFeather(UnityEngine.Random.insideUnitCircle.normalized, damage);
+                    FireSwordWind(UnityEngine.Random.insideUnitCircle.normalized, damage);
                 }
                 if (elapsed >= nextWhirl)
                 {
-                    SpriteFx.DualWhirl(player.transform, (s.bladeDistance + 1.1f) * WeaponSizeScale * 2f);   // 회전 판정 범위 크기의 소용돌이 (캐릭터 뒤, 크기 반영)
-                    nextWhirl += 0.12f;
+                    if (awakening)
+                    {
+                        SpriteFx.DualWhirlAwaken(player.transform, spinSize, spinStep++);   // 각성: 겹친 회오리 + 금빛 고리 + 바깥 칼바람
+                        nextWhirl += WeaponSynergy.Data.awakenSpinInterval;
+                    }
+                    else
+                    {
+                        SpriteFx.DualWhirl(player.transform, spinSize);   // 회전 판정 범위 크기의 소용돌이 (캐릭터 뒤)
+                        nextWhirl += 0.12f;
+                    }
                 }
                 elapsed += Time.deltaTime;
                 angle -= data.spinSpeed * speed * Time.deltaTime;
@@ -1576,6 +1581,7 @@ public class MainWeaponController : MonoBehaviour
             {
                 SetHit(blades[i], damage, false);
             }
+            if (awakening) SpriteFx.DualSpinBurst(player.transform.position, spinSize);   // 마무리: 칼바람이 사방으로 터짐
 
             dualStep = 0;
             attackReadyTime = Time.time + data.comboCooldown * CooldownFactor;
@@ -2019,7 +2025,7 @@ public class MainWeaponController : MonoBehaviour
         slug.maxHits = 0;                                    // 무한 관통 (튕기는 동안에도)
         slug.bossHits = Mathf.Max(1, s.awakenBossHits);
         slug.bossHitSparks = true;
-        slug.onHit = FirstHit(HitGrade.Strong);              // 첫 적중만 강타
+        slug.onHit = FirstHit(HitGrade.Strong, false);       // 첫 적중만 강타 (기본 공격: 흔들림 없음)
         slug.sparkTrail = true;                              // 빛 입자 꼬리
         slug.gameObject.AddComponent<SlugTrailFx>();         // 금빛 궤적 + 바람결
         SpriteFx.Muzzle(MuzzlePoint(), aimDir, false);
@@ -2215,7 +2221,7 @@ public class MainWeaponController : MonoBehaviour
         bullet.position = transform.position;
         bullet.rotation = Quaternion.FromToRotation(Vector3.up, aimDir);
         bullet.GetComponent<Bullet>().Init(damage, pierce, aimDir);   // 관통 -1 = 무한 관통
-        if (!rapid) bullet.GetComponent<Bullet>().SetGrade(HitGrade.Strong);   // 중량탄: 발당 첫 적중만 강타
+        if (!rapid) bullet.GetComponent<Bullet>().SetGrade(HitGrade.Strong, false);   // 중량탄: 발당 첫 적중만 강타 (기본 공격: 흔들림 없음)
         bullet.GetComponent<Bullet>().KnockChance = rapid ? GimmickCatalog.Instance.knockHbgLight : GimmickCatalog.Instance.knockHbgHeavy;
         SpriteFx.Muzzle(MuzzlePoint(), aimDir, rapid);           // 총구 끝에서 불꽃 + 연기 + 탄 궤적
 
@@ -2642,8 +2648,9 @@ public class MainWeaponController : MonoBehaviour
         float slamR = s.slamRange * WeaponSizeScale;         // 「무기·총알 크기」만큼 범위 증가
         Vector3 center = player.transform.position + dir * slamR * 0.6f;
         int hits = CombatUtil.DamageInCircle(center, slamR, GsBasicDamage * s.slamDamageMul, true, false, GimmickCatalog.Instance.knockGsLeft);   // 관통 무한
-        if (hits > 0) HitFeedback.Play(HitGrade.Strong, center);
+        if (hits > 0) HitFeedback.Play(HitGrade.Strong, center, null, false);   // 기본 공격: 흔들림 없음
         SpriteFx.StarBurst(center, slamR * 1.2f);
+        SpriteFx.GreatDust(player.transform.position, slamR);
         SpriteFx.GreatCharge(center, dir, 1);                // 땅 갈라짐
         StartCoroutine(FlashCircle(center, slamR * 2f, new Color(s.slamRangeColor.r, s.slamRangeColor.g, s.slamRangeColor.b, 0.5f), 0.25f));   // 맞은 범위
         RunUI.PlayOr(s.slamSound, AudioManager.Sfx.Weapon_GreatSword);
@@ -2661,6 +2668,7 @@ public class MainWeaponController : MonoBehaviour
         HitFeedback.Play(HitGrade.Weak, player.transform.position);   // 약타
         SpriteFx.HitSpark(player.transform.position, Mathf.Max(0.5f, s.sweepRange * WeaponSizeScale * 0.5f));
         SynergyAwakening.ShockRing(player.transform.position, s.sweepRange * WeaponSizeScale * 2f, 0.25f);
+        SpriteFx.GreatDust(player.transform.position, s.sweepRange * WeaponSizeScale);
         bool flipped = swordRenderer != null && swordRenderer.flipX;
         SetHit(sword, GsBasicDamage * s.sweepDamageMul, true);   // 대검 그림 판정이 지나가는 적에게 피해 (관통 무한)
         Rehit(sword);
@@ -2686,6 +2694,7 @@ public class MainWeaponController : MonoBehaviour
         if (hits > 0) HitFeedback.Play(HitGrade.Strong, center);
         SpriteFx.StarBurst(center, upperR * 1.3f);
         SpriteFx.GreatSlash(center, dir, upperR * 1.6f);
+        SpriteFx.GreatDust(player.transform.position, upperR);
         SpriteFx.BoostSpark(center, 1.2f);
         RunUI.PlayOr(s.justSuccessSound, AudioManager.Sfx.Weapon_Sniper);   // 삐융!
 
@@ -2786,7 +2795,9 @@ public class MainWeaponController : MonoBehaviour
         gsStage = 0;
         chargePulse = 1f;
 
-        player.SetWeaponRooted(true);               // 모으는 동안 이동 불가
+        // 모으는 동안 이동 불가. 공명 「차지 이동」이면 느려진 이동속도로 움직이면서 모음
+        if (resonance) MoveSpeedScale = WeaponSynergy.Data.chargeMoveSpeedRate;
+        else player.SetWeaponRooted(true);
         gsChargeAura = SpriteFx.ChargeAura(player.transform, 1.6f);   // 발밑 금빛 기둥 (캐릭터 뒤)
         chargeVisual.gameObject.SetActive(gsChargeAura == null);       // 시트가 없을 때만 원 표시
         chargeVisual.color = Settings.greatSword.chargeStages[0].color;
@@ -2834,6 +2845,7 @@ public class MainWeaponController : MonoBehaviour
     private void ReleaseGreatSwordCharge()
     {
         gsCharging = false;
+        MoveSpeedScale = 1f;
         player.SetWeaponRooted(false);
         chargeVisual.gameObject.SetActive(false);
         SpriteFx.StopAura(gsChargeAura);
@@ -2866,6 +2878,7 @@ public class MainWeaponController : MonoBehaviour
         sword.SetGrade(HitGrade.Weak);
         SpriteFx.GreatCharge(transform.position + aimDir, aimDir, stageIndex);   // 도착 지점 땅 솟음
         SpriteFx.GreatSlash(transform.position + aimDir * 1.2f, aimDir, 3.5f + stageIndex);
+        SpriteFx.GreatDust(player.transform.position, 1.8f + stageIndex * 0.4f);
 
         // 각성 「천지 가르기」: 최대 차지일 때만 기존 베기 직후 추가 발동
         if (awakening && stageIndex == Settings.greatSword.chargeStages.Length - 1)
@@ -3041,6 +3054,7 @@ public class MainWeaponController : MonoBehaviour
             Rehit(lance);
             AudioManager.instance.PlaySfx(AudioManager.Sfx.Weapon_Melee);
             SpriteFx.LanceThrust(transform.position, aimDir, (1.6f + distance) * WeaponSizeScale);   // 찌르기 궤적
+            if (awakening) SpriteFx.LanceBackWind(player.transform, aimDir);   // 각성: 발 뒤로 먼지와 풍압
 
             float duration = data.thrustTime / speed;
             float t = 0f;
@@ -3727,41 +3741,34 @@ public class MainWeaponController : MonoBehaviour
         }
     }
 
-    // 쌍검+활 「추격의 깃털」: 활 화살 스프라이트를 축소한 작은 화살 (사거리 제한, 1명 적중)
-    private Sprite featherSprite;
-
-    private void FireFeather(Vector3 dir, float slashDamage)
+    // 쌍검+활 「추격의 깃털」: 베는 방향으로 날아가는 날카로운 검풍 (사거리 제한, 1명 적중)
+    private void FireSwordWind(Vector3 dir, float slashDamage)
     {
         WeaponSynergyData d = WeaponSynergy.Data;
-        if (featherSprite == null)
-        {
-            int prefab = PartnerPrefab(1);
-            GameObject arrowPrefab = prefab >= 0 ? GameManager.instance.pool.prefabs[prefab] : null;
-            SpriteRenderer arrowRenderer = arrowPrefab != null ? arrowPrefab.GetComponentInChildren<SpriteRenderer>(true) : null;
-            featherSprite = arrowRenderer != null ? arrowRenderer.sprite : null;
-            if (featherSprite == null)
-                return;
-        }
+        Sprite sprite = SpriteFx.SwordWindSprite;
+        if (sprite == null)
+            return;
 
         dir = ((Vector2)dir).sqrMagnitude > 0.0001f ? dir.normalized : Vector3.right;
-        SpriteRenderer feather = CreateVisual("Feather Arrow", featherSprite, null, 2);
-        GameObject go = feather.gameObject;
+        SpriteRenderer wind = CreateVisual("Sword Wind", sprite, null, 2);
+        GameObject go = wind.gameObject;
         go.tag = "Bullet";
         go.layer = hitLayer;
         go.transform.position = player.transform.position;
-        go.transform.rotation = Quaternion.FromToRotation(Vector3.up, dir);
-        go.transform.localScale = Vector3.one * d.arrowScale;
+        go.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg);   // 그림은 오른쪽을 향함
+        wind.flipY = dir.x < 0f;
+        SetWorldDiameter(wind, d.swordWindSize);
 
         Rigidbody2D rigid = go.AddComponent<Rigidbody2D>();
         rigid.bodyType = RigidbodyType2D.Kinematic;
         BoxCollider2D col = go.AddComponent<BoxCollider2D>();
         col.isTrigger = true;
-        col.size = featherSprite.bounds.size;
+        col.size = sprite.bounds.size * d.swordWindHitRate;
 
         Bullet bullet = go.AddComponent<Bullet>();
         bullet.Init(slashDamage * d.arrowDamageRate, 0, Vector3.zero);   // 1명 적중 후 사라짐
         rigid.velocity = dir * d.arrowSpeed;
-        Destroy(go, d.arrowRange / Mathf.Max(0.1f, d.arrowSpeed));    // 사거리
+        go.AddComponent<SwordWindFx>().life = d.arrowRange / Mathf.Max(0.1f, d.arrowSpeed);   // 사거리 끝에서 옅어지며 사라짐
     }
 
     // ---------------------------------------------------------------
@@ -3874,7 +3881,7 @@ public class MainWeaponController : MonoBehaviour
         if (bladeSprite == null && wind == null)
             return;
 
-        System.Action first = FirstHit(HitGrade.Strong);     // 칼날 전체에서 첫 적중만 강타
+        System.Action first = FirstHit(HitGrade.Strong, false);   // 칼날 전체에서 첫 적중만 강타 (기본 공격 중 나감: 흔들림 없음)
         for (int i = 0; i < d.stormBladeCount; i++)
         {
             float a = 360f * i / d.stormBladeCount + 15f;
