@@ -297,7 +297,10 @@ public class StatPanel : MonoBehaviour
         float dodge = player.DodgeCooldownNow;                // 가벼운 무장 고정값 포함
 
         Add("체력\t" + Mathf.CeilToInt(gm.health) + " / " + Mathf.CeilToInt(gm.maxHealth), Icon(RunStat.MaxHealthFlat));
-        Add("공격력\t" + Percent(attack), Icon(RunStat.Damage));
+        // 회피 반격 지속 중: 실제 피해 계산(ModifyHit)과 같은 방식으로 더한 값을 초록으로 (표시만, 피해 계산은 그대로)
+        float dodgeBonus = GimmickCards.DodgeCounterBonusNow;
+        string attackText = Percent(GimmickCards.AddIncrease(attack, dodgeBonus));
+        Add("공격력\t" + (dodgeBonus > 0f ? Paint(attackText, config.statBuffColor) : attackText), Icon(RunStat.Damage));
         Add("공격 속도\t" + Percent(attackSpeed), Icon(RunStat.AttackSpeed));
         Add("쿨타임 감소\t" + Percent(cooldown), Icon(RunStat.Cooldown));
         Add("이동속도\t" + move.ToString("0.0"), Icon(RunStat.MoveSpeed));
@@ -332,6 +335,10 @@ public class StatPanel : MonoBehaviour
 
         // 적용 중인 버프와 리스크 (아이콘 없이 글자만)
         List<string> effects = new List<string>();
+        if (dodgeBonus > 0f)
+        {
+            effects.Add(Paint("회피 반격 +" + Mathf.RoundToInt(dodgeBonus * 100f) + "% " + GimmickCards.DodgeCounterRemaining.ToString("0.0") + "초", config.statBuffColor));
+        }
         if (ExtraCards.FoodActive)
         {
             effects.Add(Paint("음식 섭취 " + Mathf.CeilToInt(ExtraCards.FoodRemaining) + "초", config.statBuffColor));

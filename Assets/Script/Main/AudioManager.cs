@@ -25,6 +25,7 @@ public class AudioManager : MonoBehaviour
     private const float BgmEndDelay = 0.5f;     // 곡 중간에 멈춘 것을 끝난 것으로 판단하기까지의 시간(초). 정상적인 곡 전환에는 쓰지 않음
     private float bgmSilentSince = -1f;         // BGM이 멈춘 것을 처음 확인한 시각
     private float lastBgmTime;                  // 마지막으로 재생 중이던 위치(초)
+    [NonSerialized] public float bgmDuck = 1f;  // 전투 배경음에만 곱하는 크기 (밤, DayNightCycle이 정함)
     private bool resultPlaying;                 // 승리·패배 배경음으로 넘어감 (전투 배경음을 다시 틀지 않음)
 
     [Header("# SFX")]
@@ -33,6 +34,20 @@ public class AudioManager : MonoBehaviour
     public int channels;
     public AudioSource[] sfxPlayers;
     int channelIndex;
+
+    [Header("# SFX 중첩 (같은 때 여러 소리가 겹쳐도 커지지 않게)")]
+    public bool sfxLimit = true;
+    [Min(0f)] public float sfxSameGap = 0.04f;               // 같은 소리가 이 시간(초) 안에 또 나면 하나로 침
+    [Min(0.05f)] public float sfxSameWindow = 0.35f;         // 같은 소리가 이 시간 안에 이어지면 뒤의 것을 점점 작게
+    [Range(0.1f, 1f)] public float sfxSameDecay = 0.75f;     // 이어질 때마다 곱하는 크기
+    [Range(0f, 1f)] public float sfxSameMin = 0.35f;         // 가장 작아지는 크기
+    [Min(1f)] public float sfxFullVoices = 2.5f;             // 겹친 소리의 세기 합이 이 개수를 넘으면 전체를 낮춰 합을 유지
+    [Min(0.1f)] public float sfxDuckRelease = 3f;            // 낮춘 크기가 돌아오는 빠르기 (초당)
+
+    private struct Voice { public AudioClip clip; public float start, end, scale; }
+    private readonly List<Voice> voices = new List<Voice>();
+    public float SfxDuck { get; private set; } = 1f;         // 확인용: 지금 효과음 전체에 곱하는 크기
+    public int SfxMerged { get; private set; }               // 확인용: 하나로 친 소리 수
 
     public enum Sfx { 
         Enemy_Dead = 0,
@@ -130,6 +145,7 @@ public class AudioManager : MonoBehaviour
         bgmPlayer.Stop();
         BgmCatalog.Track track = win ? BgmCatalog.Instance.win : BgmCatalog.Instance.lose;
         track.Play(resultBgmPlayer);
+        ApplyBgmVolume();
     }
 
     public void EffectBgm(bool isPlay)
@@ -137,19 +153,66 @@ public class AudioManager : MonoBehaviour
         bgmEffect.enabled = isPlay;
     }
 
+    // 겹침 계산: 새로 낼 소리의 크기 (0이면 방금 난 같은 소리와 하나로 치고 내지 않음)
+    private float NextVoice(AudioClip clip, float volumeScale, float length)
+    {
+        if (!sfxLimit) return volumeScale;
+        float now = Time.unscaledTime;
+        int same = 0;
+        for (int i = voices.Count - 1; i >= 0; i--)
+        {
+            Voice v = voices[i];
+            if (now >= v.end) { voices.RemoveAt(i); continue; }
+            if (v.clip != clip) continue;
+            if (now - v.start < sfxSameGap && v.scale >= volumeScale * sfxSameMin) { SfxMerged++; return 0f; }
+            if (now - v.start < sfxSameWindow) same++;
+        }
+        float scale = volumeScale * Mathf.Max(sfxSameMin, Mathf.Pow(sfxSameDecay, same));
+        voices.Add(new Voice { clip = clip, start = now, end = now + length, scale = scale });
+        UpdateDuck();
+        return scale;
+    }
+
+    // 서로 다른 소리가 겹치면 세기(크기의 제곱)가 더해짐 → 합이 sfxFullVoices를 넘는 만큼 전체를 낮춤. 낮출 때는 바로, 돌아올 때는 서서히
+    private void UpdateDuck()
+    {
+        float now = Time.unscaledTime, power = 0f;
+        for (int i = voices.Count - 1; i >= 0; i--)
+        {
+            if (now >= voices[i].end) voices.RemoveAt(i);
+            else power += voices[i].scale * voices[i].scale;
+        }
+        float want = sfxLimit && power > sfxFullVoices ? Mathf.Sqrt(sfxFullVoices / power) : 1f;
+        SfxDuck = want < SfxDuck ? want : Mathf.MoveTowards(SfxDuck, want, sfxDuckRelease * Time.unscaledDeltaTime);
+        ApplySfxVolume();
+    }
+
+    public void ApplySfxVolume()
+    {
+        if (sfxPlayers == null) return;
+        foreach (AudioSource s in sfxPlayers) if (s != null) s.volume = sfxVolume * SfxDuck;
+    }
+
+    // 배경음 크기 = 설정 음량 x 곡별 배율 x (전투 배경음만) 밤 배율
+    public void ApplyBgmVolume()
+    {
+        BgmCatalog catalog = BgmCatalog.Instance;
+        if (bgmPlayer != null) bgmPlayer.volume = bgmVolume * catalog.VolumeOf(bgmPlayer) * bgmDuck;
+        if (resultBgmPlayer != null) resultBgmPlayer.volume = bgmVolume * catalog.VolumeOf(resultBgmPlayer);
+    }
+
     // 인스펙터에서 직접 지정한 효과음을 현재 SFX 볼륨으로 재생
     public void PlayClip(AudioClip clip)
     {
-        if (clip == null)
-            return;
-
-        sfxPlayers[channelIndex].PlayOneShot(clip);
+        PlayClip(clip, 1f);
     }
 
     // volumeScale: 현재 SFX 볼륨에 곱하는 크기
     public void PlayClip(AudioClip clip, float volumeScale)
     {
-        if (clip != null) sfxPlayers[channelIndex].PlayOneShot(clip, volumeScale);
+        if (clip == null) return;
+        float scale = NextVoice(clip, volumeScale, clip.length);
+        if (scale > 0f) sfxPlayers[channelIndex].PlayOneShot(clip, scale);
     }
 
     // 중간 위치부터 재생 (파일 앞부분 무음 건너뛰기용, 효과음 볼륨 적용)
@@ -162,11 +225,13 @@ public class AudioManager : MonoBehaviour
             PlayClip(clip);
             return;
         }
+        float scale = NextVoice(clip, 1f, clip.length - startTime);
+        if (scale <= 0f) return;
         AudioSource src = new GameObject("Sfx From " + clip.name).AddComponent<AudioSource>();
         src.transform.SetParent(transform, false);
         src.playOnAwake = false;
         src.bypassListenerEffects = true;
-        src.volume = sfxVolume;
+        src.volume = sfxVolume * scale * SfxDuck;
         src.clip = clip;
         src.time = startTime;
         src.Play();
@@ -196,14 +261,15 @@ public class AudioManager : MonoBehaviour
             }
 
             channelIndex = loopIndex;
-            sfxPlayers[loopIndex].clip = sfxClips[(int)sfx + ranIndex];
-            sfxPlayers[loopIndex].Play();
+            PlayClip(sfxClips[(int)sfx + ranIndex]);
             break;
         }
     }
     
     public void Update()
-    {   // Player가 On이고, GameResult가 OFF면 게임진행중이니 다시 랜덤 노래 재생
+    {
+        UpdateDuck();
+        // Player가 On이고, GameResult가 OFF면 게임진행중이니 다시 랜덤 노래 재생
         if (!resultPlaying
             && Need_GameResult_Obj.gameObject.activeInHierarchy == false
             && Need_Player_Obj.gameObject.activeInHierarchy == true
@@ -253,5 +319,6 @@ public class AudioManager : MonoBehaviour
         lastBgmTime = 0f;
         bgmSilentSince = -1f;
         tracks[RanNum].Play(bgmPlayer);
+        ApplyBgmVolume();
     }
 }

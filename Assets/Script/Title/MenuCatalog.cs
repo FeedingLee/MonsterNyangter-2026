@@ -136,8 +136,8 @@ public class MenuCatalog : ScriptableObject
 
     [Header("# 사운드 (기본값 버튼이 되돌리는 값, 처음 실행할 때의 값)")]
     [Range(0f, 1f)] public float defaultBgmVolume = 0.5f;
-    [Min(0f)] public float bgmOutputScale = 1.4f;               // 실제 인게임 배경음 = 설정값 x 이 값 (기본 50%일 때 0.7, 100%일 때 1.4 → 최대 1)
-    [Min(0f)] public float titleBgmOutputScale = 1.26f;         // 실제 타이틀 배경음 = 설정값 x 이 값 (기본 50%일 때 0.63 = 예전 0.7의 90%)
+    [Min(0f)] public float bgmOutputScale = 0.85f;              // 실제 인게임 배경음 = 설정값 x 이 값 x 곡별 배율(BgmCatalog) (기본 50%일 때 0.425)
+    [Min(0f)] public float titleBgmOutputScale = 0.85f;         // 실제 타이틀 배경음 = 설정값 x 이 값 x 곡별 배율
     [Range(0f, 1f)] public float defaultSfxVolume = 0.5f;
     public AudioClip clickSound;                                 // 메뉴 버튼 소리. 비우면 타이틀의 기존 시작 버튼 소리
     [Min(0f)] public float clickVolumeScale = 0.4f;             // 버튼 소리 = 효과음 볼륨 x 이 값
@@ -221,7 +221,9 @@ public class MenuCatalog : ScriptableObject
     public Sprite paw;                                           // 발바닥
     public Sprite buttonGreen;                                   // 강조 버튼 (플레이·다음·출발·적용·선택한 탭)
     public Sprite buttonBrown;                                   // 보통 버튼
-    public Sprite cardSelected;                                  // 가운데 캐릭터 (초록 빛 테두리)
+    public Sprite cardSelected;                                  // 가운데 캐릭터 (초록 판). 빛은 아래 cardGlow 값으로 따로 그림
+    public Color cardGlowColor = new Color(0.62f, 0.95f, 0.3f, 0.55f);
+    [Min(0f)] public float cardGlowSize = 26f;                   // 카드 밖으로 번지는 거리
     public Sprite cardNormal;                                    // 좌우 미리보기
     public Sprite cardLocked;                                    // 잠긴 캐릭터
     public Sprite arrowLeft;
@@ -270,15 +272,15 @@ public class MenuCatalog : ScriptableObject
     [Min(1)] public int noticeFontSize = 28;
 
     [Header("# 캐릭터 선택")]
-    public Vector2 carouselCenter = new Vector2(-300f, 20f);
+    public Vector2 carouselCenter = new Vector2(-335f, 10f);
     public Vector2 centerCardSize = new Vector2(400f, 540f);
-    public Vector2 sideCardSize = new Vector2(250f, 350f);
-    public float sideCardOffset = 360f;
-    public float arrowOffset = 545f;
+    public Vector2 sideCardSize = new Vector2(230f, 322f);
+    public float sideCardOffset = 345f;
+    public float arrowOffset = 512f;
     public Vector2 arrowSize = new Vector2(48f, 78f);
     public float pageDotsY = -330f;                              // 캐러셀 중심 기준
-    public Vector2 infoCardPosition = new Vector2(600f, 10f);
-    public Vector2 infoCardSize = new Vector2(640f, 790f);
+    public Vector2 infoCardPosition = new Vector2(555f, 5f);
+    public Vector2 infoCardSize = new Vector2(620f, 770f);
     [Min(1)] public int cardNameFontSize = 44;
     [Min(1)] public int cardQuoteFontSize = 24;
     [Min(1)] public int infoNameFontSize = 40;
@@ -288,16 +290,17 @@ public class MenuCatalog : ScriptableObject
     public float statCellGap = 6f;
 
     [Header("# 스테이지 선택")]
-    public Vector2 stageListPosition = new Vector2(-560f, -10f);
-    public Vector2 stageListSize = new Vector2(600f, 720f);
-    public Vector2 stageRowSize = new Vector2(540f, 132f);
+    public Vector2 stageListPosition = new Vector2(-615f, -10f);
+    public Vector2 stageListSize = new Vector2(500f, 720f);
+    public Vector2 stageRowSize = new Vector2(424f, 146f);
     public float stageRowGap = 14f;
-    public Vector2 stageDetailPosition = new Vector2(400f, -10f);
-    public Vector2 stageDetailSize = new Vector2(860f, 720f);
-    public Vector2 stageImageSize = new Vector2(720f, 240f);
+    public Vector2 stageDetailPosition = new Vector2(255f, -10f);
+    public Vector2 stageDetailSize = new Vector2(1190f, 720f);
+    public Vector2 stageImageSize = new Vector2(1102f, 300f);
     [Min(1)] public int stageNameFontSize = 40;
     [Min(1)] public int stageBodyFontSize = 26;
-    public Vector2 stageIconSize = new Vector2(56f, 56f);
+    public Vector2 stageIconSize = new Vector2(92f, 92f);
+    public Color stageBoxTint = new Color(1f, 0.97f, 0.92f, 1f); // 등장 몬스터·클리어 보상 칸 색
 
     [Header("# 설정")]
     public Vector2 tabButtonSize = new Vector2(300f, 88f);

@@ -73,4 +73,11 @@ public class MapDecorConfig : ScriptableObject
     public int decorOrder = 0;                   // 이 값부터 아래(화면 아래쪽)에 있는 장식이 앞에 그려짐
     public string groundLayer = "ForeGround";    // 바닥 장식: 몬스터 레이어보다 아래, 경험치 구슬(0)보다 아래
     public int groundOrder = -1;
+
+    [Header("# 앞뒤 정렬 (몬스터가 식생 뒤를 지날 때 식생이 앞에 보이게)")]
+    public bool depthSort = true;
+    [Min(0f)] public float standMinHeight = 0.8f;             // 풀·버섯 중 이 높이(월드) 이상만 몬스터 앞에 설 수 있음 (낮은 풀·낙엽·뼈는 항상 바닥)
+    [Range(0f, 0.8f)] public float standBaseRate = 0.25f;     // 풀·버섯 밑동 높이 (그림 아래 끝에서, 그림 높이 대비). 몬스터 발이 이보다 위면 풀 뒤
+    public string sceneTreeLayer = "Shadow";                  // 맵 안에 따로 서 있는 나무(씬에 배치)가 쓰는 층
+    [Min(0f)] public float sceneTreeBasePad = 0.4f;           // 그 나무 그림 아래 끝에서 밑동까지
 }

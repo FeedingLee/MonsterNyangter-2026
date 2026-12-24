@@ -129,6 +129,23 @@ public static class GimmickCards
     private static bool escapeUsed;
     private static readonly HashSet<Enemy> slowed = new HashSet<Enemy>();
 
+    // 테스트 모드 「전투 기믹 카드 초기화」: 얻은 기믹 카드를 모두 0단계로 되돌리고 진행 중이던 효과·횟수도 지움
+    public static int ResetOwned()
+    {
+        int count = 0;
+        if (LevelUp.instance != null)
+        {
+            foreach (Item item in LevelUp.instance.Items)
+            {
+                if (item == null || item.data == null || !IsGimmick(item.data.itemType) || item.level <= 0) continue;
+                item.level = 0;
+                count++;
+            }
+        }
+        ResetRun();
+        return count;
+    }
+
     public static void ResetRun()
     {
         dodgeTime = -99f;
@@ -142,6 +159,8 @@ public static class GimmickCards
         announced.Clear();
         BlastCount = 0;
         ThunderCount = 0;
+        BlastFxCount = 0;
+        ThunderTarget = null;
         lastBlastSound = -99f;
         inGimmickDamage = false;
         lifeReady = false;
@@ -227,6 +246,8 @@ public static class GimmickCards
     public static float DodgeCounterRemaining =>
         Level(ItemData.ItemType.DodgeCounter) > 0 ? Mathf.Max(0f, dodgeTime + Cat.dodgeCounterWindow - Time.time) : 0f;
     public static bool DodgeCounterActive => DodgeCounterRemaining > 0f;
+    // 지금 붙어 있는 회피 반격 피해 증가 (능력치 판 표시용)
+    public static float DodgeCounterBonusNow => DodgeCounterActive ? Table(Cat.dodgeCounterBonus, Level(ItemData.ItemType.DodgeCounter)) : 0f;
 
     // 무기 5종의 우클릭 기술 (쌍검 백대시, 활 부채꼴, 헤비보우건 탄 변경, 대검 저스트 입력, 랜스 가드)
     public static void OnRightClickSkill()
@@ -361,6 +382,8 @@ public static class GimmickCards
     // 확인용: 이번 판에 터진 폭발 수, 벼락 수
     public static int BlastCount { get; private set; }
     public static int ThunderCount { get; private set; }
+    public static int BlastFxCount { get; private set; }        // 그중 그림이 나온 폭발 수
+    public static Component ThunderTarget { get; private set; } // 마지막 벼락의 대상
 
     private static void AddChainBlast(Vector3 position, float maxHealth, int depth)
     {
@@ -406,11 +429,10 @@ public static class GimmickCards
         GimmickCatalog c = Cat;
         BlastCount++;
         blastFxEnds.RemoveAll(end => end <= Time.time);
-        if (blastFxEnds.Count < c.explodeFxMax)
-        {
-            blastFxEnds.Add(Time.time + SpriteFx.ExplosionTime);
-            SpriteFx.Explosion(b.position, c.explodeRadius * 1.4f);
-        }
+        // 모든 폭발 자리에 그림이 나옴. 한꺼번에 많이 터질 때만 넘치는 수를 불꽃만 있는 그림으로
+        bool full = blastFxEnds.Count < c.explodeFxMax;
+        if (full) blastFxEnds.Add(Time.time + SpriteFx.ExplosionTime);
+        if (SpriteFx.Explosion(b.position, c.explodeRadius * 1.4f, full)) BlastFxCount++;
         if (Time.unscaledTime - lastBlastSound >= c.explodeSoundInterval && AudioManager.instance != null)
         {
             lastBlastSound = Time.unscaledTime;
@@ -527,9 +549,14 @@ public static class GimmickCards
         Vector3 position = target.transform.position;
         float damage = MainBaseDamage() * c.thunderDamageMul * PlayerBuff.Damage;
         ThunderCount++;
-        LightningFx(new Vector3(position.x, Mathf.Max(screen.yMax, position.y + 1f), position.z), position, c.lightningWidth * c.thunderWidthMul);
-        SpriteFx.StarBurst(position, c.thunderRadius * 2f);
-        HitFeedback.Shake(WeaponSynergy.Data.shakeWeakPower);   // 강타와 같은 흔들림 (히트스톱 없음)
+        ThunderTarget = target;
+        float top = Mathf.Max(screen.yMax, position.y + 1f) + 0.5f;
+        LightningFx(new Vector3(position.x, top, position.z), position, c.lightningWidth * c.thunderWidthMul);
+        SpriteFx.ThunderStrike(position, top, c.thunderBoltWidth, c.thunderImpactSize);
+        SynergyAwakening.ScreenFlash(c.thunderFlashTime, c.thunderFlash);
+        HitFeedback.Shake(c.thunderShake);                      // 히트스톱 없음
+        if (AudioManager.instance != null)
+            AudioManager.instance.PlayClip(c.thunderSound != null ? c.thunderSound : RunConfig.Instance.bombSound, c.thunderSoundVolume);
 
         HashSet<Component> struck = new HashSet<Component> { target };
         foreach (Collider2D col in Physics2D.OverlapCircleAll(position, c.thunderRadius))

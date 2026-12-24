@@ -204,7 +204,7 @@ public partial class TitleMenu : MonoBehaviour
         if (titleBgmFade == null || titleBgm == null)
             return;
 
-        float max = Mathf.Clamp01(bgm * titleBgmScale);
+        float max = Mathf.Clamp01(bgm * titleBgmScale * BgmCatalog.Instance.title.volume);
         titleBgmFade.maxVolume = max;
         if (Time.timeSinceLevelLoad >= titleBgmFade.fadeInSeconds && !launching)
         {

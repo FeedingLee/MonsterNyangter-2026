@@ -18,13 +18,32 @@ public partial class TitleMenu
     private string UpLine(GemSave.SpecialGem g) => "▲ " + StatCatalog.Instance.Name(g.up) + " " + gc.OptionValue(gc.UpOption(g.up), g.upValue);
     private string DownLine(GemSave.SpecialGem g) => "▼ " + StatCatalog.Instance.Name(g.down) + " " + gc.OptionValue(gc.DownOption(g.down), g.downValue);
 
-    // 두 줄 (증가 초록 / 감소 빨강), 넘치면 글자 크기만 줄임
+    // 특수 젬 옵션 두 줄: [▲▼] [옵션 이름 ........ 수치] 를 칸 맞춰 표시 (수치는 오른쪽 정렬). pos: 두 줄의 가운데
+    // 밝은 바탕을 깔고 작은 크기에서도 또렷한 글꼴(RunConfig.panelFont)을 씀
     private void SpecialLines(Transform parent, GemSave.SpecialGem g, Vector2 pos, float width, int fontSize, float gap)
     {
-        Text up = Label("Up", parent, UpLine(g), fontSize, gc.upColor, TextAnchor.MiddleLeft, Center, pos + new Vector2(0f, gap * 0.5f), new Vector2(width, fontSize + 12f), false);
-        FitOneLine(up, fontSize, 14, width);
-        Text down = Label("Down", parent, DownLine(g), fontSize, gc.downColor, TextAnchor.MiddleLeft, Center, pos - new Vector2(0f, gap * 0.5f), new Vector2(width, fontSize + 12f), false);
-        FitOneLine(down, fontSize, 14, width);
+        Image back = NewRect("Lines", parent, Center, pos, new Vector2(width + gc.optionPad * 2f, gap * 2f)).gameObject.AddComponent<Image>();
+        back.color = gc.optionBackColor;
+        back.raycastTarget = false;
+        Image line = NewRect("Line", back.transform, Center, Vector2.zero, new Vector2(width, 2f)).gameObject.AddComponent<Image>();
+        line.color = gc.optionLineColor;
+        line.raycastTarget = false;
+        OptionLine(back.transform, true, StatCatalog.Instance.Name(g.up), gc.OptionValue(gc.UpOption(g.up), g.upValue), new Vector2(0f, gap * 0.5f), width, fontSize);
+        OptionLine(back.transform, false, StatCatalog.Instance.Name(g.down), gc.OptionValue(gc.DownOption(g.down), g.downValue), new Vector2(0f, -gap * 0.5f), width, fontSize);
+    }
+
+    private void OptionLine(Transform parent, bool up, string name, string value, Vector2 pos, float width, int fontSize)
+    {
+        Color color = up ? gc.upColor : gc.downColor;
+        float mark = fontSize * 1.3f, h = fontSize + 12f;
+        Text m = Label(up ? "Up Mark" : "Down Mark", parent, up ? "▲" : "▼", Mathf.RoundToInt(fontSize * 0.75f), color, TextAnchor.MiddleLeft, Center, pos, new Vector2(width, h), false);
+        Text v = Label(up ? "Up Value" : "Down Value", parent, value, fontSize, color, TextAnchor.MiddleRight, Center, pos, new Vector2(width, h), false);
+        RunUI.ApplyPanelFont(v);
+        FitOneLine(v, fontSize, 14, width * 0.5f);
+        float nameWidth = width - mark - v.preferredWidth - 10f;
+        Text n = Label(up ? "Up" : "Down", parent, name, fontSize, PaperText, TextAnchor.MiddleLeft, Center, pos + new Vector2((mark - v.preferredWidth - 10f) * 0.5f, 0f), new Vector2(nameWidth, h), false);
+        RunUI.ApplyPanelFont(n);
+        FitOneLine(n, fontSize, 14, nameWidth);
     }
 
     // 오른쪽 위 조각 표시
@@ -325,7 +344,8 @@ public partial class TitleMenu
         string msg = rerollLock < 0
             ? "증가·감소 옵션 수치를 둘 다 무작위로 다시 뽑습니다.\n(옵션 종류는 변경되지 않습니다)"
             : (rerollLock == 0 ? "증가" : "감소") + " 줄은 잠가 두고 나머지 줄 수치만 다시 뽑습니다.\n(잠금 재설정 비용 x" + gc.lockCostMul + ")";
-        rerollMessage = GemLabel("Text", info.transform, msg, 20, PaperText, Vector2.zero, new Vector2(560f, 90f));
+        rerollMessage = GemLabel("Text", info.transform, msg, 21, PaperText, Vector2.zero, new Vector2(560f, 90f));
+        RunUI.ApplyPanelFont(rerollMessage);
     }
 
     // 재설정 한 줄: 이름·수치, 범위, 범위 막대(현재 위치), 잠금 버튼
@@ -338,13 +358,13 @@ public partial class TitleMenu
 
         Image row = GemFrame(up ? "Up Row" : "Down Row", rerollDetail, PlainPaper, pos, new Vector2(620f, 108f), PaperTint);
         if (rerollLock == line) row.color = SelectedTint;
-        Text title = Label("Title", row.transform, up ? UpLine(g) : DownLine(g), 28, color, TextAnchor.MiddleLeft, Center, new Vector2(-105f, 20f), new Vector2(320f, 40f), false);
-        FitOneLine(title, 28, 16, 320f);
+        OptionLine(row.transform, up, StatCatalog.Instance.Name(up ? g.up : g.down), gc.OptionValue(o, value), new Vector2(-113f, 18f), 304f, 28);
         if (o == null) return;
 
         // 막대: 오른쪽일수록 좋음 (증가 = 약한 끝 → 강한 끝, 감소 = 큰 손해 → 약한 손해)
         int leftV = up ? o.from : o.to, rightV = up ? o.to : o.from;
-        Label("Range", row.transform, "범위 : " + gc.OptionValue(o, o.from) + " ~ " + gc.OptionValue(o, o.to), 20, MutedText, TextAnchor.MiddleLeft, Center, new Vector2(-105f, -22f), new Vector2(320f, 30f), false);
+        Label("Range", row.transform, "범위 : " + gc.OptionValue(o, o.from) + " ~ " + gc.OptionValue(o, o.to), 20, MutedText, TextAnchor.MiddleLeft, Center, new Vector2(-113f, -24f), new Vector2(304f, 30f), false).name = "Range";
+        RunUI.ApplyPanelFont(row.transform.Find("Range").GetComponent<Text>());
         float barW = 160f;
         Vector2 barPos = new Vector2(140f, 10f);
         Frame("Track", row.transform, cat.sliderBar, Vector4.zero, Color.white, Center, barPos, new Vector2(barW, 22f));
@@ -356,8 +376,8 @@ public partial class TitleMenu
         fill.rectTransform.pivot = new Vector2(0f, 0.5f);
         fill.rectTransform.anchoredPosition = barPos - new Vector2(barW * 0.5f - 4f, 0f);
         Icon("Marker", row.transform, cat.sliderHandle, Center, barPos + new Vector2(markerX, 0f), new Vector2(18f, 32f));
-        Label("Left", row.transform, gc.OptionValue(o, leftV), 17, MutedText, TextAnchor.MiddleLeft, Center, barPos + new Vector2(-barW * 0.5f + 40f, -26f), new Vector2(80f, 24f), false);
-        Label("Right", row.transform, gc.OptionValue(o, rightV), 17, MutedText, TextAnchor.MiddleRight, Center, barPos + new Vector2(barW * 0.5f - 40f, -26f), new Vector2(80f, 24f), false);
+        RunUI.ApplyPanelFont(Label("Left", row.transform, gc.OptionValue(o, leftV), 17, MutedText, TextAnchor.MiddleLeft, Center, barPos + new Vector2(-barW * 0.5f + 40f, -26f), new Vector2(80f, 24f), false));
+        RunUI.ApplyPanelFont(Label("Right", row.transform, gc.OptionValue(o, rightV), 17, MutedText, TextAnchor.MiddleRight, Center, barPos + new Vector2(barW * 0.5f - 40f, -26f), new Vector2(80f, 24f), false));
 
         // 잠금 (한 번에 한 줄만)
         LockToggle(row.transform, new Vector2(258f, 0f), 58f, rerollLock == line, () =>
@@ -469,7 +489,7 @@ public partial class TitleMenu
             box.color = can ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             if (on) Icon("Mark", box.transform, cat.iconConfirm, Center, new Vector2(4f, 6f), Vector2.one * 52f);
             Icon("Icon", row.transform, SpecialSprite(g), Center, new Vector2(-280f, 0f), Vector2.one * 92f);
-            SpecialLines(row.transform, g, new Vector2(-30f, 0f), 380f, 24, 40f);
+            SpecialLines(row.transform, g, new Vector2(-25f, 0f), 380f, 25, 38f);
             if (!can) GemLabel("State", row.transform, g.locked ? "잠금" : "장착 중", 22, MutedText, new Vector2(250f, 0f), new Vector2(140f, 40f));
             LockToggle(row.transform, new Vector2(370f, 0f), 60f, g.locked, () =>
             {

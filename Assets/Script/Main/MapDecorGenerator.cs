@@ -14,6 +14,7 @@ public static class MapDecorGenerator
     public static bool Generated => root != null;
 
     private static GameObject root;
+    private static DecorDepthSort depth;                          // 몬스터와 앞뒤 정렬
 
     private struct Placed
     {
@@ -85,6 +86,8 @@ public static class MapDecorGenerator
 
         root = new GameObject("Map Decor");
         Transform t = root.transform;
+        depth = root.AddComponent<DecorDepthSort>();
+        depth.AddSceneTrees(c.sceneTreeLayer, c.sceneTreeBasePad);
 
         // 키 큰 장식: 드물게 하나씩 (서로 lonelySpacing 이상 떨어짐)
         Lonely(c, t, c.tree, c.treeCount, c.treeSpacing, c.treeScale);
@@ -399,12 +402,16 @@ public static class MapDecorGenerator
             // 바닥 장식: 캐릭터·몬스터·보스가 위로 지나감
             r.sortingLayerName = c.groundLayer;
             r.sortingOrder = c.groundOrder;
+            float height = r.bounds.size.y;
+            bool stands = System.Array.IndexOf(c.smallPlant, sprite) >= 0 || (c.mushroom != null && System.Array.IndexOf(c.mushroom, sprite) >= 0);
+            if (stands && height >= c.standMinHeight) depth.AddPlant(r, r.bounds.min.y + height * c.standBaseRate);
         }
         else
         {
             // 키 큰 장식: 플레이어·몬스터보다 위. 장식끼리는 화면 아래쪽(밑동이 낮은 것)이 앞에
             r.sortingLayerName = c.decorLayer;
             r.sortingOrder = c.decorOrder + Mathf.Clamp(Mathf.RoundToInt((area.yMax - p.y) * 2f), 0, 400);
+            depth.AddTall(r, p.y);
         }
 
         placed.Add(new Placed { position = p, spacing = spacing });

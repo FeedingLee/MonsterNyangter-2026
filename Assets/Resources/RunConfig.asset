@@ -170,10 +170,10 @@ MonoBehaviour:
   colonySortLineOffset: 0.25
   markerRing: {fileID: 0}
   markerPlateEdge: 0.05
-  markerPlateEdgeColor: {r: 0.45, g: 0.27, b: 0.14, a: 1}
+  markerPlateEdgeColor: {r: 0.6, g: 0.45, b: 0.32, a: 1}
   markerRingColor: {r: 0.35, g: 0.2, b: 0.1, a: 0.45}
-  markerPlateColor: {r: 0.95, g: 0.84, b: 0.71, a: 1}
-  markerRimColor: {r: 0.27, g: 0.14, b: 0.07, a: 1}
+  markerPlateColor: {r: 0.94, g: 0.88, b: 0.79, a: 1}
+  markerRimColor: {r: 0.45, g: 0.33, b: 0.24, a: 1}
   markerBandRate: 0.92
   markerPlateRate: 0.78
   markerIconRate: 0.56
@@ -181,14 +181,14 @@ MonoBehaviour:
   markerArrowRate: 0.3
   markerArrowGap: 0.68
   markerArrowBob: 0.06
-  markerArrowOutline: {r: 0.25, g: 0.12, b: 0.05, a: 1}
-  markerShadowColor: {r: 0, g: 0, b: 0, a: 0.4}
+  markerArrowOutline: {r: 0.45, g: 0.33, b: 0.24, a: 1}
+  markerShadowColor: {r: 0, g: 0, b: 0, a: 0.15}
   markerShadowOffset: {x: 2, y: -4}
   markerSpacing: 1.1
   markerEdgePad: 0.85
-  markerColonyColor: {r: 1, g: 0.78, b: 0.25, a: 1}
-  markerMiniBossColor: {r: 0.9, g: 0.27, b: 0.2, a: 1}
-  markerBaseColor: {r: 0.4, g: 0.78, b: 0.42, a: 1}
+  markerColonyColor: {r: 0.88, g: 0.74, b: 0.45, a: 1}
+  markerMiniBossColor: {r: 0.8, g: 0.45, b: 0.39, a: 1}
+  markerBaseColor: {r: 0.52, g: 0.7, b: 0.52, a: 1}
   rangeFillCenter: 0.05
   rangeFillEdge: 0.3
   rangeRimWidth: 0.028
@@ -1028,7 +1028,7 @@ MonoBehaviour:
     height: 154
   dodgeDustSize: 1.3
   dodgeSound: {fileID: 8300000, guid: 6ba53cdd4b6df41789f95e65da62da69, type: 3}
-  nightBgmCutoff: 3500
+  nightBgmCutoff: 1300
   growthIcon: {fileID: 24012700, guid: 55db89b978772694eb700a709ce23487, type: 3}
   challengeIcon: {fileID: -1060804080, guid: 55db89b978772694eb700a709ce23487, type: 3}
   hellIcon: {fileID: 949155578, guid: 55db89b978772694eb700a709ce23487, type: 3}

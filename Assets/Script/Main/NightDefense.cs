@@ -196,6 +196,7 @@ public class NightDefense : MonoBehaviour
             spawnTimer = 0f;
             spawnedCount++;
             SpawnNightMonster(day);
+            for (int i = 1; i < Mathf.RoundToInt(TestMode.SpawnScale); i++) SpawnNightMonster(day);   // 테스트 모드 스폰 배율 (밤 총 수 계산에는 넣지 않음)
         }
     }
 

@@ -236,12 +236,13 @@ public class RunConfig : ScriptableObject
     public float colonySortLineOffset = 0.25f;                   // 앞뒤를 가르는 선 높이 (둥지 발 위치 기준, 월드)
 
     [Header("# 화면 밖 방향 표시 (EdgeMarker: 군락 둥지·중간보스·기지 공용)")]
+    [Range(0.1f, 1f)] public float markerAlpha = 0.62f;          // 방향 표시 전체 투명도 (판·그림·화살표 모두)
     public Sprite markerRing;                                    // 판 위 무늬 그림 (비워 둠. 조이스틱 고리 Object_Panel_64를 넣었더니 어울리지 않았음)
     [Range(0f, 0.2f)] public float markerPlateEdge = 0.05f;      // 색 띠와 판 사이 가는 선 두께 (표시 크기 대비)
-    public Color markerPlateEdgeColor = new Color(0.45f, 0.27f, 0.14f, 1f); // 그 선 색
+    public Color markerPlateEdgeColor = new Color(0.6f, 0.45f, 0.32f, 1f); // 그 선 색
     public Color markerRingColor = new Color(0.35f, 0.2f, 0.1f, 0.7f);    // 나침반 고리 색
-    public Color markerPlateColor = new Color(0.95f, 0.84f, 0.71f, 1f);   // 가운데 양피지 판 색
-    public Color markerRimColor = new Color(0.27f, 0.14f, 0.07f, 1f);     // 가장 바깥 어두운 테두리 색
+    public Color markerPlateColor = new Color(0.94f, 0.88f, 0.79f, 1f);   // 가운데 양피지 판 색
+    public Color markerRimColor = new Color(0.45f, 0.33f, 0.24f, 1f);     // 가장 바깥 어두운 테두리 색
     [Range(0.5f, 1f)] public float markerBandRate = 0.92f;       // 종류별 색 띠 크기 (표시 크기 대비)
     [Range(0.4f, 1f)] public float markerPlateRate = 0.78f;      // 양피지 판 크기 (표시 크기 대비)
     [Range(0.2f, 1f)] public float markerIconRate = 0.56f;       // 가운데 그림 크기 기본값 (표시 크기 대비)
@@ -249,14 +250,14 @@ public class RunConfig : ScriptableObject
     [Range(0.1f, 0.6f)] public float markerArrowRate = 0.3f;     // 바깥 세모 화살표 크기 (표시 크기 대비)
     [Range(0.4f, 1.2f)] public float markerArrowGap = 0.68f;     // 화살표가 가운데에서 떨어진 거리 (표시 크기 대비)
     [Range(0f, 0.3f)] public float markerArrowBob = 0.06f;       // 화살표가 들썩이는 정도
-    public Color markerArrowOutline = new Color(0.25f, 0.12f, 0.05f, 1f); // 화살표 테두리 색
-    public Color markerShadowColor = new Color(0f, 0f, 0f, 0.4f);         // 아래 그림자 색
+    public Color markerArrowOutline = new Color(0.45f, 0.33f, 0.24f, 1f); // 화살표 테두리 색
+    public Color markerShadowColor = new Color(0f, 0f, 0f, 0.15f);         // 아래 그림자 색
     public Vector2 markerShadowOffset = new Vector2(2f, -4f);    // 그림자 위치
     [Range(0.8f, 2f)] public float markerSpacing = 1.1f;         // 표시끼리 겹치지 않게 벌리는 거리 (두 표시 크기의 평균 대비)
     [Range(0.5f, 1.5f)] public float markerEdgePad = 0.85f;      // 화면 가장자리에서 안쪽으로 띄우는 거리 (표시 크기 대비)
-    public Color markerColonyColor = new Color(1f, 0.78f, 0.25f, 1f);     // 군락 둥지: 금색
-    public Color markerMiniBossColor = new Color(0.9f, 0.27f, 0.2f, 1f);  // 중간보스: 빨강
-    public Color markerBaseColor = new Color(0.4f, 0.78f, 0.42f, 1f);     // 기지: 초록
+    public Color markerColonyColor = new Color(0.88f, 0.74f, 0.45f, 1f);     // 군락 둥지: 금색
+    public Color markerMiniBossColor = new Color(0.8f, 0.45f, 0.39f, 1f);  // 중간보스: 빨강
+    public Color markerBaseColor = new Color(0.52f, 0.7f, 0.52f, 1f);     // 기지: 초록
 
     [Header("# 무기 공격 범위 표시 (활 화살비, 랜스 강철의 영역, 대검 내려찍기)")]
     [Range(0f, 1f)] public float rangeFillCenter = 0.05f;        // 원 한가운데 채움 진하기
@@ -289,7 +290,7 @@ public class RunConfig : ScriptableObject
     public Vector2 colonyPanelSize = new Vector2(880f, 96f);
     [Min(0f)] public float colonyTextOutline = 2.5f;             // 글자 외곽선 (불투명 검정 두 겹)
     public float colonyWarningY = 60f;                           // 화면 가운데 기준
-    [Range(0.1f, 1f)] public float colonyIndicatorAlpha = 1f;                    // 반투명 없이
+    [Range(0.1f, 1f)] public float colonyIndicatorAlpha = 1f;                    // 공용 투명도(markerAlpha)에 곱함
     [Range(0.3f, 2f)] public float colonyIndicatorIconScale = 1.05f;             // 방향 표시 안 둥지 그림 크기 (표시 크기 대비. 둥지 그림 칸에 여백이 많아 크게)
     [Min(0.5f)] public float colonyIndicatorScale = 1.35f;                       // 중간보스 표시 크기 대비
     public string colonyAppearText = "어디선가 군락이 등장했다냥!";
@@ -408,6 +409,12 @@ public class RunConfig : ScriptableObject
     public Color toadRangeColor = new Color(1f, 0.92f, 0.3f, 0.28f);   // 마비 두꺼비 예고 범위 원 (옅은 반투명 노란색)
     public Color bombRangeColor = new Color(1f, 0.25f, 0.2f, 0.28f);   // 폭탄통 예고 범위 원 (옅은 반투명 붉은색)
     [Range(0f, 1f)] public float rangeBlinkMin = 0.35f;                 // 깜빡일 때 가장 옅은 투명도 비율
+    [Range(0f, 1f)] public float rangeRimAlpha = 0.8f;                  // 예고 범위 테두리 투명도 (바깥 끝 = 실제 범위)
+    [Range(0f, 1f)] public float rangeRimWhiten = 0.35f;                // 테두리를 범위 색보다 밝게 하는 정도
+    [Range(0f, 1f)] public float rangeTimerAlpha = 0.3f;                // 남은 시간만큼 가운데에서 차오르는 원의 투명도
+    [Range(0.3f, 1f)] public float rangeDashSize = 0.88f;               // 안쪽에서 도는 끊긴 선 크기 (범위 대비)
+    public float rangeDashSpin = 40f;                                   // 그 선이 도는 빠르기 (도/초)
+    [Range(4f, 48f)] public float rangeDotsPerUnit = 18f;               // 범위 그림의 도트 촘촘함 (월드 1칸당)
     [Min(0.1f)] public float demonFlameSize = 2.8f;                     // 가쟈부 필살기: 뒤에서 타오르는 불꽃 크기 (가로, 월드)
     public float demonFlameBaseOffset = 0f;                             // 가쟈부 불꽃 아랫단 높이 보정 (+ 위, - 아래)
     public Color demonFlameColor = new Color(1f, 0.22f, 0.12f, 0.95f);     // 가쟈부 필살기 불꽃 색
@@ -728,7 +735,8 @@ public class RunConfig : ScriptableObject
     public AudioClip dodgeSound;
 
     [Header("# 밤 배경음 (밤이 되면 소리를 먹먹하게)")]
-    [Range(200f, 22000f)] public float nightBgmCutoff = 3500f;                  // 밤 저역 통과 필터 주파수 (낮을수록 어둡고 먹먹함)
+    [Range(200f, 22000f)] public float nightBgmCutoff = 1300f;                  // 밤 저역 통과 필터 주파수 (낮을수록 어둡고 먹먹함)
+    [Range(0f, 1f)] public float nightBgmVolume = 0.6f;                         // 밤 배경음 크기 (낮 대비)
 
     [Header("# 아침 선택지")]
     public Sprite growthIcon;

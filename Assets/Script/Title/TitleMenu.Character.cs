@@ -17,6 +17,7 @@ public partial class TitleMenu
         public Vector2 artPin;                   // 스프라이트 피벗이 놓일 자리 (게임 속 애니메이션과 같은 정렬)
     }
 
+    private Image cardGlow;
     private CardView centerCard, leftCard, rightCard;
     private int characterIndex;
     private float idleTime;
@@ -39,6 +40,10 @@ public partial class TitleMenu
         Vector2 c = cat.carouselCenter;
         leftCard = MakeCard("Card Prev", panel, c + new Vector2(-cat.sideCardOffset, 0f), cat.sideCardSize, () => StepCharacter(-1));
         rightCard = MakeCard("Card Next", panel, c + new Vector2(cat.sideCardOffset, 0f), cat.sideCardSize, () => StepCharacter(1));
+        cardGlow = Icon("Card Glow", panel, GlowSprite, Center, c, cat.centerCardSize + Vector2.one * cat.cardGlowSize * 2f);   // 선택 카드 뒤 부드러운 빛
+        cardGlow.type = Image.Type.Sliced;
+        cardGlow.preserveAspect = false;
+        cardGlow.pixelsPerUnitMultiplier = GlowBorder / Mathf.Max(1f, cat.cardGlowSize + 20f);
         centerCard = MakeCard("Card Selected", panel, c, cat.centerCardSize, null);
         ArrowButton("Arrow Prev", panel, cat.arrowLeft, c + new Vector2(-cat.arrowOffset, 0f), () => StepCharacter(-1));
         ArrowButton("Arrow Next", panel, cat.arrowRight, c + new Vector2(cat.arrowOffset, 0f), () => StepCharacter(1));
@@ -57,6 +62,34 @@ public partial class TitleMenu
         BottomButton(panel, "돌아가기", false, false, cat.iconBack, () => Show(mainPanel));
         nextButton = BottomButton(panel, "다음", true, true, cat.iconConfirm, OnCharacterNext);
         return panel.GetComponent<CanvasGroup>();
+    }
+
+    // 바깥으로 갈수록 옅어지는 둥근 네모 빛 (9분할). 원래 카드 그림은 빛이 그림 끝에서 네모나게 잘려 보였음
+    private const int GlowBorder = 48;
+    private static Sprite glowSprite;
+    private static Sprite GlowSprite
+    {
+        get
+        {
+            if (glowSprite != null) return glowSprite;
+            const int n = 112;
+            Texture2D tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            tex.name = "Card Glow";
+            tex.wrapMode = TextureWrapMode.Clamp;
+            float half = n * 0.5f, core = half - GlowBorder;
+            for (int y = 0; y < n; y++)
+            {
+                for (int x = 0; x < n; x++)
+                {
+                    float dx = Mathf.Max(0f, Mathf.Abs(x + 0.5f - half) - core), dy = Mathf.Max(0f, Mathf.Abs(y + 0.5f - half) - core);
+                    float k = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy) / GlowBorder);
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, k * k * (3f - 2f * k)));
+                }
+            }
+            tex.Apply(false, true);
+            glowSprite = Sprite.Create(tex, new Rect(0f, 0f, n, n), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect, Vector4.one * GlowBorder);
+            return glowSprite;
+        }
     }
 
     private CardView MakeCard(string name, Transform parent, Vector2 pos, Vector2 size, UnityAction onClick)
@@ -263,6 +296,7 @@ public partial class TitleMenu
 
         MenuCatalog.CharacterEntry e = SelectedCharacter;
         SetCard(centerCard, e, true);
+        cardGlow.enabled = e.IsUnlocked;
         leftCard.rect.gameObject.SetActive(count > 1);
         rightCard.rect.gameObject.SetActive(count > 2);
         if (count > 1) SetCard(leftCard, cat.characters[(characterIndex - 1 + count) % count], false);
@@ -316,7 +350,9 @@ public partial class TitleMenu
         v.quote.text = unlocked ? e.quote : "잠김";
         v.quote.fontStyle = unlocked && e.quoteSmallItalic ? FontStyle.Italic : FontStyle.Normal;
         v.quote.fontSize = unlocked && e.quoteSmallItalic ? v.quoteSize - 3 : v.quoteSize;
-        v.quote.color = selected ? cat.lightTextColor : cat.mutedTextColor;
+        bool onPale = selected && unlocked;                  // 밝은 초록 판 위에서는 외곽선 없는 어두운 글자
+        v.quote.color = onPale ? cat.darkTextColor : selected ? cat.lightTextColor : cat.mutedTextColor;
+        foreach (Shadow o in v.quote.GetComponents<Shadow>()) o.enabled = !onPale;
     }
 
     // 캐릭터 그림 배율·자리: 모든 프레임에 같은 배율을 쓰고 발(그림 아래쪽)을 같은 자리에 맞춤
@@ -370,5 +406,8 @@ public partial class TitleMenu
         punchTime += dt;
         float k = Mathf.Clamp01(punchTime / cat.cardPunchTime);
         centerCard.rect.localScale = Vector3.one * Mathf.Lerp(cat.cardPunchScale, 1f, k);
+        cardGlow.rectTransform.localScale = centerCard.rect.localScale;
+        float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 2.2f);
+        cardGlow.color = new Color(cat.cardGlowColor.r, cat.cardGlowColor.g, cat.cardGlowColor.b, cat.cardGlowColor.a * Mathf.Lerp(0.75f, 1f, pulse));
     }
 }

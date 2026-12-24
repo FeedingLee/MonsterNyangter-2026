@@ -71,6 +71,11 @@ public class GemCatalog : ScriptableObject
 
     [Header("# 결과 보상 (일반 젬 개수)")]
     [Min(0)] public int gemRewardClear = 4;
+    [Header("# 결과 화면 '획득한 일반 젬' 칸 (판 가운데 기준)")]
+    public float resultGemBoxY = -197f;                           // 칸 높이 위치
+    [Min(100f)] public float resultGemBoxHeight = 186f;
+    [Min(20f)] public float resultGemCell = 110f;                 // 젬 한 칸 크기
+    public float resultGemOffsetY = 0f;                           // 칸 가운데에서 위아래로 옮기는 값
     [Min(1)] public int failNightsPerGem = 3;          // 실패: 버틴 밤 수 / 이 값 (버림)
     [Min(0)] public int failGemMax = 2;                // 실패 보상 최대 개수
     [Min(0)] public int specialDropMinNights = 3;      // 실패 시 특수 젬 드롭 조건: 버틴 밤 이 횟수 이상 (특수 젬은 다음 작업)
@@ -153,8 +158,11 @@ public class GemCatalog : ScriptableObject
     [Header("# 특수 젬 그림 (Unique_Gem_1: 공격 / 생존 / 유틸)")]
     public Sprite specialAttack, specialSurvival, specialUtility;          // 광채 포함 (메인 화면 장착 칸)
     public Sprite specialAttackPlain, specialSurvivalPlain, specialUtilityPlain;   // 광채 없음 (보관함·합성·재설정·분해·결과)
-    public Color upColor = new Color(0.25f, 0.58f, 0.2f, 1f);      // 증가 옵션 글자 (초록)
-    public Color downColor = new Color(0.78f, 0.2f, 0.16f, 1f);    // 감소 옵션 글자 (빨강)
+    public Color upColor = new Color(0.12f, 0.42f, 0.09f, 1f);     // 증가 옵션 글자 (초록)
+    public Color downColor = new Color(0.7f, 0.1f, 0.07f, 1f);    // 감소 옵션 글자 (빨강)
+    public Color optionBackColor = new Color(1f, 0.97f, 0.9f, 0.6f);   // 특수 젬 옵션 두 줄 뒤 밝은 바탕
+    public Color optionLineColor = new Color(0.45f, 0.28f, 0.16f, 0.3f); // 두 줄 사이 가는 선
+    [Min(0f)] public float optionPad = 12f;                       // 바탕 좌우 여백
     [Header("# 경고 문구 (본문과 떨어진 줄, 빨갛고 조금 작게)")]
     public Color warningColor = new Color(0.78f, 0.16f, 0.12f, 1f);
     [Range(0.5f, 1f)] public float warningFontScale = 0.78f;      // 본문 글자 크기 대비

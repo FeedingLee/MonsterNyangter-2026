@@ -35,7 +35,7 @@ public class Spawner : MonoBehaviour
 
         // 스폰데이터의 레벨에 따라 소환
         // 스폰 속도 배율 (몰이사냥 등)
-        if (timer > spawnData[level].spawnTime / RunStats.Get(RunStat.SpawnRate))
+        if (timer > spawnData[level].spawnTime / (RunStats.Get(RunStat.SpawnRate) * TestMode.SpawnScale))
         {
             timer = 0;
             Spawn();

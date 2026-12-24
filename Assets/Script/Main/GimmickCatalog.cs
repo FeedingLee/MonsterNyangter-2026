@@ -70,7 +70,14 @@ public class GimmickCatalog : ScriptableObject
     [Min(1)] public int thunderEvery = 3;                        // 연쇄 번개가 이만큼 발동할 때마다 벼락 1개
     [Min(0f)] public float thunderDamageMul = 3f;                // 메인무기 기준 피해 x 이 값
     [Min(0.1f)] public float thunderRadius = 1.5f;               // 떨어진 자리 피해 반경
-    [Min(0.1f)] public float thunderWidthMul = 2.5f;             // 번개 줄기 두께 배율 (lightningWidth x 이 값)
+    [Min(0.1f)] public float thunderWidthMul = 2.5f;             // 푸른 번개 줄기 두께 배율 (lightningWidth x 이 값)
+    [Min(0.1f)] public float thunderBoltWidth = 6f;              // 가운데 큰 번개 기둥 폭 (월드)
+    [Min(0.1f)] public float thunderImpactSize = 5.5f;           // 떨어진 자리 폭발 그림 크기 (월드, 피해 반경과 별개)
+    [Min(0f)] public float thunderShake = 0.22f;                 // 화면 흔들림 세기 (강타 0.07, 극타 0.25와 같은 단위)
+    [Range(0f, 1f)] public float thunderFlash = 0.3f;            // 화면 번쩍임 밝기 (설정 「화면 번쩍임 줄이기」 적용, 연달아 떨어지면 한 번만)
+    [Min(0f)] public float thunderFlashTime = 0.18f;             // 번쩍임이 사라지는 시간
+    public AudioClip thunderSound;                               // 떨어지는 소리 (비우면 폭탄 통 폭발음)
+    [Range(0f, 1f)] public float thunderSoundVolume = 0.7f;
 
     [Header("# 8. 처치 폭발")]
     public float[] explodeChance = { 0.1f, 0.2f, 0.3f, 0.4f, 1f };   // 마지막 단계 = 완성 (연쇄 폭발)
@@ -81,7 +88,7 @@ public class GimmickCatalog : ScriptableObject
     [Min(0)] public int explodeMaxChain = 5;                     // 완성: 처음 폭발 뒤 이어지는 최대 횟수
     [Min(0f)] public float explodeChainDelay = 0.06f;            // 완성: 연쇄 사이 간격 (초)
     [Min(1)] public int explodePerFrameMax = 8;                  // 한 프레임에 처리하는 폭발 수 (넘치면 다음 프레임)
-    [Min(0)] public int explodeFxMax = 12;                       // 동시에 보이는 폭발 이펙트 수 (넘치면 그림만 뺌)
+    [Min(0)] public int explodeFxMax = 12;                       // 연기·돌까지 나오는 큰 폭발 그림 수 (넘치면 불꽃만 있는 가벼운 그림. 그림이 빠지는 자리는 없음)
     [Min(0f)] public float explodeSoundInterval = 0.05f;         // 폭발 효과음 최소 간격 (초)
     [Range(0f, 1f)] public float explodeSoundVolume = 0.4f;      // 폭발 효과음 크기 (폭탄 통 폭발음 x 이 값)
 

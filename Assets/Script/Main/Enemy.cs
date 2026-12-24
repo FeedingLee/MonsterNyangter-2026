@@ -132,7 +132,7 @@ public class Enemy : MonoBehaviour
         {
             dirVec = stealthDir;                             // 은신: 은신 시작 때 향하던 방향으로 그대로 (닿으면 피해는 그대로)
         }
-        Vector2 nextVec = dirVec.normalized * speed * GimmickCards.EnemySpeedScale(this) * Time.fixedDeltaTime;   // 냉기 발자국
+        Vector2 nextVec = dirVec.normalized * speed * TestMode.MonsterSpeedScale * GimmickCards.EnemySpeedScale(this) * Time.fixedDeltaTime;   // 냉기 발자국
         // 텐트 울타리 벽에 몸을 밀어 넣지 않고 벽을 따라 미끄러짐 (모서리·문 앞에서 끼어 꿈틀거리지 않게)
         Vector2 next = CampZone.SlideAround(rigid.position, nextVec, CampBodyRadius());
         rigid.MovePosition(next);
@@ -710,7 +710,7 @@ public class Enemy : MonoBehaviour
             float v = nightSpeed;
             if (dashAt >= 0f && pathDist >= dashAt) { dashAt = -1f; }   // 돌격 시작 지점 도착 → 돌진 (예고 없음)
             if (dashAt < 0f && dashLeft > 0f) { v = dashSpeed; dashLeft -= Time.fixedDeltaTime; }
-            pathDist += v * Mathf.Min(GimmickCards.EnemySpeedScale(this), TurretSlowScale) * Time.fixedDeltaTime;   // 냉기 발자국·끈적이 장판 중 가장 강한 감속 하나만 (중첩 없음)
+            pathDist += v * TestMode.MonsterSpeedScale * Mathf.Min(GimmickCards.EnemySpeedScale(this), TurretSlowScale) * Time.fixedDeltaTime;   // 냉기 발자국·끈적이 장판 중 가장 강한 감속 하나만 (중첩 없음)
         }
         pathDist = Mathf.Max(0f, pathDist);                       // 경로 시작점보다 뒤로는 가지 않음
         if (pathDist >= nightPath.Length)

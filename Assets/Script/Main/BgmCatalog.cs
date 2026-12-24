@@ -12,6 +12,7 @@ public class BgmCatalog : ScriptableObject
         public AudioClip clip;
         [Min(0f)] public float start;                        // 실제 소리가 시작되는 때 (초)
         [Min(0f)] public float end;                          // 실제 소리가 끝나는 때 (초, 0 = 파일 끝)
+        [Range(0f, 1f)] public float volume = 1f;            // 곡마다 체감 음량(LUFS)을 맞추는 배율 (6곡 중 가장 조용한 곡 = 1)
 
         public float End => clip == null ? 0f : end > start ? Mathf.Min(end, clip.length) : clip.length;
 
@@ -38,6 +39,15 @@ public class BgmCatalog : ScriptableObject
     [Min(0f)] public float titleLoopDelay = 3f;              // 실제 소리가 끝난 때부터 다시 시작할 때까지 (초)
 
     private static BgmCatalog instance;
+    // 지금 source에 걸린 곡의 음량 배율
+    public float VolumeOf(AudioSource source)
+    {
+        AudioClip c = source != null ? source.clip : null;
+        if (c == null) return 1f;
+        foreach (Track t in battle) if (t.clip == c) return t.volume;
+        return win.clip == c ? win.volume : lose.clip == c ? lose.volume : title.clip == c ? title.volume : 1f;
+    }
+
     public static BgmCatalog Instance
     {
         get

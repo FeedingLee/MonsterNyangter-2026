@@ -15,6 +15,9 @@ public class TestMode : MonoBehaviour
     public bool infiniteReroll;                              // 켜면 레벨업 리롤 횟수 무한
     public bool noSkillCooldown;                             // 켜면 메인무기 전용 스킬 쿨타임 없음
     public bool noLevelUp;                                   // 켜면 경험치를 먹어도 레벨업하지 않음 ('레벨업 발동' 버튼은 동작)
+    public bool spawnFast;                                   // 켜면 몬스터가 fastScale배로 나옴 (낮·밤)
+    public bool monsterFast;                                 // 켜면 일반 몬스터 이동속도 fastScale배 (낮·밤, 중간보스·메인 보스 제외)
+    [Min(1f)] public float fastScale = 5f;                   // 위 두 옵션의 배율
 
     [Header("# 패널")]
     public bool showPanel = true;                            // 화면 테스트 패널 표시
@@ -49,6 +52,8 @@ public class TestMode : MonoBehaviour
     public static float DamageScale => IsActive ? instance.damageMultiplier : 1f;
     public static float CooldownScale => IsActive ? instance.cooldownMultiplier : 1f;
     public static float MoveSpeedScale => IsActive ? instance.moveSpeedMultiplier : 1f;
+    public static float MonsterSpeedScale => IsActive && instance.monsterFast ? instance.fastScale : 1f;
+    public static float SpawnScale => IsActive && instance.spawnFast ? instance.fastScale : 1f;
     public static float AttackSpeedScale => IsActive ? instance.attackSpeedMultiplier : 1f;
 
     // 마우스가 테스트 패널 위에 있는지 (패널 클릭이 메인무기 공격으로 이어지지 않도록)
@@ -528,6 +533,9 @@ public class TestMode : MonoBehaviour
                 if (GUILayout.Button(card.data.itemName + " (" + card.level + "/" + card.data.damages.Length + ")")) card.OnClick();
             }
         }
+        GUI.enabled = live && LevelUp.instance != null && LevelUp.instance.LevelUpFinish;
+        if (GUILayout.Button("전투 기믹 카드 초기화", danger)) GimmickCards.ResetOwned();   // 모두 0단계로 (효과·4종 제한도 처음 상태)
+        GUI.enabled = true;
         EndSection();
 
         BeginSection("코인 · 아침 선택지");
@@ -677,6 +685,11 @@ public class TestMode : MonoBehaviour
             if (GUILayout.Button("보스 패턴 지정 실행")) RunBossPattern(_bossPatternIndex);
         }
         GUI.enabled = true;
+        EndSection();
+
+        BeginSection("몬스터 (낮·밤)");
+        spawnFast = Switch(spawnFast, "몬스터 스폰 " + fastScale.ToString("0.#") + "배");
+        monsterFast = Switch(monsterFast, "몬스터 이동속도 " + fastScale.ToString("0.#") + "배 (일반 몬스터)");
         EndSection();
 
         // 중간보스 단계 강제 시작 (이름은 MiniBossConfig 의 표시 이름)

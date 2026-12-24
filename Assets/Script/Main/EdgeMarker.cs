@@ -70,17 +70,11 @@ public class EdgeMarker : MonoBehaviour
         m.root = root;
         m.size = size;
 
-        // 아래에서 위로: 그림자 → 색 테두리 → 양피지 판 → 나침반 고리 → 그림·글자 → 화살표
+        // 아래에서 위로: 그림자 → 판(어두운 테두리·색 띠·양피지) → 나침반 고리 → 그림·글자 → 화살표
         Image shadow = RunUI.Icon("Shadow", root, Circle, mid, rc.markerShadowOffset, Vector2.one * size);
         shadow.color = rc.markerShadowColor;
-        Image rim = RunUI.Icon("Rim", root, Circle, mid, Vector2.zero, Vector2.one * size);
-        rim.color = rc.markerRimColor;
-        Image band = RunUI.Icon("Band", root, Circle, mid, Vector2.zero, Vector2.one * size * rc.markerBandRate);
-        band.color = accent;
-        Image edge = RunUI.Icon("Plate Edge", root, Circle, mid, Vector2.zero, Vector2.one * size * (rc.markerPlateRate + rc.markerPlateEdge));
-        edge.color = rc.markerPlateEdgeColor;                // 색 띠와 판 사이의 가는 선
-        Image plate = RunUI.Icon("Plate", root, Circle, mid, Vector2.zero, Vector2.one * size * rc.markerPlateRate);
-        plate.color = rc.markerPlateColor;
+        // 테두리·색 띠·판은 한 장으로 구워 그림 (따로 겹치면 반투명일 때 가운데만 진해짐)
+        RunUI.Icon("Disc", root, Disc(accent, rc), mid, Vector2.zero, Vector2.one * size);
         if (rc.markerRing != null)
         {
             Image ring = RunUI.Icon("Ring", root, rc.markerRing, mid, Vector2.zero, Vector2.one * size * rc.markerPlateRate);
@@ -96,7 +90,7 @@ public class EdgeMarker : MonoBehaviour
         arrow.color = accent;
         m.arrow = arrow.rectTransform;
 
-        root.gameObject.AddComponent<CanvasGroup>().alpha = alpha;
+        root.gameObject.AddComponent<CanvasGroup>().alpha = alpha * rc.markerAlpha;
         return m;
     }
 
@@ -162,6 +156,35 @@ public class EdgeMarker : MonoBehaviour
             if (circle == null) circle = UiCircleSprite.Create();
             return circle;
         }
+    }
+
+    // 바깥부터 어두운 테두리 → 색 띠 → 가는 선 → 양피지 판을 한 장에 그린 둥근 그림 (표시 색마다 하나씩)
+    private static readonly System.Collections.Generic.Dictionary<Color, Sprite> discs = new System.Collections.Generic.Dictionary<Color, Sprite>();
+    private static Sprite Disc(Color accent, RunConfig rc)
+    {
+        if (discs.TryGetValue(accent, out Sprite made) && made != null) return made;
+        const int n = 128;
+        Texture2D tex = new Texture2D(n, n, TextureFormat.RGBA32, false);
+        tex.name = "Edge Marker Disc";
+        tex.wrapMode = TextureWrapMode.Clamp;
+        float half = n * 0.5f;
+        float band = half * rc.markerBandRate, edge = half * (rc.markerPlateRate + rc.markerPlateEdge), plate = half * rc.markerPlateRate;
+        for (int y = 0; y < n; y++)
+        {
+            for (int x = 0; x < n; x++)
+            {
+                float r = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), new Vector2(half, half));
+                Color c = Color.Lerp(rc.markerRimColor, accent, Mathf.Clamp01(band - r + 0.5f));
+                c = Color.Lerp(c, rc.markerPlateEdgeColor, Mathf.Clamp01(edge - r + 0.5f));
+                c = Color.Lerp(c, rc.markerPlateColor, Mathf.Clamp01(plate - r + 0.5f));
+                c.a *= Mathf.Clamp01(half - r);
+                tex.SetPixel(x, y, c);
+            }
+        }
+        tex.Apply(false, true);
+        made = Sprite.Create(tex, new Rect(0f, 0f, n, n), new Vector2(0.5f, 0.5f), 100f);
+        discs[accent] = made;
+        return made;
     }
 
     // 테두리가 있는 또렷한 세모 (위를 향함). 바탕이 흰색이라 표시 색이 그대로 입혀지고 테두리는 어둡게 남음

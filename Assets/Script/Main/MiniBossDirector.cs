@@ -395,7 +395,7 @@ public class MiniBossDirector : MonoBehaviour
         while (markers.Count < count)
         {
             // 군락·기지와 같은 모양 (EdgeMarker), 테두리 색만 빨강
-            markers.Add(EdgeMarker.Create("Mini Boss Indicator", canvas.transform, size, RunConfig.Instance.markerMiniBossColor, Mathf.Max(config.indicatorAlpha, 0.9f)));
+            markers.Add(EdgeMarker.Create("Mini Boss Indicator", canvas.transform, size, RunConfig.Instance.markerMiniBossColor));
         }
 
         RectTransform area = (RectTransform)canvas.transform;

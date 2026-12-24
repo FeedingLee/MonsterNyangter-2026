@@ -94,7 +94,7 @@
 - 둥지 그림 줄 = 그날 몬스터 종류(`colonyRowBySpriteType`), 크기 `colonyNestWidth` 6.6, `colonyNestFps` 0(첫 프레임 고정), 그림자 끔. 접촉 피해 없음. 앞뒤 정렬(`colonyDepthSort`): 둥지 발 선(+`colonySortLineOffset` 0.25)보다 위에 있는 몬스터는 그리는 순서를 둥지(1)보다 낮춰(0) 둥지 뒤로, 벗어나면 원래 순서로(`ColonyNest.LateUpdate`). 플레이어는 정렬 레이어가 달라 항상 둥지 앞. 파괴 시 경험치 구슬 `colonyExpMul`개 + 코인(Anj_Rock).
 - 호위: `Spawner.SpawnDayMonsterAt`, 머리 위 붉은 stat_icon_1, 둥지에서 2.2~4.5 거리 무작위 자리, 대기 중 반경 1.2 안 서성임. 둥지 `colonyAggroRange` 진입·피격 시 무리 전체 추적. 대기 중 재배치 제외.
 - 둥지 피해: 발사체·범위 공격(CombatUtil)·연쇄 번개·시너지 발사체만. 사냥 본능·처치 폭발·생명의 일격 처치 수 없음.
-- 표시: 화면 밖 방향 표시 `EdgeMarker`(군락·중간보스·기지 공용: 둥근 양피지 판 + 종류별 색 띠 + 판 가장자리 가는 선 + 가운데 그림·글자 + 바깥 세모 화살표. 판 위 무늬 그림 `markerRing`은 비워 둠(조이스틱 고리 Object_Panel_64는 어울리지 않아 뺌), 모양 값은 `RunConfig` '화면 밖 방향 표시' 칸. 색 띠: 군락 금색 `markerColonyColor` / 중간보스 빨강 `markerMiniBossColor` / 기지 초록 `markerBaseColor`. 같은 쪽에 여럿이 있어 겹치면 화면 테두리를 따라 서로 밀어내 나란히 놓음, 간격 `markerSpacing` 1.1), 둥지 그림 크기 `colonyIndicatorIconScale` 1.05, 크기 `colonyIndicatorScale` 1.35배, 등장 문구 '어디선가 군락이 등장했다냥!'(노랑, 판 없이 글자만), 등장 효과음 없음(`colonyAppearSound` 비움).
+- 표시: 화면 밖 방향 표시 `EdgeMarker`(군락·중간보스·기지 공용: 둥근 양피지 판 + 종류별 색 띠 + 판 가장자리 가는 선 + 가운데 그림·글자 + 바깥 세모 화살표. 판 위 무늬 그림 `markerRing`은 비워 둠(조이스틱 고리 Object_Panel_64는 어울리지 않아 뺌), 모양 값은 `RunConfig` '화면 밖 방향 표시' 칸. 색 띠: 군락 금색 `markerColonyColor` / 중간보스 빨강 `markerMiniBossColor` / 기지 초록 `markerBaseColor`. 같은 쪽에 여럿이 있어 겹치면 화면 테두리를 따라 서로 밀어내 나란히 놓음, 간격 `markerSpacing` 1.1, 판·그림·글자·화살표 전체 투명도 `markerAlpha` 0.62), 둥지 그림 크기 `colonyIndicatorIconScale` 1.05, 크기 `colonyIndicatorScale` 1.35배, 등장 문구 '어디선가 군락이 등장했다냥!'(노랑, 판 없이 글자만), 등장 효과음 없음(`colonyAppearSound` 비움).
 - 귀환 준비 시작: 못 깬 둥지 소멸 + `NightHpAdd`에 `colonyPenaltyRate`(0.3) x 미처치 수(아침까지) + `colonyFailText` 문구(빨강) + [MHS] Warning, 호위 보상 없이 소멸.
 
 ### 캠프 비비기 처벌 (CampLoiterPenalty)
@@ -113,11 +113,12 @@
 ### 성장·젬 (GemSave / GemCatalog)
 - 저장 `Application.persistentDataPath/monnyang_save.json`(저장 버전 3). 수치·그림은 `Resources/GemCatalog.asset`(`MonNyang/젬 UI 에셋 설정`).
 - 장착 젬은 `DayNightCycle.StartRun`에서 '젬' 출처로 적용(시작 리롤·시작 냥냥코인 바로 지급), 직후 보너스 선택 젬 개수만큼 `LevelUp.ShowBonus(N)`.
-- 결과: `GameResultView.Show`(Quest Clear·Failed → 결과 패널). 다시하기 = 타이틀 캐릭터 선택, 나가기 = 타이틀 메인.
+- 결과: `GameResultView.Show`(Quest Clear·Failed → 결과 패널). 다시하기 = 타이틀 캐릭터 선택, 나가기 = 타이틀 메인. 일반 젬 칸은 `resultGemBoxY` -197·`resultGemBoxHeight` 186·`resultGemCell` 110, 칸 가운데에 놓임.
 - 보상: 클리어 `gemRewardClear` 4. 실패(사망·포기 같은 계산) = 버틴 밤 / `failNightsPerGem` 3 버림, 최대 `failGemMax` 2. 버틴 밤은 아침을 맞을 때 +1(보스 등장 뒤 증가 없음). 현재 흐름에서 버틸 수 있는 밤은 최대 4회라 실제 실패 보상은 최대 1개. 특수 젬 드롭: 클리어 10%, 실패는 버틴 밤 3 이상일 때 3%.
 - 일반 젬 합성 1+1(장착 중 제외), 슬롯 9칸(분야별 처음 1칸, 클리어마다 1칸), 보관함 '전체 해제'. 필살기 위력 젬은 `retired`, 대신 '보너스 선택 젬'(`bonusPickPerGem` 1, 아이콘 normal_gem_13).
 - 특수 젬: 증가 11종 균등 → 감소는 다른 능력치 중 균등, 옵션 범위 `specialUpOptions / specialDownOptions`. 획득 = 특수 합성(`specialCombineCount`개) / 결과 드롭, 구매 불가. 슬롯 `specialSlotCount` 3(처음 1칸 + 클리어마다 1칸), 같은 증가 옵션 중복 장착 불가. 재설정 `rerollCost` 10, 한 줄 잠금 x`lockCostMul` 2. 분해 1개당 `shardPerGem` 5(잠금·장착 중 불가). 무기·총알 크기 증가 옵션 15~25.
 - 특수 젬 목록(보관함·재설정·분해) 정렬: 증가 옵션 분야 공격 → 생존 → 유틸, 그 안에서 같은 증가 옵션끼리(`specialUpOptions` 순서), 효과 큰 순, 얻은 순. 저장 순서는 바꾸지 않음(보기만 정렬).
+- 특수 젬 옵션 표시(`OptionLine`): 밝은 바탕 위에 [▲▼][능력치 이름][값 오른쪽 맞춤], 나눔스퀘어라운드, 색 `upColor`·`downColor`. 목록 카드에는 젬 이름 줄이 없음(옵션 2줄만).
 - 젬 목록 스크롤 바: 목록 안쪽 오른쪽, 넘칠 때만 보임, 막대 끌기·바 클릭으로 이동, 목록 내용은 바 자리만큼 좁혀 젬 칸을 덮지 않음, 목록과 함께 켜지고 꺼짐(`GemCatalog.scrollBar*` 폭 18, 그림 비우면 slotDark·buttonBrown, 9분할 모서리를 폭에 맞춰 줄여 늘어나 보이지 않게). 보관함은 다시 들어오거나 탭을 바꾸면 맨 위부터.
 - 장착 효과 표시는 능력치마다 인게임과 같은 계산의 최종값 하나(`TitleMenu.NetEffect`), 감소가 섞이면 빨간 글자.
 
@@ -133,9 +134,9 @@
 - 선택지에서 뺀 카드(데이터 유지, `LevelUp.IsRemoved`): 공격력·쿨타임·스태미나·이동속도 증가, 무기 강화, 무기 숙련.
 - 전투 기믹 14종: 효과 `GimmickCards`, 매 프레임 처리 `GimmickRunner`, 수치·그림 `Resources/GimmickCatalog.asset`. 피해 기믹은 `ModifyHit`/`AfterHit`, 보스 피해는 기존 TakeDamage(1회 상한)를 거침. 메인무기 확정 후 보조무기 공격은 회피 반격·생명의 일격을 쓰지 않음.
 - 완성형 카드(`GimmickCards.CompletionCards`) = 처치 폭발·연쇄 번개. 마지막 단계(단계 배열 길이)에서 완성 효과가 켜지고, 그 단계를 고르는 카드는 수치 대신 완성 효과를 강조색으로, 보유 칸은 "완성"으로 표시. 완성하면 레벨업 창이 닫힌 뒤 시너지 팝업과 같은 모양의 팝업(`SynergyPopup.ShowCompletion`, 게임 멈춤). 「세탁 중!」이면 완성 효과도 멈춤.
-- 처치 폭발 5단계(확률 10/20/30/40/100%). 1~4단계 = 처치한 공격 피해 x`explodeDamageMul` 0.5, 연쇄 없음. 완성 「연쇄 폭발」 = 죽은 적 최대 체력 x`explodeHpRatio` 0.5(상한 `explodeDamageCap` 150, 피해 증가 미적용), 폭발로 죽은 적도 `explodeChainDelay` 0.06초 뒤 폭발(처음 폭발 뒤 최대 `explodeMaxChain` 5번). 폭발은 대기열로 한 프레임 `explodePerFrameMax` 8개까지, 화면의 폭발 그림 `explodeFxMax` 12개까지(넘치면 그림만 뺌), 소리 = 폭탄 통 폭발음 x`explodeSoundVolume` 0.4(최소 간격 0.05초). 연쇄 폭발의 처치는 흔들림·히트스톱 없음. 둥지·최종 보스·포탑·폭탄 통·각성 시너지 처치는 폭발하지 않음.
-- 연쇄 번개 완성 「벼락」 = 번개가 `thunderEvery` 3번 발동할 때마다 화면 안에서 현재 체력이 가장 높은 적(최종 보스·둥지 포함)에게 벼락 1개. 피해 = 메인무기 기준 피해 x`thunderDamageMul` 3(사냥 본능 합산, 보스는 1회 상한), 반경 `thunderRadius` 1.5. 화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음. 처치 폭발이 완성이면 번개·벼락 처치도 폭발하고, 폭발은 번개를 부르지 않음.
-- 회피 반격 = 구르기 시작부터 `dodgeCounterWindow` 2초 동안 모든 적중 피해 +30/40/50%(합산). 다시 구르면 2초로 새로 채움.
+- 처치 폭발 5단계(확률 10/20/30/40/100%). 1~4단계 = 처치한 공격 피해 x`explodeDamageMul` 0.5, 연쇄 없음. 완성 「연쇄 폭발」 = 죽은 적 최대 체력 x`explodeHpRatio` 0.5(상한 `explodeDamageCap` 150, 피해 증가 미적용), 폭발로 죽은 적도 `explodeChainDelay` 0.06초 뒤 폭발(처음 폭발 뒤 최대 `explodeMaxChain` 5번). 폭발은 대기열로 한 프레임 `explodePerFrameMax` 8개까지, 폭발 그림은 모든 폭발 자리에 나옴(동시에 `explodeFxMax` 12개까지는 연기·파편 포함, 넘으면 불꽃 그림만), 소리 = 폭탄 통 폭발음 x`explodeSoundVolume` 0.4(최소 간격 0.05초). 연쇄 폭발의 처치는 흔들림·히트스톱 없음. 둥지·최종 보스·포탑·폭탄 통·각성 시너지 처치는 폭발하지 않음.
+- 연쇄 번개 완성 「벼락」 = 번개가 `thunderEvery` 3번 발동할 때마다 화면 안에서 현재 체력이 가장 높은 적(최종 보스·둥지 포함)에게 벼락 1개. 피해 = 메인무기 기준 피해 x`thunderDamageMul` 3(사냥 본능 합산, 보스는 1회 상한), 반경 `thunderRadius` 1.5. 연출 = 화면 위에서 내리꽂는 굵은 번개(`thunderBoltWidth` 6) + 땅 충격(`thunderImpactSize` 5.5) + 흔들림 `thunderShake` 0.22 + 번쩍임 `thunderFlash` 0.3 + 폭탄 통 폭발음 x`thunderSoundVolume` 0.7(`thunderSound`를 넣으면 그 소리). 화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음. 처치 폭발이 완성이면 번개·벼락 처치도 폭발하고, 폭발은 번개를 부르지 않음.
+- 회피 반격 = 구르기 시작부터 `dodgeCounterWindow` 2초 동안 모든 적중 피해 +30/40/50%(합산). 다시 구르면 2초로 새로 채움. 발동 중 능력치 판의 공격력 값이 합산된 초록 글자로 바뀌고 효과 줄에 '회피 반격 +N% x.x초'가 나옴(표시만, 피해 계산과 별개).
 - 보호막은 `Player.TryBlockHit`(랜스 패링 다음)과 말벌 접촉에서 막고, 위기 탈출 무적은 `Player.IsInvincible`에 포함. 반격 본능은 무기 5종 우클릭 동작에서 발동.
 - 생명의 일격은 준비된 뒤 처음 적중한 판정 1개에만(관통 투사체면 그 1발이 맞힌 적 모두, 범위면 그 1회, 여러 발이면 처음 1발).
 - 레벨업 화면 `LevelUpView`(1920x1080 새 캔버스), 기존 판넬·카드는 투명하게 남아 클릭 처리용. 짝 무기 카드는 오른쪽 위 메인 무기 아이콘 + 금빛 반짝임. 설명·단계 글자만 나눔스퀘어라운드 EB.
@@ -238,8 +239,13 @@
 - 데이터 `Assets/Resources/MenuCatalog.asset`(문구·능력치 점수·스테이지·설정 탭·기본 볼륨·배치·색·고지 문구). 스프라이트 재연결은 `MonNyang > 메뉴 UI 에셋 설정`.
 - 캐릭터 이름: 미케루·치카부·도스도스·휘청휘청. 해금은 PlayerPrefs(UnlockGaza/UnlockBowa/UnlockWigller), 잠긴 캐릭터는 실루엣·이름·해금 조건만 보이고 [다음] 막힘. companyName은 AILEE(의도된 변경).
 - 스테이지는 1번 '깊은 숲 캠프거점'만 플레이 가능(대표 이미지 `Stage_Image_1.png`), 데이터 없는 항목은 비어 있음. 별점·평가 UI 없음.
-- 설정은 사운드 탭(배경음·효과음, 저장 키 BgmVolume/SfxVolume)과 그래픽 탭(화면 흔들림 세기 끄기/50%/100% 기본 100%, 화면 번쩍임 줄이기 켜기/끄기 기본 끄기, 저장 키 ScreenShakeScale/ReduceScreenFlash). [적용]해야 저장, [기본값] 50%/50%. 실제 볼륨 = 설정값 x `bgmOutputScale` 1.4(인게임) / `titleBgmOutputScale` 1.26(타이틀).
+- 캐릭터 선택: 가운데 카드(`carouselCenter` -335,10) 뒤에 부드러운 초록 빛(`cardGlowColor`·`cardGlowSize` 26), 오른쪽 능력치 판 `infoCardPosition` (555,5)·`infoCardSize` 620x770(테두리와 겹치지 않음).
+- 스테이지 선택: 왼쪽 목록, 오른쪽 상세(대표 이미지, 주요 등장 몬스터 = `stages[].monsterIcons`, 클리어 보상 = `GemCatalog` 실제 보상 값), 아래 가운데 선택한 캐릭터 판. 권장 레벨·설명은 데이터가 비어 있으면 숨김.
+- 설정은 사운드 탭(배경음·효과음, 저장 키 BgmVolume/SfxVolume)과 그래픽 탭(화면 흔들림 세기 끄기/50%/100% 기본 100%, 화면 번쩍임 줄이기 켜기/끄기 기본 끄기, 저장 키 ScreenShakeScale/ReduceScreenFlash). [적용]해야 저장, [기본값] 50%/50%. 실제 배경음 볼륨 = 설정값 x `bgmOutputScale` 0.85(인게임) / `titleBgmOutputScale` 0.85(타이틀) x 곡별 `volume` x 밤 `nightBgmVolume`.
 - 배경음 목록은 `Resources/BgmCatalog.asset`(전투 3곡·승리·패배·타이틀). 곡마다 실제 소리가 나는 구간 `start`~`end`(초, 0.05초 단위 음량 -45dB 기준)만 재생해 앞뒤 무음을 건너뜀. 곡을 바꾸면 `start`·`end`도 새로 재야 함. 전투(`AudioManager`) = 무작위, 같은 곡 연속 없음, `end`에 닿으면 바로 다음 곡(0.5초 대기 `BgmEndDelay`는 곡 중간에 멈춘 경우에만). 승리·패배(`PlayResultBgm`) = 전투곡을 끄고 전용 재생기 `resultBgmPlayer`(밤 먹먹한 필터·레벨업 필터 없음)로 한 번만, 끝나면 조용함. 예전 승리·패배 효과음 곡(Game_Win·Game_Lose)은 겹치지 않게 틀지 않음. 타이틀(`BGM_FadeIn`) = 실제 소리가 끝난 때부터 `titleLoopDelay` 3초 뒤 반복. Main 씬 캐릭터 선택 대기곡은 없앰(지금 흐름에서는 쓰지 않는 화면). `Main.unity`에 옛 `bgmClip`·`WaitingbgmClip` 줄이 남아 있으나 읽지 않으며 씬을 저장하면 사라짐.
+- 곡별 음량 `BgmCatalog` Track.volume: 체감 음량(LUFS)이 가장 작은 Battle_2(-13.4)에 맞춤 — Battle_1 0.88 / Battle_2 1 / Battle_3 0.83 / 승리 0.82 / 패배 0.84 / 타이틀 0.86. 곡을 바꾸면 LUFS를 다시 재서 고침.
+- 밤 배경음: 먹먹함 `nightBgmCutoff` 1300Hz, 음량 x`nightBgmVolume` 0.6(`DayNightCycle.UpdateBgmFilter`). 승리·패배 곡에는 적용 안 함.
+- 효과음 겹침 제한(`AudioManager`, `sfxLimit`): 같은 소리는 `sfxSameGap` 0.04초 안이면 합치고, `sfxSameWindow` 0.35초 안에 반복되면 x`sfxSameDecay` 0.75씩 줄임(최소 `sfxSameMin` 0.35). 동시에 `sfxFullVoices` 2.5개를 넘는 만큼 효과음 전체를 낮추고 초당 `sfxDuckRelease` 3으로 되돌림.
 - 게임 시작 `GameLaunch`: 출발 시 선택 저장, Main 씬에서 기존 캐릭터 버튼 클릭 실행. Main 씬을 에디터에서 바로 실행하면 기존 캐릭터 선택 화면(테스트용).
 - 결과 화면 다시하기: 선택을 지우고 타이틀의 캐릭터 선택 화면으로 간다(마지막 캐릭터가 골라진 상태, 바로 재시작하지 않음). 나가기는 타이틀 메인 메뉴.
 - 인게임 ESC 옵션 = 타이틀 [설정] 화면 그대로(`TitleMenu.InGame`, `Option.useTitleSettings` 켜짐): 뒤판 반투명(`inGameBackdropColor` 알파 0.8), 열려 있는 동안 낮에만 인게임 배경음 먹먹하게(`inGameBgmMuffleCutoff` 1200Hz, 열 때 바로, 닫을 때 `inGameBgmMuffleFade` 0.25초. 배경음 필터는 DayNightCycle이 정하고 밤 먹먹함이 걸려 있으면 추가 없음. 효과음·타이틀은 해당 없음), 정렬 순서 `inGameSortingOrder` 100. 돌아가기·ESC = 적용 안 한 변경 취소 후 재개, 적용 = 저장. 슬라이더는 바로 들림(인게임 배율 `bgmOutputScale`). 예전 옵션 판(씬의 Option Panel)은 끈 채로 남김.
@@ -250,6 +256,8 @@
 - `Grass_path.png` 20칸(PPU 223, Point, 압축 없음), 타일 `Tile Palette/Grass Path/`, TP Grass 팔레트 아래 줄. transform으로 1 x 1칸(세로 약 7% 늘림).
 - 길 타일 2x2: `Object_Ground_Path_2/3_2x2_*`(기존 ID 유지), transform으로 1칸(_2 3.33배, _3 2배) + LockTransform(회전 불필요, 사용자 결정). 에셋 `MHS Tile/Path/길 직선 A·B 2x2 (왼쪽 아래 등).asset`, Pal 팔레트 A: x 5~6, B: x 8~9.
 - 식생 랜덤 배치: `MapDecorGenerator.FindArea`가 두께 3 초과 또는 맵 절반 미만 길이의 벽은 가장자리에서 빼고 배치 금지 영역(`interiorWalls`)으로 처리.
+- 앞뒤 정렬 `DecorDepthSort`(`MapDecorConfig.depthSort`): 높이 `standMinHeight` 0.8 이상 식생은 몬스터의 발이 식생 밑동보다 위(뒤)에 있고 겹칠 때만 몬스터 앞에 그림. 나무는 일반 몬스터보다 항상 앞, 중간보스·보스는 뒤에 있을 때만 가려짐. 밑동 위치 `standBaseRate` 0.25, 씬 나무 `sceneTreeBasePad` 0.4. 플레이어는 가리지 않음.
+- 설치 도구 범위 표시(`TimedDevice`, 폭탄 통·마비 두꺼비): 옅은 바탕 + 남은 시간에 따라 커지는 안쪽 원 + 도는 점선 + 바깥 테두리(테두리 바깥쪽 = 실제 반경). 그림은 `RangeCircleSprite`가 만들고 수치는 `RunConfig` range*.
 - 이펙트: 보호막·냉기 발자국 = Shield&ice_effact, 연쇄 번개 = lightning_effect. 슈퍼 그물망 아이콘 `Object_Net_Red.png`.
 - 1206 아이템·전투: 슈퍼 그물망은 Q 슬롯에 보관 후 사용(RunConfig.superNetStorable, 보관 중엔 선택지 제외). 비드론 48마리(틈 없는 원)·시작 반경 9·축소 속도 0.275, 소환 이펙트 동안 원 중심이 플레이어를 따라가다 등장 0.15초 전 고정(waspFollowBeforeSpawn·waspSpawnLockTime). 슈퍼 그물망 설명 「사용 시 10초간 경험치 획득 범위가 크게 증가합니다」. 휘청휘청 시작 무기 나무막대기. 대검 R 모아 베기 돌진 중 무적(회전 시간 + chargeDashInvincibleExtra 0.1초).
 - 케스킹 돌진 중 달리기 그림 4장 x`chargeRunAnimMul` 3.5 + 발밑 먼지(`chargeRunFrames`).
@@ -267,6 +275,9 @@
   - '보스 체력 50%로': 2페이즈 진입 확인용
   - '보스 숨고르기 시작': 지금 패턴이 끝나면(간격 대기 중이면 바로) 숨고르기 시작
   - '보스 패턴 지정 실행': 등록된 패턴 목록에서 골라 1회 실행(사이클 위치는 그대로). 사이클이 간격 대기 중이면 바로, 패턴·숨고르기 중이면 끝난 직후 실행해 패턴이 겹치지 않음(`BossPattern.RunningCount`로 확인)
+- 몬스터 (전투 갈래, 배율 `fastScale` 5)
+  - '몬스터 스폰 5배': 낮은 스폰 속도, 밤은 한 번에 나오는 수(늘어난 만큼은 웨이브 수에 세지 않음)
+  - '몬스터 이동속도 5배 (일반 몬스터)': 낮·밤 일반 몬스터와 밤 대장. 중간보스·메인 보스는 그대로
 - 군락
   - '군락 즉시 생성': 현재 일차 기준으로 군락 생성
   - '군락 파괴': 모든 둥지 파괴(보상 확인)
@@ -279,6 +290,7 @@
   - '레벨업 발동': 레벨업 창을 바로 엶
   - '이 레벨로 레벨업': 입력한 레벨의 선택 규칙(17의 배수·5의 배수·짝수·홀수)으로 레벨업
   - '전투 기믹 카드 올리기': 기믹 카드를 골라 1단계씩 올림
+  - '전투 기믹 카드 초기화': 가진 기믹 카드를 모두 0단계로 되돌리고 진행 중 효과를 지움
   - '리롤 횟수 무한', '레벨업 불가 (경험치로 레벨업 안 함)' 토글
 - 메인무기·시너지
   - '메인무기로 얻기' 5종: 그 무기를 바로 메인무기로

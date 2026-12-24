@@ -26,8 +26,7 @@ public class AudioSettings : MonoBehaviour
     {
         float output = volume * MenuCatalog.Instance.bgmOutputScale;   // 저장은 설정값, 실제 소리는 배율을 곱한 값
         AudioManager.instance.bgmVolume = output;
-        AudioManager.instance.bgmPlayer.volume = output;
-        AudioManager.instance.resultBgmPlayer.volume = output;
+        AudioManager.instance.ApplyBgmVolume();
         PlayerPrefs.SetFloat("BgmVolume", volume);
     }
 
@@ -36,11 +35,7 @@ public class AudioSettings : MonoBehaviour
     {
         AudioManager.instance.sfxVolume = volume;
 
-        // 모든 SFX 채널의 볼륨을 업데이트
-        foreach (AudioSource sfxPlayer in AudioManager.instance.sfxPlayers)
-        {
-            sfxPlayer.volume = volume;
-        }
+        AudioManager.instance.ApplySfxVolume();
         PlayerPrefs.SetFloat("SfxVolume", volume);
     }
 }

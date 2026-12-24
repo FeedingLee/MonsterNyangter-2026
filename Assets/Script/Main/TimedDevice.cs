@@ -16,7 +16,7 @@ public class TimedDevice : MonoBehaviour
     private float delay;
     private float radius;
     private SpriteRenderer body;
-    private SpriteRenderer range;
+    private SpriteRenderer range, rim, dash, timer;           // 예고 범위: 바닥 / 테두리(실제 범위 끝) / 안쪽 도는 선 / 남은 시간만큼 차오르는 원
     private Text label;
     private Color baseColor = Color.white;
     private Color rangeColor = Color.white;
@@ -36,21 +36,13 @@ public class TimedDevice : MonoBehaviour
         device.remain = device.delay;
         device.radius = kind == Kind.Bomb ? c.bombRadius : c.toadRadius;
 
-        // 효과 범위 (바닥에 흐리게, 몬스터보다 아래)
-        GameObject rangeObject = new GameObject("Range");
-        rangeObject.transform.SetParent(go.transform, false);
-        device.range = rangeObject.AddComponent<SpriteRenderer>();
-        device.range.sprite = CombatUtil.Circle;
-        device.range.sharedMaterial = playerSprite.sharedMaterial;
-        device.range.sortingLayerID = CombatUtil.EnemySortingLayer;      // 화살비 범위처럼 몬스터 아래에 그림
-        device.range.sortingOrder = gm.mainWeapon.bow.rainAreaSortingOrder;
+        // 효과 범위 (바닥에 흐리게, 몬스터보다 아래). 테두리 바깥 끝 = 실제 범위
         device.rangeColor = kind == Kind.Bomb ? c.bombRangeColor : c.toadRangeColor;   // 폭탄: 옅은 붉은색, 두꺼비: 옅은 노란색
-        device.range.color = device.rangeColor;
-        float circleSize = Mathf.Max(0.0001f, CombatUtil.Circle.bounds.size.x);
-        rangeObject.transform.localScale = Vector3.one * (device.radius * 2f / circleSize);
-
-        // 범위는 이펙트 없이 원으로만 (실제 범위 크기 그대로, 깜빡임)
-        device.range.enabled = true;
+        int order = gm.mainWeapon.bow.rainAreaSortingOrder;                            // 화살비 범위처럼 몬스터 아래에 그림
+        device.range = device.RangePart("Range", RangeCircleSprite.Part.Fill, order, 1f, playerSprite);
+        device.timer = device.RangePart("Range Timer", RangeCircleSprite.Part.Fill, order, 0f, playerSprite);
+        device.dash = device.RangePart("Range Dash", RangeCircleSprite.Part.Dash, order, c.rangeDashSize, playerSprite);
+        device.rim = device.RangePart("Range Rim", RangeCircleSprite.Part.Rim, order, 1f, playerSprite);
 
         // 본체
         GameObject bodyObject = new GameObject("Body");
@@ -71,6 +63,34 @@ public class TimedDevice : MonoBehaviour
             new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80f, 50f), 3f);
 
         ExtraCards.PlayClip(c.placeSound);                               // 설치 소리 (톡)
+    }
+
+    // size: 실제 지름 대비 크기
+    private SpriteRenderer RangePart(string name, RangeCircleSprite.Part part, int order, float size, SpriteRenderer look)
+    {
+        GameObject go = new GameObject(name);
+        go.transform.SetParent(transform, false);
+        go.transform.localScale = Vector3.one * (radius * 2f * size);
+        SpriteRenderer r = go.AddComponent<SpriteRenderer>();
+        r.sprite = RangeCircleSprite.Get(part, Mathf.RoundToInt(radius * 2f * RunConfig.Instance.rangeDotsPerUnit));
+        r.sharedMaterial = look.sharedMaterial;
+        r.sortingLayerID = CombatUtil.EnemySortingLayer;
+        r.sortingOrder = order;
+        r.color = rangeColor;
+        return r;
+    }
+
+    private void UpdateRange(float blink)
+    {
+        RunConfig c = RunConfig.Instance;
+        float k = 1f - Mathf.Clamp01(remain / Mathf.Max(0.01f, delay));      // 0 설치 직후 → 1 터지기 직전
+        Color line = Color.Lerp(rangeColor, Color.white, c.rangeRimWhiten);
+        range.color = new Color(rangeColor.r, rangeColor.g, rangeColor.b, rangeColor.a * blink);
+        timer.color = new Color(rangeColor.r, rangeColor.g, rangeColor.b, c.rangeTimerAlpha);
+        timer.transform.localScale = Vector3.one * (radius * 2f * k);        // 테두리에 닿으면 터짐
+        rim.color = new Color(line.r, line.g, line.b, c.rangeRimAlpha * Mathf.Lerp(0.6f, 1f, blink));
+        dash.color = new Color(line.r, line.g, line.b, c.rangeRimAlpha * 0.7f);
+        dash.transform.Rotate(0f, 0f, -c.rangeDashSpin * Time.deltaTime);
     }
 
     private void OnDestroy()
@@ -98,7 +118,7 @@ public class TimedDevice : MonoBehaviour
         // 범위 원: 본체 깜빡임과 같은 빠르기로 은은하게 깜빡임 (남은 시간이 줄수록 빨라짐)
         float wave = 0.5f + 0.5f * Mathf.Cos(Mathf.Repeat(Time.time * speed, 1f) * Mathf.PI * 2f);
         float blink = Mathf.Lerp(RunConfig.Instance.rangeBlinkMin, 1f, wave);
-        range.color = new Color(rangeColor.r, rangeColor.g, rangeColor.b, rangeColor.a * blink);
+        UpdateRange(blink);
 
         UpdateLabel();
 

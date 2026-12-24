@@ -16,23 +16,25 @@ public partial class TitleMenu
     private readonly List<StageRow> stageRows = new List<StageRow>();
     private int stageIndex = -1;
 
-    private Text stageName, stageDescription, stageLevel, stageReward, stageCharacter;
-    private Image stageImage, stageCharacterIcon;
+    private Text stageName, stageDescription, stageLevel, stageCharacter;
+    private Image stageImage, stageCharacterIcon, stageDescriptionBand;
     private AspectRatioFitter stageImageFit;
-    private RectTransform stageMonsters, stageRewardIcons;
+    private RectTransform stageMonsters, stageRewards;
     private Button departButton;
 
     private CanvasGroup BuildStageSelect()
     {
+        gc = GemCatalog.Instance;                            // 보상 표시용 (젬 화면보다 먼저 만들어짐)
         RectTransform panel = NewPanel("Stage Select");
         Header(panel, "스테이지 선택");
         BuildStageList(panel);
         BuildStageDetail(panel);
 
-        // 선택한 캐릭터 (아래 가운데)
-        stageCharacterIcon = Icon("Character Icon", panel, null, new Vector2(0.5f, 0f), new Vector2(-150f, cat.bottomButtonMargin.y), new Vector2(64f, 72f));
-        stageCharacter = Label("Character", panel, "", cat.stageBodyFontSize, cat.lightTextColor, TextAnchor.MiddleLeft,
-            new Vector2(0.5f, 0f), new Vector2(60f, cat.bottomButtonMargin.y), new Vector2(360f, 50f), true);
+        // 선택한 캐릭터 (아래 가운데 판)
+        Image plate = Frame("Character Plate", panel, gc.buttonBrown, Vector4.zero, Color.white, new Vector2(0.5f, 0f), new Vector2(0f, cat.bottomButtonMargin.y), new Vector2(460f, cat.bottomButtonSize.y));
+        stageCharacterIcon = Icon("Character Icon", plate.transform, null, Center, new Vector2(-165f, 3f), new Vector2(60f, 62f));
+        stageCharacter = Label("Character", plate.transform, "", cat.stageBodyFontSize, cat.lightTextColor, TextAnchor.MiddleLeft,
+            Center, new Vector2(45f, 0f), new Vector2(340f, 50f), true);
 
         BottomButton(panel, "돌아가기", false, false, cat.iconBack, () => Show(characterPanel));
         departButton = BottomButton(panel, "출발", true, true, cat.iconPlay, OnDepart);
@@ -91,8 +93,12 @@ public partial class TitleMenu
             return row;
         }
 
-        row.name = Label("Name", row.frame.transform, (index + 1) + ". " + s.displayName, cat.stageBodyFontSize + 4, cat.darkTextColor,
-            TextAnchor.MiddleLeft, new Vector2(0f, 0.5f), new Vector2(size.x * 0.5f + 34f, 0f), new Vector2(size.x - 40f, size.y), false);
+        float textWidth = size.x - 72f;
+        Label("Number", row.frame.transform, "스테이지 " + (index + 1), cat.stageBodyFontSize - 2, cat.headerTextColor,
+            TextAnchor.MiddleLeft, Center, new Vector2(0f, 24f), new Vector2(textWidth, 40f), false);
+        row.name = Label("Name", row.frame.transform, s.displayName, cat.stageBodyFontSize + 6, cat.darkTextColor,
+            TextAnchor.MiddleLeft, Center, new Vector2(0f, -18f), new Vector2(textWidth, 48f), false);
+        FitOneLine(row.name, cat.stageBodyFontSize + 6, 20, textWidth);
 
         row.frame.raycastTarget = true;
         Button button = row.frame.gameObject.AddComponent<Button>();
@@ -116,19 +122,23 @@ public partial class TitleMenu
         Vector2 size = cat.stageDetailSize;
         Image card = Frame("Stage Detail", panel, cat.parchment, Vector4.zero, Color.white, Center, cat.stageDetailPosition, size);
         RectTransform r = card.rectTransform;
-        float pad = 40f, inner = size.x - pad * 2f;
+        float pad = 44f, inner = size.x - pad * 2f;
         int body = cat.stageBodyFontSize;
 
+        // 이름 (왼쪽) + 권장 레벨 (오른쪽, 데이터가 있을 때만)
         stageName = Label("Name", r, "", cat.stageNameFontSize, cat.darkTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, Vector2.zero, false);
-        Place(stageName.rectTransform, pad, pad - 4f, new Vector2(inner, 56f));
+        Place(stageName.rectTransform, pad + 6f, pad - 4f, new Vector2(inner * 0.65f, 56f));
+        stageLevel = Label("Level", r, "", body, cat.headerTextColor, TextAnchor.MiddleRight, Center, Vector2.zero, Vector2.zero, false);
+        Place(stageLevel.rectTransform, pad + inner * 0.65f, pad - 4f, new Vector2(inner * 0.35f - 6f, 56f));
 
         // 대표 이미지 칸 (데이터가 없으면 빈 칸)
+        float imageTop = pad + 62f;
         Vector2 imageSize = new Vector2(Mathf.Min(cat.stageImageSize.x, inner), cat.stageImageSize.y);
         Image imageBox = Icon("Image Box", r, null, Center, Vector2.zero, Vector2.zero);
         imageBox.enabled = true;
         imageBox.preserveAspect = false;
         imageBox.color = cat.emptyAreaColor;
-        Place(imageBox.rectTransform, pad + (inner - imageSize.x) * 0.5f, pad + 62f, imageSize);
+        Place(imageBox.rectTransform, pad + (inner - imageSize.x) * 0.5f, imageTop, imageSize);
         Outline edge = imageBox.gameObject.AddComponent<Outline>();
         edge.effectColor = cat.darkTextColor;
         edge.effectDistance = new Vector2(3f, -3f);
@@ -138,28 +148,57 @@ public partial class TitleMenu
         stageImageFit = stageImage.gameObject.AddComponent<AspectRatioFitter>();
         stageImageFit.aspectMode = AspectRatioFitter.AspectMode.EnvelopeParent;   // 칸을 꽉 채우고 넘치는 부분은 잘림 (비율 유지)
 
-        float top = pad + 62f + imageSize.y + 14f;
-        stageDescription = Label("Description", r, "", body, cat.darkTextColor, TextAnchor.UpperLeft, Center, Vector2.zero, Vector2.zero, false);
-        Place(stageDescription.rectTransform, pad, top, new Vector2(inner, 56f));
+        // 설명: 그림 아래쪽 어두운 띠 위에 (데이터가 있을 때만)
+        stageDescriptionBand = Icon("Description Band", imageBox.rectTransform, null, new Vector2(0.5f, 0f), new Vector2(0f, 38f), new Vector2(imageSize.x, 76f));
+        stageDescriptionBand.enabled = true;
+        stageDescriptionBand.preserveAspect = false;
+        stageDescriptionBand.color = new Color(0f, 0f, 0f, 0.55f);
+        stageDescription = Label("Description", stageDescriptionBand.transform, "", body, cat.lightTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, new Vector2(imageSize.x - 40f, 70f), false);
 
-        top += 64f;
-        Divider(r, pad, top, inner);
-        SectionTitle(r, "스테이지 정보", pad, top + 12f, inner);
-        top += 60f;
+        // 정보 두 칸: 등장 몬스터 / 클리어 보상
+        float top = imageTop + imageSize.y + 20f, height = size.y - top - pad, gap = 20f;
+        float leftWidth = Mathf.Round((inner - gap) * 0.62f), rightWidth = inner - gap - leftWidth;
+        RectTransform left = InfoBox(r, "주요 등장 몬스터", pad, top, new Vector2(leftWidth, height));
+        RectTransform right = InfoBox(r, "클리어 보상", pad + leftWidth + gap, top, new Vector2(rightWidth, height));
+        float rowTop = 68f, rowHeight = height - rowTop - 26f;
+        stageMonsters = IconRow("Monsters", left, 28f, rowTop + (rowHeight - cat.stageIconSize.y) * 0.5f, leftWidth - 56f);
+        stageRewards = NewRect("Rewards", right);
+        Place(stageRewards, 28f, rowTop, new Vector2(rightWidth - 56f, rowHeight));
+    }
 
-        float labelWidth = 260f, valueLeft = pad + labelWidth;
-        string[] labels = { "권장 레벨", "주요 등장 몬스터", "최초 클리어 보상" };
-        for (int i = 0; i < labels.Length; i++)
+    private RectTransform InfoBox(Transform parent, string title, float left, float top, Vector2 size)
+    {
+        Image box = Frame("Box " + title, parent, PlainPaper, Vector4.zero, cat.stageBoxTint, Center, Vector2.zero, size);
+        Place(box.rectTransform, left, top, size);
+        SectionTitle(box.transform, title, 28f, 22f, size.x - 56f);
+        return box.rectTransform;
+    }
+
+    // 보상 한 줄: 그림 + 글자
+    private void RewardRow(int index, Sprite icon, string text)
+    {
+        float h = stageRewards.sizeDelta.y * 0.5f, size = Mathf.Min(64f, h - 6f);
+        Image slot = Frame("Slot", stageRewards, cat.slot, Vector4.zero, Color.white, Center, Vector2.zero, Vector2.zero);
+        Place(slot.rectTransform, 0f, h * index + (h - size) * 0.5f, Vector2.one * size);
+        Icon("Icon", slot.transform, icon, Center, Vector2.zero, Vector2.one * size * 0.8f);
+        Text t = Label("Text", stageRewards, text, cat.stageBodyFontSize, cat.darkTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, Vector2.zero, false);
+        float width = stageRewards.sizeDelta.x - size - 16f;
+        Place(t.rectTransform, size + 16f, h * index, new Vector2(width, h));
+        FitOneLine(t, cat.stageBodyFontSize, 16, width);
+    }
+
+    // 클리어 보상: 직접 적은 보상이 있으면 그것, 없으면 실제 지급 규칙(GemCatalog)에서
+    private void FillRewards(MenuCatalog.StageEntry s)
+    {
+        ClearChildren(stageRewards);
+        if (s == null) return;
+        if (!string.IsNullOrEmpty(s.rewardText))
         {
-            Text label = Label("Label " + i, r, labels[i], body, cat.darkTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, Vector2.zero, false);
-            Place(label.rectTransform, pad + 12f, top + i * (cat.stageIconSize.y + 12f), new Vector2(labelWidth - 12f, cat.stageIconSize.y));
+            RewardRow(0, s.rewardIcons != null && s.rewardIcons.Length > 0 ? s.rewardIcons[0] : null, s.rewardText);
+            return;
         }
-        stageLevel = Label("Level", r, "", body, cat.darkTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, Vector2.zero, false);
-        Place(stageLevel.rectTransform, valueLeft, top, new Vector2(inner - labelWidth, cat.stageIconSize.y));
-        stageMonsters = IconRow("Monsters", r, valueLeft, top + (cat.stageIconSize.y + 12f), inner - labelWidth);
-        stageRewardIcons = IconRow("Rewards", r, valueLeft, top + (cat.stageIconSize.y + 12f) * 2f, inner - labelWidth);
-        stageReward = Label("Reward Text", r, "", body - 2, cat.darkTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, Vector2.zero, false);
-        Place(stageReward.rectTransform, valueLeft, top + (cat.stageIconSize.y + 12f) * 2f, new Vector2(inner - labelWidth, cat.stageIconSize.y));
+        RewardRow(0, gc.gems.Count > 0 ? gc.gems[0].icon : null, "일반 젬 " + gc.gemRewardClear + "개");
+        RewardRow(1, gc.SpecialIcon(StatCategory.Attack), "특수 젬 (확률 " + Mathf.RoundToInt(gc.specialDropClear * 100f) + "%)");
     }
 
     private RectTransform IconRow(string name, Transform parent, float left, float top, float width)
@@ -231,15 +270,10 @@ public partial class TitleMenu
         stageImage.enabled = has && s.image != null;
         if (stageImage.enabled) stageImageFit.aspectRatio = s.image.rect.width / s.image.rect.height;
         stageDescription.text = has ? s.description : "";
-        stageLevel.text = has ? s.recommendedLevel : "";
+        stageDescriptionBand.gameObject.SetActive(has && !string.IsNullOrEmpty(s.description));
+        stageLevel.text = has && !string.IsNullOrEmpty(s.recommendedLevel) ? "권장 레벨 " + s.recommendedLevel : "";
         FillIcons(stageMonsters, has ? s.monsterIcons : null);
-        FillIcons(stageRewardIcons, has ? s.rewardIcons : null);
-        // 보상 글자는 아이콘 뒤에 이어 씀
-        int rewardCount = 0;
-        if (has && s.rewardIcons != null) foreach (Sprite icon in s.rewardIcons) if (icon != null) rewardCount++;
-        stageReward.rectTransform.anchoredPosition = new Vector2(
-            stageRewardIcons.anchoredPosition.x + rewardCount * (cat.stageIconSize.x + 12f), stageReward.rectTransform.anchoredPosition.y);
-        stageReward.text = has ? s.rewardText : "";
+        FillRewards(s);
     }
 
     private void OnDepart()

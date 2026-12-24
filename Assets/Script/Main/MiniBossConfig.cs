@@ -160,6 +160,6 @@ public class MiniBossConfig : ScriptableObject
     public float indicatorDistFar = 25f;
     [Min(1)] public int indicatorMax = 5;
     [Min(10f)] public float indicatorBaseSize = 62f;
-    [Range(0.1f, 1f)] public float indicatorAlpha = 0.55f;          // 위치 표시 전체 투명도 (시선을 덜 뺏게)             // 원 크기 (UI 단위, 1배 기준)
+    [Range(0.1f, 1f)] public float indicatorAlpha = 0.55f;          // (사용 안 함) 투명도는 RunConfig markerAlpha             // 원 크기 (UI 단위, 1배 기준)
     public Color indicatorColor = new Color(0.55f, 0.08f, 0.08f, 0.9f);
 }

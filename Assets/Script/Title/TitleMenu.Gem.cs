@@ -422,6 +422,7 @@ public partial class TitleMenu
     private RectTransform specialCards, gemInfoLockHolder;
     private Text storageEmpty;
     private Image gemInfoIcon, gemInfoTag;
+    private RectTransform gemInfoLines;
     private Text gemInfoName, gemInfoTagText, gemInfoEffect, gemInfoCount;
     private Button equipButton, unequipButton, unequipAllButton;
 
@@ -457,6 +458,7 @@ public partial class TitleMenu
         gemInfoTag = GemFrame("Tag", info.transform, gc.buttonGrey, new Vector2(0f, 38f), new Vector2(150f, 44f), Color.gray);
         gemInfoTagText = GemLabel("Text", gemInfoTag.transform, "", 22, Color.white, Vector2.zero, new Vector2(140f, 40f), true);
         gemInfoEffect = GemLabel("Effect", info.transform, "", 32, PaperText, new Vector2(0f, -22f), new Vector2(420f, 60f));
+        gemInfoLines = NewRect("Special Lines", info.transform, Center, new Vector2(0f, -40f), new Vector2(420f, 100f));   // 특수 젬 옵션 두 줄
         gemInfoCount = GemLabel("Count", info.transform, "", 24, MutedText, new Vector2(0f, -76f), new Vector2(420f, 40f));
         equipButton = GemButton("Equip", info.transform, "장착", true, new Vector2(0f, -160f), new Vector2(360f, 76f), EquipSelected);
         unequipButton = GemButton("Unequip", info.transform, "해제", false, new Vector2(0f, -248f), new Vector2(360f, 76f), UnequipSelected);
@@ -547,6 +549,8 @@ public partial class TitleMenu
         bool specialTab = storageTab == 4;
         specialCards.parent.gameObject.SetActive(specialTab);
         ClearChildren(gemInfoLockHolder);
+        ClearChildren(gemInfoLines);
+        gemInfoCount.rectTransform.anchoredPosition = new Vector2(0f, specialTab ? -103f : -76f);
         gemInfoEffect.fontSize = 32;
         if (specialTab)
         {
@@ -624,9 +628,7 @@ public partial class TitleMenu
             Icon("Icon", card.transform, SpecialSprite(g), Center, new Vector2(-158f, 0f), Vector2.one * 124f);
             if (GemSave.IsSpecialEquipped(g.id)) Icon("E", card.transform, gc.equippedBadge, Center, new Vector2(-202f, 42f), Vector2.one * 36f);
             if (g.locked) Icon("Lock", card.transform, gc.lockBig, Center, new Vector2(-116f, -42f), Vector2.one * 36f);
-            Text name = Label("Name", card.transform, GemSave.SpecialName(g), 20, PaperText, TextAnchor.MiddleLeft, Center, new Vector2(62f, 40f), new Vector2(280f, 30f), false);
-            FitOneLine(name, 20, 14, 280f);
-            SpecialLines(card.transform, g, new Vector2(62f, -14f), 280f, 22, 34f);
+            SpecialLines(card.transform, g, new Vector2(58f, 0f), 270f, 25, 48f);   // 이름(= 증가 옵션 + 특수 젬)은 선택한 젬 칸에만
         }
         SetContentHeight(specialCards, (list.Count + 1) / 2 * (h + gy) + 16f);
     }
@@ -652,9 +654,8 @@ public partial class TitleMenu
         FitOneLine(gemInfoName, 30, 18, 400f);
         gemInfoTag.color = gc.specialColor;
         gemInfoTagText.text = "특수 · " + GemCatalog.CategoryName(GemSave.SpecialCategory(sel));
-        gemInfoEffect.fontSize = 24;
-        gemInfoEffect.text = "<color=#" + ColorUtility.ToHtmlStringRGB(gc.upColor) + ">" + UpLine(sel) + "</color>\n<color=#"
-            + ColorUtility.ToHtmlStringRGB(gc.downColor) + ">" + DownLine(sel) + "</color>";
+        gemInfoEffect.text = "";
+        SpecialLines(gemInfoLines, sel, Vector2.zero, 350f, 27, 46f);
         bool equipped = GemSave.IsSpecialEquipped(sel.id);
         string why = equipped ? null : GemSave.CanEquipSpecial(sel, storageSpecialTarget);
         gemInfoCount.text = equipped ? "장착 중" : why ?? (sel.locked ? "잠금 (분해 불가)" : "");
@@ -763,6 +764,7 @@ public partial class TitleMenu
         specialNeedText = GemLabel("Text", need.transform, "", 26, PaperText, Vector2.zero, new Vector2(480f, 60f));
 
         combineMessage = GemLabel("Message", box.transform, "", 24, MutedText, new Vector2(0f, -165f), new Vector2(860f, 70f));
+        RunUI.ApplyPanelFont(combineMessage);
         // 경고: 안내 문구와 떨어진 줄에 빨갛고 조금 작게
         combineWarning = GemLabel("Warning", box.transform, "", Mathf.RoundToInt(24 * gc.warningFontScale), gc.warningColor, new Vector2(0f, -188f), new Vector2(860f, 30f));
         combineButton = GemButton("Combine", box.transform, "합성", true, new Vector2(0f, -250f), new Vector2(320f, 82f), DoCombine, 34);

@@ -1169,13 +1169,42 @@ public static class SpriteFx
     // 폭발 이펙트가 화면에 남는 시간 (초)
     public static float ExplosionTime => Mathf.Max(FireBoom.Length / 14f + 0.15f, PSmoke.Length / 10f + 0.2f, VRocks.Length / 14f + 0.1f);
 
-    public static void Explosion(Vector3 position, float size)
+    // full: 연기·돌까지 / false면 불꽃만 (한꺼번에 많이 터질 때). 그림이 나왔으면 true
+    public static bool Explosion(Vector3 position, float size, bool full = true)
     {
         // position = 폭발 중심. 불꽃 폭발은 바닥에서 솟으므로 바닥선을 중심보다 조금 아래에
         Vector3 ground = position + Vector3.down * size * 0.3f;
-        Play(Crop(S(FireBoom), FireBoom), ground, size * 1.4f, 14f, null, false, 0.15f, 6);
+        GameObject fire = Play(Crop(S(FireBoom), FireBoom), ground, size * 1.4f, 14f, null, false, 0.15f, 6);
+        if (!full) return fire != null;
         PlayTinted(Crop(S(PSmoke), PSmoke), ground + Vector3.up * size * 0.1f, size * 1.1f, 10f, new Color(1f, 1f, 1f, 0.6f), null, 0.2f, 5);
         Play(Crop(S(VRocks), VRocks), ground, size * 0.9f, 14f, null, false, 0.1f, 7);
+        return fire != null;
+    }
+
+    // 벼락 (연쇄 번개 완성): 화면 위에서 내리꽂히는 큰 번개 기둥 2겹 + 땅 터짐·고리·튀는 돌 + 둘레로 번지는 번개
+    // ground: 떨어진 자리, top: 기둥이 시작되는 높이(월드), width: 기둥 폭, impact: 땅 폭발 그림 크기
+    public static void ThunderStrike(Vector3 ground, float top, float width, float impact)
+    {
+        float height = Mathf.Max(1f, top - ground.y);
+        Vector3 mid = new Vector3(ground.x, ground.y + height * 0.5f, ground.z);
+        if (S(LightningE2) != null)
+        {
+            Sprite[] bolt = Crop(S(LightningE2), LightningE2);
+            Stretched(bolt, mid, width, height, 0f, 16f, 0.14f, 11, false);
+            Stretched(bolt, mid, width * 0.55f, height, 0f, 22f, 0.05f, 12, false, true);          // 안쪽 심지 (좌우 뒤집어 갈라진 모양이 겹치지 않게)
+        }
+        Sprite[] zap = Crop(S(PZap), PZap);
+        Play(Crop(S(VGround), VGround), ground, impact, 14f, null, false, 0.18f, 8);
+        PlayTinted(Crop(S(ORing), ORing), ground, impact * 1.15f, 14f, new Color(1f, 0.95f, 0.6f, 0.85f), null, 0.12f, 7);
+        Play(zap, ground, impact * 0.9f, 14f, null, false, 0.12f, 13);
+        Play(Crop(S(VRocks), VRocks), ground, impact * 0.8f, 13f, null, false, 0.12f, 9);
+        StarBurst(ground, impact * 0.8f);
+        for (int i = 0; i < 5; i++)
+        {
+            float a = (i * 72f + Random.Range(-20f, 20f)) * Mathf.Deg2Rad;
+            Vector3 p = ground + new Vector3(Mathf.Cos(a), Mathf.Sin(a) * 0.6f, 0f) * impact * 0.42f;
+            Play(zap, p, impact * Random.Range(0.26f, 0.36f), Random.Range(13f, 18f), null, Random.value < 0.5f, 0.08f, 10);
+        }
     }
 
     // 회피: 뒤쪽으로 뻗는 속도선 + 바람 + 출발 지점 흙먼지 (모두 캐릭터 뒤)

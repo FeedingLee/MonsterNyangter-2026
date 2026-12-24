@@ -152,6 +152,7 @@ public class HitFeedback : MonoBehaviour
     public static void SetOffset(SpriteRenderer target, Vector2 offset)
     {
         if (target == null) return;
+        if (instance == null && offset == Vector2.zero) return;   // 씬이 닫히며 보스가 꺼질 때: 지울 값이 없으므로 새로 만들지 않음 (정리되지 않은 오브젝트 오류)
         HitFeedback fb = Instance;
         if (!fb.idles.TryGetValue(target, out Idle idle))
         {

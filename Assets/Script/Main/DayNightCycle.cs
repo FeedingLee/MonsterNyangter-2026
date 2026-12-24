@@ -633,6 +633,15 @@ public class DayNightCycle : MonoBehaviour
         if (muffle <= 0.001f) cutoff = TitleMenu.SettingsBgmCutoff;   // 인게임 설정 창: 낮에만 먹먹하게 (밤에는 밤 먹먹함 그대로, 추가 없음)
         bgmFilter.cutoffFrequency = cutoff;
         bgmFilter.enabled = cutoff < 21900f;
+
+        // 밤에는 소리 크기도 줄임 (전투 배경음만, 승리·패배 배경음은 그대로)
+        AudioManager am = AudioManager.instance;
+        float duck = Mathf.Lerp(1f, config.nightBgmVolume, muffle);
+        if (am != null && !Mathf.Approximately(am.bgmDuck, duck))
+        {
+            am.bgmDuck = duck;
+            am.ApplyBgmVolume();
+        }
     }
 
     // 어둠의 구멍을 캐릭터 위치에 맞추고 크기를 시야 반경에 맞춤

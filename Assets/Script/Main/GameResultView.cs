@@ -185,7 +185,7 @@ public class GameResultView : MonoBehaviour
         float bandY = 125f - cat.paperBandCenter;
         bool hasSpecial = specials.Count > 0;
         Label("Title", box.transform, hasSpecial ? "특수 젬 " + specials.Count + "개 획득!" : "획득 특수 젬", 30, hasSpecial ? cat.specialColor : dark, new Vector2(0f, bandY), new Vector2(400f, 50f));
-        float areaTop = bandY - 32f, areaBottom = -112f;             // 제목 띠 아래 ~ 판 아래 여백
+        float areaTop = bandY - 24f, areaBottom = -108f;             // 제목 띠 아래 선 ~ 판 안쪽 테두리 (이 사이 가운데)
         if (hasSpecial)
         {
             // 일반 젬 줄처럼 [분야 칸 + 그림]만 가로로 나열 (옵션 글자 없음), 판 폭을 넘으면 칸을 줄임
@@ -209,19 +209,19 @@ public class GameResultView : MonoBehaviour
         }
 
         // 획득한 일반 젬 (특수 젬은 위 판에만)
-        Image gemBox = Frame("Gems", r, plain, new Vector2(0f, -210f), new Vector2(1280f, 170f), new Color(0.97f, 0.9f, 0.8f, 1f));
-        Image gemHead = Banner("Head", gemBox.transform, new Vector2(0f, 85f), 70f, "획득한 일반 젬", 28, dark);
-        gemHead.rectTransform.anchoredPosition = new Vector2(-640f + gemHead.rectTransform.sizeDelta.x * 0.5f + 30f, 85f);   // 판 왼쪽 위 모서리에 걸침
-        float cell = 110f, gap = 18f;
+        Image gemBox = Frame("Gems", r, plain, new Vector2(0f, cat.resultGemBoxY), new Vector2(1280f, cat.resultGemBoxHeight), new Color(0.97f, 0.9f, 0.8f, 1f));
+        Image gemHead = Banner("Head", gemBox.transform, Vector2.zero, 62f, "획득한 일반 젬", 28, dark);
+        gemHead.rectTransform.anchoredPosition = new Vector2(-640f + gemHead.rectTransform.sizeDelta.x * 0.5f + 30f, cat.resultGemBoxHeight * 0.5f);   // 판 왼쪽 위 모서리에 걸침
+        float cell = cat.resultGemCell, gap = 18f;
         float start = -(gems.Count - 1) * (cell + gap) * 0.5f;
         for (int i = 0; i < gems.Count; i++)
         {
             GemCatalog.GemDef d = cat.gems[gems[i]];
-            Vector2 p = new Vector2(start + i * (cell + gap), -10f);
+            Vector2 p = new Vector2(start + i * (cell + gap), cat.resultGemOffsetY);
             Frame("Slot " + i, gemBox.transform, cat.SlotFrame(d.category), p, Vector2.one * cell, cat.CategoryColor(d.category));
             Img("Gem " + i, gemBox.transform, d.icon, p, Vector2.one * cell * 0.82f);
         }
-        if (gems.Count == 0) Label("None", gemBox.transform, "획득한 일반 젬이 없습니다", 28, dark, new Vector2(0f, -10f), new Vector2(500f, 60f));
+        if (gems.Count == 0) Label("None", gemBox.transform, "획득한 일반 젬이 없습니다", 28, dark, new Vector2(0f, cat.resultGemOffsetY), new Vector2(500f, 60f));
 
         // 버튼
         MakeButton("Retry", r, cat.buttonBrown, "다시하기", 38, new Vector2(-260f, -352f), new Vector2(420f, 90f), Retry);
