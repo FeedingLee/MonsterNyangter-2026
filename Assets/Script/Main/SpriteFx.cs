@@ -277,6 +277,42 @@ public static class SpriteFx
             List<int> swap = edge; edge = next; next = swap;
         }
 
+        // 6) 그림으로 완전히 둘러싸인 안쪽(조준 원 안의 옅은 바탕 등)은 꼬리 거리보다 멀어도 그 그림 것
+        //    시트 가장자리에서 주인 없는 픽셀만 밟고 닿는 곳이 바깥이고, 닿지 못한 주인 없는 픽셀이 안쪽 (안 채우면 원 한가운데가 네모나게 뚫림)
+        bool[] outside = new bool[W * H];
+        int[] stack = new int[W * H];
+        int sp = 0;
+        for (int x = 0; x < W; x++)
+        {
+            if (owner[x] == 0 && !outside[x]) { outside[x] = true; stack[sp++] = x; }
+            int t = (H - 1) * W + x;
+            if (owner[t] == 0 && !outside[t]) { outside[t] = true; stack[sp++] = t; }
+        }
+        for (int y = 0; y < H; y++)
+        {
+            int l = y * W, r = y * W + W - 1;
+            if (owner[l] == 0 && !outside[l]) { outside[l] = true; stack[sp++] = l; }
+            if (owner[r] == 0 && !outside[r]) { outside[r] = true; stack[sp++] = r; }
+        }
+        while (sp > 0)
+        {
+            int i = stack[--sp], x = i % W;
+            if (x > 0 && owner[i - 1] == 0 && !outside[i - 1]) { outside[i - 1] = true; stack[sp++] = i - 1; }
+            if (x < W - 1 && owner[i + 1] == 0 && !outside[i + 1]) { outside[i + 1] = true; stack[sp++] = i + 1; }
+            if (i >= W && owner[i - W] == 0 && !outside[i - W]) { outside[i - W] = true; stack[sp++] = i - W; }
+            if (i < owner.Length - W && owner[i + W] == 0 && !outside[i + W]) { outside[i + W] = true; stack[sp++] = i + W; }
+        }
+        for (int y = 0; y < H; y++)
+        {
+            byte last = 0;                                   // 같은 줄에서 바로 왼쪽에 있는 그림 = 이 안쪽을 둘러싼 그림
+            for (int x = 0; x < W; x++)
+            {
+                int i = y * W + x;
+                if (owner[i] != 0) last = owner[i];
+                else if (!outside[i]) owner[i] = last;
+            }
+        }
+
         done = new FrameMap { owner = owner, box = box };
         frameMaps[tex] = done;
         return done;
@@ -505,6 +541,164 @@ public static class SpriteFx
             framePivot[(f.texture, f.rect)] = new Vector2(f.pivot.x / f.rect.width, f.pivot.y / f.rect.height);   // 원 중심에 맞춘 기준점 유지
             result[i] = Crop(f, f.rect);
         }
+        return result;
+    }
+
+    // ---------------------------------------------------------------
+    // 격자로 미리 나뉜 고리 그림 다시 자르기 (보스 원형 예고 Range_effect_2·3)
+    // 시트의 고리가 칸 경계에 걸쳐 있어 격자대로 자르면 한쪽이 잘리고 옆 칸 조각이 섞여, 프레임을 넘길 때 좌우로 움찔거림.
+    // 같은 줄에서 이어진 그림 덩어리를 찾아 프레임마다 자기 고리만 남기고, 고리 한가운데를 기준점으로 맞춘다. 칸 크기는 그대로라 화면 크기는 같다.
+    // ---------------------------------------------------------------
+    private static readonly Dictionary<Sprite[], Sprite[]> recutCache = new Dictionary<Sprite[], Sprite[]>();
+    public static float LastRecutShift { get; private set; }   // 확인용: 마지막으로 다시 자른 줄에서 기준점이 옮겨진 최대 거리 (픽셀)
+
+    public static Sprite[] Recut(Sprite[] frames)
+    {
+        if (frames == null || frames.Length == 0 || frames[0] == null)
+            return frames;
+        if (recutCache.TryGetValue(frames, out Sprite[] done) && done.Length > 0 && done[0] != null)
+            return done;
+        Texture2D tex = frames[0].texture;
+        Color32[] src = ReadSheet(tex);
+        if (src == null)
+            return frames;
+
+        // 줄 전체 띠 (프레임 칸을 모두 덮는 영역)
+        int n = frames.Length, W = tex.width;
+        int bx0 = int.MaxValue, by0 = int.MaxValue, bx1 = 0, by1 = 0, cellW = 1, cellH = 1;
+        foreach (Sprite f in frames)
+        {
+            if (f == null || f.texture != tex) return frames;
+            Rect r = f.rect;
+            bx0 = Mathf.Min(bx0, Mathf.RoundToInt(r.xMin)); by0 = Mathf.Min(by0, Mathf.RoundToInt(r.yMin));
+            bx1 = Mathf.Max(bx1, Mathf.RoundToInt(r.xMax)); by1 = Mathf.Max(by1, Mathf.RoundToInt(r.yMax));
+            cellW = Mathf.Max(cellW, Mathf.RoundToInt(r.width)); cellH = Mathf.Max(cellH, Mathf.RoundToInt(r.height));
+        }
+        int bw = bx1 - bx0, bh = by1 - by0;
+
+        // 1) 이어진 덩어리 (대각선 포함)
+        int[] label = new int[bw * bh];
+        int[] stack = new int[bw * bh];
+        List<int> area = new List<int> { 0 }, x0 = new List<int> { 0 }, x1 = new List<int> { 0 }, y0 = new List<int> { 0 }, y1 = new List<int> { 0 };
+        List<double> sumX = new List<double> { 0 };
+        for (int start = 0; start < label.Length; start++)
+        {
+            if (label[start] != 0 || src[(by0 + start / bw) * W + bx0 + start % bw].a <= ArtAlpha) continue;
+            int id = area.Count, sp = 0;
+            area.Add(0); x0.Add(bw); x1.Add(-1); y0.Add(bh); y1.Add(-1); sumX.Add(0);
+            label[start] = id; stack[sp++] = start;
+            while (sp > 0)
+            {
+                int i = stack[--sp], x = i % bw, y = i / bw;
+                area[id]++; sumX[id] += x;
+                if (x < x0[id]) x0[id] = x; if (x > x1[id]) x1[id] = x;
+                if (y < y0[id]) y0[id] = y; if (y > y1[id]) y1[id] = y;
+                for (int dy = -1; dy <= 1; dy++)
+                    for (int dx = -1; dx <= 1; dx++)
+                    {
+                        int nx = x + dx, ny = y + dy;
+                        if (nx < 0 || ny < 0 || nx >= bw || ny >= bh) continue;
+                        int k = ny * bw + nx;
+                        if (label[k] != 0 || src[(by0 + ny) * W + bx0 + nx].a <= ArtAlpha) continue;
+                        label[k] = id; stack[sp++] = k;
+                    }
+            }
+        }
+
+        // 2) 덩어리 → 프레임: 원래 기준점에서 시작해 실제 그림 가운데로 맞춰 가며 가장 가까운 프레임으로
+        //    띠 위아래 끝에 닿은 덩어리는 다른 줄 그림이라 버림. 옆 고리와 붙어 칸보다 넓은 덩어리는 픽셀마다 나눔
+        int blobs = area.Count;
+        float[] mid = new float[n];
+        for (int k = 0; k < n; k++) mid[k] = frames[k].rect.x + frames[k].pivot.x - bx0;
+        float[] before = (float[])mid.Clone();
+        int[] frameOf = new int[blobs];
+        bool[] wide = new bool[blobs];
+        for (int pass = 0; pass < 4; pass++)
+        {
+            int[] lo = new int[n], hi = new int[n];
+            for (int k = 0; k < n; k++) { lo[k] = int.MaxValue; hi[k] = int.MinValue; }
+            for (int b = 1; b < blobs; b++)
+            {
+                frameOf[b] = -1;
+                if (y0[b] <= 0 || y1[b] >= bh - 1) continue;
+                wide[b] = x1[b] - x0[b] + 1 > cellW * 1.15f;
+                if (wide[b]) continue;
+                float cx = (float)(sumX[b] / area[b]);
+                int best = 0;
+                for (int k = 1; k < n; k++) if (Mathf.Abs(cx - mid[k]) < Mathf.Abs(cx - mid[best])) best = k;
+                frameOf[b] = best;
+                lo[best] = Mathf.Min(lo[best], x0[b]); hi[best] = Mathf.Max(hi[best], x1[b]);
+            }
+            for (int k = 0; k < n; k++) if (hi[k] >= lo[k]) mid[k] = (lo[k] + hi[k] + 1) * 0.5f;
+        }
+
+        // 3) 픽셀 주인과 프레임마다 그림 영역
+        byte[] own = new byte[bw * bh];
+        int[] fx0 = new int[n], fx1 = new int[n], fy0 = new int[n], fy1 = new int[n];
+        for (int k = 0; k < n; k++) { fx0[k] = fy0[k] = int.MaxValue; fx1[k] = fy1[k] = int.MinValue; }
+        for (int i = 0; i < own.Length; i++)
+        {
+            int b = label[i];
+            if (b == 0) continue;
+            int x = i % bw, y = i / bw, k = frameOf[b];
+            if (wide[b])
+            {
+                k = 0;
+                for (int j = 1; j < n; j++) if (Mathf.Abs(x - mid[j]) < Mathf.Abs(x - mid[k])) k = j;
+            }
+            if (k < 0) continue;
+            own[i] = (byte)(k + 1);
+            if (x < fx0[k]) fx0[k] = x; if (x > fx1[k]) fx1[k] = x;
+            if (y < fy0[k]) fy0[k] = y; if (y > fy1[k]) fy1[k] = y;
+        }
+        int outW = cellW, outH = cellH;
+        for (int k = 0; k < n; k++)
+        {
+            if (fx1[k] < fx0[k]) return frames;                // 그림을 못 찾은 프레임이 있으면 원래 것을 그대로
+            outW = Mathf.Max(outW, fx1[k] - fx0[k] + 1 + 4);
+            outH = Mathf.Max(outH, fy1[k] - fy0[k] + 1 + 4);
+        }
+
+        // 4) 프레임마다 고리 가운데에 맞춘 새 그림 (자기 덩어리 + 그 둘레의 옅은 빛)
+        const int halo = 12;
+        Sprite[] result = new Sprite[n];
+        float shift = 0f;
+        for (int k = 0; k < n; k++)
+        {
+            float cx = (fx0[k] + fx1[k] + 1) * 0.5f, cy = (fy0[k] + fy1[k] + 1) * 0.5f;
+            shift = Mathf.Max(shift, Mathf.Abs(cx - before[k]));
+            int ox = Mathf.RoundToInt(cx - outW * 0.5f), oy = Mathf.RoundToInt(cy - outH * 0.5f);
+            Color32[] dst = new Color32[outW * outH];
+            for (int y = 0; y < outH; y++)
+            {
+                int sy = oy + y;
+                if (sy < 0 || sy >= bh) continue;
+                for (int x = 0; x < outW; x++)
+                {
+                    int sx = ox + x;
+                    if (sx < 0 || sx >= bw) continue;
+                    int i = sy * bw + sx;
+                    bool mine = own[i] == k + 1;
+                    if (!mine && label[i] == 0)
+                    {
+                        // 옅은 빛: 자기 그림 둘레 안이고 이 프레임이 가장 가까울 때만
+                        mine = sx >= fx0[k] - halo && sx <= fx1[k] + halo && sy >= fy0[k] - halo && sy <= fy1[k] + halo;
+                        for (int j = 0; mine && j < n; j++) if (j != k && Mathf.Abs(sx - mid[j]) < Mathf.Abs(sx - mid[k])) mine = false;
+                    }
+                    if (mine) dst[y * outW + x] = src[(by0 + sy) * W + bx0 + sx];
+                }
+            }
+            Texture2D t = new Texture2D(outW, outH, TextureFormat.RGBA32, false);
+            t.name = "Fx " + tex.name;
+            t.filterMode = tex.filterMode;
+            t.wrapMode = TextureWrapMode.Clamp;
+            t.SetPixels32(dst);
+            t.Apply(false, true);
+            result[k] = Sprite.Create(t, new Rect(0f, 0f, outW, outH), new Vector2(0.5f, 0.5f), frames[k].pixelsPerUnit, 0, SpriteMeshType.FullRect);
+            result[k].name = frames[k].name + " recut";
+        }
+        LastRecutShift = shift;
+        recutCache[frames] = result;
         return result;
     }
 
@@ -1940,8 +2134,13 @@ public static class SpriteFx
     {
         SpriteRenderer renderer = boss.GetComponent<SpriteRenderer>();
         float top = renderer != null ? renderer.bounds.extents.y : 2f;
-        Play(Crop(S(DoubleExclaim), DoubleExclaim)[0], boss.position + Vector3.up * (top + 0.8f), 2.2f, duration, boss, 8);
-        Play(Crop(S(RedCircle), RedCircle), boss.position + Vector3.down * (top * 0.7f), 9f, 3f / Mathf.Max(0.3f, duration), boss, false, 0.2f, -1);
+        // 발밑 붉은 원 하나만: 다 그려진 원 한 장을 크기 고정으로 (그려지는 프레임을 넘기면 원이 점점 퍼져 보임)
+        // 머리 위 표시는 없음 (칸에 든 그림이 붉은 원이라 원이 하나 더 떠 보였음. 방향은 예고 화살표가 알려 줌)
+        Sprite[] ring = Crop(S(RangeCircle), RangeCircle);
+        Sprite still = ring.Length > 3 ? ring[3] : (ring.Length > 0 ? ring[0] : null);
+        if (still == null) return;
+        SpriteFxAnimator a = Loop(new[] { still }, boss, Vector3.down * (top * 0.7f), 9f, 1f, duration, -1, Color.white);
+        if (a != null) a.steady = true;
     }
 
     // 화염 발사: 큰 불꽃 폭발
@@ -1954,7 +2153,31 @@ public static class SpriteFx
     // 칼날 발사: 흰 칼날 궤적
     public static void BossSlash(Vector3 position, Vector2 direction)
     {
-        PlayDir(S(WhiteSlash), WhiteSlash, position, direction, 6.5f, 16f, null, 0.15f, 8);
+        Vector3 dir = direction.sqrMagnitude > 0.0001f ? (Vector3)direction.normalized : Vector3.right;
+        PlayDir(S(WhiteSlash), WhiteSlash, position, dir, 7.5f, 18f, null, 0.15f, 8);
+        PlayDir(S(VThrust), VThrust, position + dir * 1.5f, dir, 5.5f, 24f, null, 0.05f, 7);          // 쏘는 쪽으로 뻗는 바람 줄기
+        PlayDir(S(VDiagSpark), VDiagSpark, position + dir * 0.8f, dir, 3.2f, 22f, null, 0.05f, 9);   // 발사 불꽃
+    }
+
+    // 칼날 연속 쏘기 준비: 입 앞으로 빛이 모여들고 발밑에 먼지가 일어남
+    public static void BossBladeCharge(Transform boss, Vector3 localMouth, float time)
+    {
+        BeamCharge(boss, localMouth, time);
+        BossDustBurst(boss.position + new Vector3(0f, -2.5f, 0f), 2.2f);
+    }
+
+    // 보스 숨고르기 입김: 입 양옆에서 흰 김이 아래·바깥으로 퍼지며 사라짐
+    public static void BossBreath(Vector3 mouth, float size)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            float side = i == 0 ? -1f : 1f;
+            GameObject fx = PlayTinted(Crop(S(SPuff), SPuff), mouth + new Vector3(side * size * 0.25f, 0f, 0f), size * Random.Range(0.85f, 1.1f),
+                Random.Range(8f, 10f), new Color(1f, 1f, 1f, 0.8f), null, 0.25f, 6);
+            if (fx == null) continue;
+            fx.GetComponent<SpriteRenderer>().flipX = side < 0f;
+            fx.GetComponent<SpriteFxAnimator>().SetDrift(new Vector3(side * size * 0.3f, -size * 0.3f, 0f));
+        }
     }
 
     // 땅 튀김 (보스 돌진 출발, 점프)

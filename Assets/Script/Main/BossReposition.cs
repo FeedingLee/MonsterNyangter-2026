@@ -139,7 +139,7 @@ public class BossReposition : MonoBehaviour
         BossFireTrailPattern ring = GetComponent<BossFireTrailPattern>();
         if (landingWarn != null) Destroy(landingWarn);
         landingWarn = ring != null && ring.warningFrames != null && ring.warningFrames.Length > 0
-            ? SpriteFx.Play(SpriteFx.Soften(ring.warningFrames), bossShadow.transform.position, landingWarnSize, ring.warningFrames.Length / Mathf.Max(0.05f, fallingWaitTime), null, false, 10f, SpriteFx.Ground)
+            ? SpriteFx.Play(SpriteFx.Recut(ring.warningFrames), bossShadow.transform.position, landingWarnSize, ring.warningFrames.Length / Mathf.Max(0.05f, fallingWaitTime), null, false, 10f, SpriteFx.Ground)
             : null;
         if (landingWarn != null) landingWarn.name = "BossLanding_Warning";
 

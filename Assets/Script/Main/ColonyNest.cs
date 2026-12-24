@@ -264,5 +264,73 @@ public class ColonyNest : MonoBehaviour
     private void OnDestroy()
     {
         Alive.Remove(this);
+        RestoreSorted();
+    }
+
+    // ---------------------------------------------------------------
+    // 몬스터와 앞뒤 정렬
+    // 둥지는 몬스터보다 항상 뒤(순서 1)에 그려져, 둥지 뒤쪽을 지나는 몬스터도 둥지 위를 밟고 가는 것처럼 보였음.
+    // 둥지 발 선보다 위(화면 뒤)에 있는 몬스터는 그리는 순서를 둥지보다 낮춰 둥지 뒤로 보내고, 벗어나면 원래 순서로 되돌린다.
+    // ---------------------------------------------------------------
+    private readonly Dictionary<SpriteRenderer, int> sentBehind = new Dictionary<SpriteRenderer, int>();   // 뒤로 보낸 몬스터 → 원래 순서
+    private readonly HashSet<SpriteRenderer> behindNow = new HashSet<SpriteRenderer>();
+    private readonly List<SpriteRenderer> sortRelease = new List<SpriteRenderer>();
+    private static readonly Collider2D[] sortHits = new Collider2D[96];
+    public int BehindCount => sentBehind.Count;   // 확인용: 지금 둥지 뒤로 보낸 몬스터 수
+
+    private void LateUpdate()
+    {
+        if (body == null || body.sprite == null)
+            return;
+        if (!rc.colonyDepthSort || !IsLive)
+        {
+            RestoreSorted();
+            return;
+        }
+
+        int behindOrder = behindOrderUsed = body.sortingOrder - 1;
+        float line = transform.position.y + rc.colonySortLineOffset;
+        behindNow.Clear();
+        Bounds area = body.bounds;
+        int count = Physics2D.OverlapBoxNonAlloc(area.center, area.size, 0f, sortHits, 1 << gameObject.layer);
+        for (int i = 0; i < count; i++)
+        {
+            Collider2D c = sortHits[i];
+            if (c == null || c.gameObject == gameObject || c.CompareTag("Boss") || c.GetComponent<ColonyNest>() != null)
+                continue;
+            if (c.bounds.min.y <= line)                      // 발이 선보다 아래 = 둥지 앞
+                continue;
+            SpriteRenderer r = c.GetComponent<SpriteRenderer>();
+            if (r == null || r.sortingLayerID != body.sortingLayerID)
+                continue;
+            behindNow.Add(r);
+            if (r.sortingOrder != behindOrder)
+            {
+                if (!sentBehind.ContainsKey(r)) sentBehind[r] = r.sortingOrder;
+                r.sortingOrder = behindOrder;
+            }
+        }
+
+        // 벗어난 몬스터는 원래 순서로 (그사이 죽거나 다시 쓰여 순서가 바뀌었으면 건드리지 않음)
+        sortRelease.Clear();
+        foreach (KeyValuePair<SpriteRenderer, int> pair in sentBehind)
+        {
+            if (pair.Key != null && behindNow.Contains(pair.Key)) continue;
+            if (pair.Key != null && pair.Key.sortingOrder == behindOrder) pair.Key.sortingOrder = pair.Value;
+            sortRelease.Add(pair.Key);
+        }
+        foreach (SpriteRenderer r in sortRelease) sentBehind.Remove(r);
+    }
+
+    private int behindOrderUsed;
+
+    private void RestoreSorted()
+    {
+        if (sentBehind.Count == 0)
+            return;
+        int behindOrder = behindOrderUsed;
+        foreach (KeyValuePair<SpriteRenderer, int> pair in sentBehind)
+            if (pair.Key != null && pair.Key.sortingOrder == behindOrder) pair.Key.sortingOrder = pair.Value;
+        sentBehind.Clear();
     }
 }

@@ -122,8 +122,34 @@ public class Player : MonoBehaviour
         }
     }
 
+    [Header("# 벽 밖으로 밀려남 방지 (보스에게 밀릴 때)")]
+    [Min(0f)] public float wallEscapeSlack = 0.08f;      // 벽 안쪽 면을 이만큼 넘게 파고들면 되돌림 (월드)
+    [Min(0f)] public float wallEscapeMax = 4f;           // 이보다 멀리 벗어난 것은 밀려난 게 아니라 다른 이동으로 보고 건드리지 않음
+    public static int WallPushBackCount;                 // 확인용: 벽 안으로 되돌린 횟수
+    private Collider2D bodyCollider;
+
+    // 무거운 보스(질량 100000)가 몸으로 밀면 두께 1짜리 바깥 벽을 뚫고 나갈 수 있어, 보스전 동안 벽 안쪽 면 밖으로 나가면 안쪽으로 되돌림
+    private void KeepInsideWalls()
+    {
+        if (BossPattern.Current == null || !OffscreenSpawn.TryGetWallInner(out Rect inner))
+            return;
+        if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
+        if (bodyCollider == null)
+            return;
+        Bounds b = bodyCollider.bounds;
+        float dx = b.min.x < inner.xMin ? inner.xMin - b.min.x : b.max.x > inner.xMax ? inner.xMax - b.max.x : 0f;
+        float dy = b.min.y < inner.yMin ? inner.yMin - b.min.y : b.max.y > inner.yMax ? inner.yMax - b.max.y : 0f;
+        if (Mathf.Abs(dx) <= wallEscapeSlack) dx = 0f;
+        if (Mathf.Abs(dy) <= wallEscapeSlack) dy = 0f;
+        if ((dx == 0f && dy == 0f) || Mathf.Abs(dx) > wallEscapeMax || Mathf.Abs(dy) > wallEscapeMax)
+            return;
+        rigid.position += new Vector2(dx, dy);
+        WallPushBackCount++;
+    }
+
     private void FixedUpdate()
     {
+        if (GameManager.instance.isLive) KeepInsideWalls();
         if (!GameManager.instance.isLive || !ismove || BossRoarPattern.PlayerLocked)
             return;
 

@@ -59,7 +59,21 @@ public class BossPattern : MonoBehaviour
     [Min(0)] public int cycleMidCountMin = 1; // 중간급 최소 횟수
     [Min(0)] public int cycleMidCountMax = 2; // 중간급 최대 횟수
     public bool logCycle; // 사이클 로그
-    [Min(0f)] public float huffInterval = 1.5f; // 헐떡임 반복 간격
+    [Header("칼날 연속 쏘기 연출")]
+    [Min(0f)] public float bladeWindup = 0.35f; // 첫 칼날 전 준비 시간 (입 앞에 빛이 모이고 먼지가 일어남)
+    [Min(0.01f)] public float bladeGhostInterval = 0.04f; // 날아가는 칼날이 잔상을 남기는 간격
+    [Min(0.01f)] public float bladeGhostLife = 0.22f; // 잔상이 사라지는 시간
+    [Min(0f)] public float bladeTrailTime = 1.5f; // 발사 뒤 잔상을 남기는 시간
+    public Color bladeGhostColor = new Color(0.8f, 0.92f, 1f, 0.4f); // 잔상 색
+    [Header("제자리 연출")]
+    [Min(0f)] public float stillFrameDelay = 0.12f; // 이 시간 동안 위치가 그대로면 서 있는 그림으로 고정 (제자리에서 다리가 움직이지 않게)
+    public string[] stillFramePrefixes = { "Anjanath_move_", "Anjanath_tired_" }; // 걷는 그림 이름 앞부분 (이 그림들만 첫 장 '00'으로 고정)
+    [Min(0.05f)] public float breathInterval = 0.9f; // 숨고르기 입김 간격
+    [Min(0.1f)] public float breathSize = 2.4f; // 숨고르기 입김 크기 (월드)
+    [Range(0f, 0.5f)] public float breathMouthDrop = 0.24f; // 입 위치: 그림 가운데에서 그림 높이의 이 비율만큼 아래
+    [Header("플레이어를 벽으로 밀지 않기")]
+    [Min(0f)] public float pinTouchGap = 0.12f; // 보스와 플레이어 사이가 이 거리 안이면 닿은 것으로 봄
+    [Min(0f)] public float pinWallGap = 0.2f; // 플레이어가 밀리는 쪽으로 이 거리 안에 벽이 있으면 보스가 더 나아가지 않음
     [Min(0f)] public float shakeDuration = 0.3f; // 몸 털기 시간
     [Min(0f)] public float shakeWidth = 0.12f; // 몸 털기 좌우 폭
     [Min(0f)] public float auraScale = 6f; // 붉은 오라 크기 (월드 단위 폭)
@@ -181,7 +195,32 @@ public class BossPattern : MonoBehaviour
         // 보스 이동 로직
         Vector2 dirVec = TargetPosition - BossRigid.position;   // 큰 몬스터라 텐트 울타리는 그냥 지나감 (CampZone이 충돌을 꺼 줌)
         Vector2 nextVec = dirVec.normalized * BossSpeed * Time.fixedDeltaTime;
+        if (PlayerPinned(dirVec.normalized, nextVec.magnitude))
+        {
+            BossRigid.velocity = Vector2.zero;                  // 벽에 막힌 플레이어를 더 밀면 벽 밖으로 밀려남
+            return;
+        }
         BossRigid.MovePosition(BossRigid.position + nextVec);
+    }
+
+    private static readonly RaycastHit2D[] pinHits = new RaycastHit2D[8];
+    private Collider2D targetCollider;
+    public static int PinnedStopCount;   // 확인용: 벽에 막힌 플레이어 앞에서 멈춘 물리 프레임 수
+
+    // 보스가 밀고 있는 플레이어가 그 방향으로 벽에 막혀 있는지
+    private bool PlayerPinned(Vector2 dir, float step)
+    {
+        if (targetCollider == null) targetCollider = targetRigid.GetComponent<Collider2D>();
+        if (targetCollider == null || dir == Vector2.zero) return false;
+        if (Vector2.Dot(targetRigid.position - BossRigid.position, dir) <= 0f) return false;
+        if (coll.Distance(targetCollider).distance > pinTouchGap) return false;
+        int n = targetRigid.Cast(dir, pinHits, step + pinWallGap);
+        for (int i = 0; i < n; i++)
+        {
+            Collider2D c = pinHits[i].collider;
+            if (c != null && !c.isTrigger && c.CompareTag("Wall")) { PinnedStopCount++; return true; }
+        }
+        return false;
     }
 
     public IEnumerator RepeatAction()
@@ -257,7 +296,7 @@ public class BossPattern : MonoBehaviour
 
     private IEnumerator Breather()
     {
-        float t = 0f, huff = 0f; isBossAttacking = true;
+        float t = 0f, huff = breathInterval * 0.6f; isBossAttacking = true;
         // 숨고르기 표시: 눈 감은 그림(LateUpdate에서 같은 이름 프레임으로 바꿈) + 머리 위 기절 별
         eyesClosed = true;
         BossFxArt art = GetComponent<BossFxArt>();
@@ -267,7 +306,7 @@ public class BossPattern : MonoBehaviour
         while (isBossLive && t < (phase == 2 ? enrageBreatherMaxTime : breatherMaxTime) && breatherDamage < (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage))
         {
             t += Time.deltaTime; huff += Time.deltaTime; breatherFrame = Time.frameCount;
-            if (huff >= huffInterval) { SpriteFx.BossStepDust(transform.position + Vector3.down * 2f, 1f, false); huff = 0f; }
+            if (huff >= breathInterval) { SpriteFx.BossBreath(MouthPoint(), breathSize); huff = 0f; }   // 입에서 나오는 김
             yield return null;
         }
         eyesClosed = false;
@@ -290,6 +329,39 @@ public class BossPattern : MonoBehaviour
         breathing = false; isBossAttacking = false;
     }
 
+    // 입 위치 (정면 그림: 가운데보다 조금 아래)
+    private Vector3 MouthPoint()
+    {
+        Bounds b = spriter.bounds;
+        return b.center + Vector3.down * (b.size.y * breathMouthDrop);
+    }
+
+    // 제자리에 서 있는 동안에는 걷는 그림을 첫 장으로 고정
+    // (서기·지침 애니가 걷는 그림이라, 숨고르기·포효·패턴 대기처럼 멈춰 있을 때도 다리가 움직여 보였음)
+    private Vector2 lastSeenPos;
+    private float lastMoveTime;
+    private Texture bodyTexture;
+    private readonly System.Collections.Generic.Dictionary<string, Sprite> seenFrames = new System.Collections.Generic.Dictionary<string, Sprite>();
+    public bool StillFrameShown { get; private set; }   // 확인용: 이번 프레임에 서 있는 그림으로 고정했는지
+
+    private void HoldStillFrame()
+    {
+        StillFrameShown = false;
+        Sprite cur = spriter.sprite;
+        if (cur == null) return;
+        if (bodyTexture == null) bodyTexture = cur.texture;
+        if (cur.texture == bodyTexture) seenFrames[cur.name] = cur;   // 애니메이터가 고른 원본 그림만 기억 (눈 감은 그림은 이름이 같아 제외)
+        Vector2 pos = transform.position;
+        if ((pos - lastSeenPos).sqrMagnitude > 0.000001f) { lastSeenPos = pos; lastMoveTime = Time.time; }
+        if (!isBossLive || Time.time - lastMoveTime < stillFrameDelay || stillFramePrefixes == null) return;
+        foreach (string prefix in stillFramePrefixes)
+        {
+            if (string.IsNullOrEmpty(prefix) || !cur.name.StartsWith(prefix)) continue;
+            if (seenFrames.TryGetValue(prefix + "00", out Sprite first) && first != null) { spriter.sprite = first; StillFrameShown = true; }
+            return;
+        }
+    }
+
     private bool eyesClosed;   // 숨고르기 중 눈 감은 그림으로 바꿈
     private SpriteFxAnimator breatherStun;   // 숨고르기 머리 위 기절 별
     private int breatherFrame = -10;         // 숨고르기 루프가 마지막으로 돈 프레임 (코루틴이 중간에 끊겨도 눈·별이 남지 않게)
@@ -305,6 +377,7 @@ public class BossPattern : MonoBehaviour
         {
             eyesClosed = false; SpriteFx.Stop(breatherStun); breatherStun = null;   // 숨고르기가 공격 중단·사망 등으로 끊김
         }
+        HoldStillFrame();
         if (!eyesClosed || !isBossLive || spriter.sprite == null) return;
         if (eyesClosedMap == null)
         {
@@ -330,6 +403,15 @@ public class BossPattern : MonoBehaviour
         int count = phase == 2 ? Random.Range(enrageBladeCountMin, enrageBladeCountMax + 1) : Random.Range(bladeCountMin, bladeCountMax + 1);
         float interval = phase == 2 ? enrageBladeInterval : bladeInterval;
         Vector2 aim = (TargetPosition - BossRigid.position).normalized;
+        // 준비: 입 앞으로 빛이 모이고 발밑 먼지가 일어난 뒤 쏘기 시작
+        if (bladeWindup > 0f)
+        {
+            anim.SetTrigger("BossFire");
+            SpriteFx.BossBladeCharge(transform, new Vector3(0f, -2.5f, 0f) + (Vector3)(aim * 1.2f), bladeWindup);
+            float w = 0f;
+            while (w < bladeWindup && isBossLive) { w += Time.deltaTime; yield return null; }
+            aim = (TargetPosition - BossRigid.position).normalized;
+        }
         float previousShot = Time.time;
         for (int i = 0; i < count && isBossLive; i++)
         {
@@ -487,10 +569,36 @@ public class BossPattern : MonoBehaviour
         SpriteFx.BossSlash(transform.position + new Vector3(0f, -2.5f, 0f) + (Vector3)(dir * 1.2f), dir);   // 칼날 궤적
 
         // 발사체 생성 및 초기화
-        SpawnFireActor(OBossBulletDamage, 2, new Vector3(0, -2.5f, 0), dir, OFireSpeed, false);
+        Transform blade = SpawnFireActor(OBossBulletDamage, 2, new Vector3(0, -2.5f, 0), dir, OFireSpeed, false);
+        if (blade != null && bladeTrailTime > 0f) StartCoroutine(BladeTrail(blade));
     }
 
-    public void SpawnFireActor(
+    // 칼날 잔상: 날아가는 동안 옅은 잔상을 남겨 빠르게 베고 지나가는 느낌을 줌 (그림만, 판정 없음)
+    private IEnumerator BladeTrail(Transform bullet)
+    {
+        SpriteRenderer r = bullet.GetComponentInChildren<SpriteRenderer>();
+        float end = Time.time + bladeTrailTime;
+        WaitForSeconds wait = new WaitForSeconds(bladeGhostInterval);
+        yield return null;                                   // 애니메이터가 칼날 그림으로 바꾼 뒤부터
+        while (r != null && bullet.gameObject.activeInHierarchy && Time.time < end)
+        {
+            GameObject ghost = new GameObject("Blade Ghost");
+            ghost.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
+            ghost.transform.localScale = r.transform.lossyScale;
+            SpriteRenderer copy = ghost.AddComponent<SpriteRenderer>();
+            copy.sprite = r.sprite;
+            copy.flipX = r.flipX;
+            copy.flipY = r.flipY;
+            copy.sharedMaterial = r.sharedMaterial;
+            copy.sortingLayerID = r.sortingLayerID;
+            copy.sortingOrder = r.sortingOrder - 1;
+            copy.color = bladeGhostColor;
+            ghost.AddComponent<FadeAndDestroy>().life = bladeGhostLife;
+            yield return wait;
+        }
+    }
+
+    public Transform SpawnFireActor(
         float bulletDamage, int index, Vector3 spawnPosition, Vector3 dir, float addspeed, bool isFlip)
     {
         /* 
@@ -513,6 +621,7 @@ public class BossPattern : MonoBehaviour
             bullet.rotation = Quaternion.FromToRotation(Vector3.up, -dir); // 회전 설정
         }
         bullet.GetComponent<BossBullet>().Init(bulletDamage, dir * addspeed, index);   // 총알 초기화
+        return bullet;
     }
 
     private void BossDash()

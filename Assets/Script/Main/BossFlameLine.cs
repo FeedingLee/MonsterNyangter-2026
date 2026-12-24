@@ -13,6 +13,41 @@ public class BossFlameLine : MonoBehaviour
     private float life, time, partSize;
     private Vector2 lineA, lineB;
     private LineRenderer fallback;
+    private SpriteRenderer glow;             // 바닥 불빛 띠 (불길 아래, 판정 폭을 알려 줌)
+    private float glowWidth;
+
+    // 폭 방향으로 가운데가 진하고 가장자리가 흐린 띠 (왼쪽 끝이 기준점)
+    private static Sprite glowSprite;
+    private static Sprite GlowSprite
+    {
+        get
+        {
+            if (glowSprite == null)
+            {
+                const int n = 32;
+                Texture2D t = new Texture2D(4, n, TextureFormat.RGBA32, false);
+                t.wrapMode = TextureWrapMode.Clamp;
+                for (int y = 0; y < n; y++)
+                {
+                    float a = Mathf.Clamp01(1f - Mathf.Abs((y + 0.5f) / n * 2f - 1f));
+                    a = a * a * (3f - 2f * a);
+                    for (int x = 0; x < 4; x++) t.SetPixel(x, y, new Color(1f, 1f, 1f, a));
+                }
+                t.Apply();
+                glowSprite = Sprite.Create(t, new Rect(0f, 0f, 4f, n), new Vector2(0f, 0.5f), n);
+            }
+            return glowSprite;
+        }
+    }
+
+    private void PlaceGlow()
+    {
+        if (glow == null) return;
+        Vector2 d = lineB - lineA;
+        glow.transform.position = lineA;
+        glow.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg);
+        glow.transform.localScale = new Vector3(d.magnitude / Mathf.Max(0.001f, GlowSprite.bounds.size.x), glowWidth, 1f);
+    }
 
     public static BossFlameLine Create(BossFxArt art, Vector2 a, Vector2 b, float width, float life, BossPattern boss, Color fallbackColor)
     {
@@ -31,7 +66,7 @@ public class BossFlameLine : MonoBehaviour
         }
 
         SpriteRenderer body = boss != null ? boss.GetComponent<SpriteRenderer>() : null;
-        f.partSize = width * art.firewallSizeMul;
+        f.partSize = width * art.firewallSizeMul * art.firewallThickness;
         float spacing = Mathf.Max(0.1f, width * art.firewallSpacingMul);
         float len = Vector2.Distance(a, b);
         int count = Mathf.Max(1, Mathf.CeilToInt(len / spacing) + 1);
@@ -43,6 +78,16 @@ public class BossFlameLine : MonoBehaviour
             r.transform.position = p;
             if (body != null) { r.sortingLayerID = body.sortingLayerID; r.sortingOrder = body.sortingOrder - 1; }
             f.parts.Add(r);
+        }
+        if (art.firewallGlowWidth > 0f)
+        {
+            f.glow = new GameObject("Glow").AddComponent<SpriteRenderer>();
+            f.glow.transform.SetParent(f.transform, false);
+            f.glow.sprite = GlowSprite;
+            f.glow.color = new Color(art.firewallGlowColor.r, art.firewallGlowColor.g, art.firewallGlowColor.b, 0f);
+            if (body != null) { f.glow.sortingLayerID = body.sortingLayerID; f.glow.sortingOrder = body.sortingOrder - 2; }
+            f.glowWidth = width * art.firewallGlowWidth;
+            f.PlaceGlow();
         }
         f.Apply();
         return f;
@@ -63,6 +108,7 @@ public class BossFlameLine : MonoBehaviour
         if (fallback != null) { fallback.SetPosition(0, a); fallback.SetPosition(1, b); return; }
         for (int i = 0; i < parts.Count; i++)
             parts[i].transform.position = parts.Count > 1 ? Vector2.Lerp(a, b, i / (float)(parts.Count - 1)) : a;
+        PlaceGlow();
     }
 
     private void Update()
@@ -78,6 +124,13 @@ public class BossFlameLine : MonoBehaviour
         float fps = Mathf.Max(1f, art.firewallFps);
         float riseTime = Len(art.firewallRise) / fps;
         float endTime = Len(art.firewallEnd) / fps;
+        if (glow != null)
+        {
+            // 솟을 때 밝아지고 꺼질 때 어두워짐
+            float k = Mathf.Clamp01(time / Mathf.Max(0.05f, riseTime)) * Mathf.Clamp01((life - time) / Mathf.Max(0.05f, endTime));
+            Color c = art.firewallGlowColor;
+            glow.color = new Color(c.r, c.g, c.b, c.a * k);
+        }
         for (int i = 0; i < parts.Count; i++)
         {
             Sprite s;

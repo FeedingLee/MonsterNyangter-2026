@@ -61,7 +61,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
     private IEnumerator Plate(Vector3 at, BossPattern boss)
     {
         float width = 2f * fireTrailRadius;
-        GameObject warning = SpriteFx.Play(SpriteFx.Soften(warningFrames), at, width / warningRingFill,
+        GameObject warning = SpriteFx.Play(SpriteFx.Recut(warningFrames), at, width / warningRingFill,
             warningFrames != null && warningFrames.Length > 0 ? warningFrames.Length / Mathf.Max(0.05f, fireTrailDelay) : 12f,
             null, false, 0f, SpriteFx.Ground);
         if (warning != null) { warning.name = "BossFireTrail_Warning"; plates.Add(warning); }
@@ -73,7 +73,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         Sprite[] fireFrames = art != null && art.groundFireFrames != null && art.groundFireFrames.Length > 0 ? art.groundFireFrames : explosionFrames;
         float fireFps = art != null ? art.groundFireFps : 14f;
         float fireFadeOut = art != null ? art.groundFireFadeOut : 0.45f;
-        GameObject explosion = SpriteFx.Play(fireFrames, at, width * explosionSizeMul, fireFps, null, false, fireFadeOut, 4);
+        GameObject explosion = SpriteFx.Play(SpriteFx.Soften(fireFrames), at, width * explosionSizeMul, fireFps, null, false, fireFadeOut, 4);
         if (explosion != null) { explosion.name = "BossFireTrail_Explosion"; plates.Add(explosion); }
         if (InEllipse(PlayerPoint(), at)) HitPlayer();
     }

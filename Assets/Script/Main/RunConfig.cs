@@ -219,6 +219,18 @@ public class RunConfig : ScriptableObject
     public string colonySortingLayer = "Enemy";
     public int colonyNestSortingOrder = 1;                       // 몬스터(2)보다 뒤
     public Vector2 colonyHitboxScale = new Vector2(0.7f, 0.6f);  // 피격 범위 / 그림 크기
+    public bool colonyDepthSort = true;                          // 둥지 발 선보다 위(뒤)에 있는 몬스터는 둥지 뒤에 그림 (끄면 몬스터가 항상 둥지 위)
+    public float colonySortLineOffset = 0.25f;                   // 앞뒤를 가르는 선 높이 (둥지 발 위치 기준, 월드)
+
+    [Header("# 무기 공격 범위 표시 (활 화살비, 랜스 강철의 영역, 대검 내려찍기)")]
+    [Range(0f, 1f)] public float rangeFillCenter = 0.05f;        // 원 한가운데 채움 진하기
+    [Range(0f, 1f)] public float rangeFillEdge = 0.3f;           // 원 가장자리 쪽 채움 진하기
+    [Range(0.005f, 0.2f)] public float rangeRimWidth = 0.028f;   // 테두리 두께 (반지름 대비)
+    [Range(0f, 0.5f)] public float rangeGlowWidth = 0.16f;       // 테두리 안쪽으로 번지는 빛 너비 (반지름 대비)
+    [Range(0f, 1f)] public float rangeGlowAlpha = 0.5f;          // 테두리 안쪽 빛 진하기
+    [Range(0f, 0.5f)] public float rangeInnerLineGap = 0.1f;     // 안쪽 가는 줄 위치 (가장자리에서 반지름 대비)
+    [Range(0f, 1f)] public float rangeInnerLineAlpha = 0.45f;    // 안쪽 가는 줄 진하기
+    [Min(0f)] public float rangeAlphaScale = 2.2f;               // 무기마다 정한 범위 색의 투명도에 곱함 (채움이 옅어진 만큼 테두리를 또렷하게)
     public Vector2 colonyShadowSize = new Vector2(2.6f, 0.7f);
     public float colonyShadowOffsetY = 0.1f;
     public Vector2 colonyBarSize = new Vector2(2.2f, 0.22f);     // 머리 위 체력 바 (월드)

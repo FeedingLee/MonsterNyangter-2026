@@ -482,6 +482,13 @@ public class MainWeaponController : MonoBehaviour
 
     // 생성한 리소스
     private Sprite circleSprite;
+    private Sprite rangeSprite;               // 공격 범위 원 (옅은 채움 + 테두리)
+
+    // 공격 범위 원 색: 무기마다 정한 색에 범위 그림용 투명도 배율을 곱함 (채움이 옅은 그림이라 테두리가 또렷하게 보이도록)
+    private static Color RangeColor(Color c, float alphaMul = 1f)
+    {
+        return new Color(c.r, c.g, c.b, Mathf.Clamp01(c.a * alphaMul * RunConfig.Instance.rangeAlphaScale));
+    }
     private Sprite whiteSprite;
     private SpriteRenderer heldRenderer;
     private Transform gaugeRoot;
@@ -657,6 +664,7 @@ public class MainWeaponController : MonoBehaviour
         hitLayer = GameManager.instance.pool.prefabs[weapon.prefabId].layer;
 
         circleSprite = UiCircleSprite.Create();
+        rangeSprite = UiCircleSprite.CreateRange();
         Texture2D white = Texture2D.whiteTexture;
         whiteSprite = Sprite.Create(white, new Rect(0f, 0f, white.width, white.height), new Vector2(0f, 0.5f), white.width);
 
@@ -762,6 +770,7 @@ public class MainWeaponController : MonoBehaviour
         if (scoping) { HeavyStealth.End(); SpriteFx.Stop(stealthLeaves); }
 
         UiCircleSprite.Release(circleSprite);
+        UiCircleSprite.Release(rangeSprite);
         if (whiteSprite != null) Destroy(whiteSprite);
         if (pillSprite != null)
         {
@@ -1781,9 +1790,9 @@ public class MainWeaponController : MonoBehaviour
     {
         BowMainSettings s = Settings.bow;
 
-        SpriteRenderer area = CreateVisual("Arrow Rain", circleSprite, null, 4);
+        SpriteRenderer area = CreateVisual("Arrow Rain", rangeSprite, null, 4);
         area.transform.position = center;
-        area.color = s.rainAreaColor;
+        area.color = RangeColor(s.rainAreaColor);
         area.sortingLayerID = enemySortingLayer;             // 몬스터와 같은 정렬 레이어에서
         area.sortingOrder = s.rainAreaSortingOrder;          // 몬스터보다 아래에 그림
         SetWorldDiameter(area, s.rainRadius * 2f);
@@ -1792,7 +1801,7 @@ public class MainWeaponController : MonoBehaviour
         if (s.rainLaunchSound != null) ExtraCards.PlayClip(s.rainLaunchSound);
         else AudioManager.instance.PlaySfx(AudioManager.Sfx.Weapon_Range);
         area.enabled = true;
-        Color areaColor = s.rainAreaColor;
+        Color areaColor = RangeColor(s.rainAreaColor);
         float waitEnd = Time.time + s.rainDelay;
         while (Time.time < waitEnd)
         {
@@ -2516,7 +2525,7 @@ public class MainWeaponController : MonoBehaviour
         if (slamRange == null)
         {
             if (!show) return;
-            slamRange = CreateVisual("Slam Range", circleSprite, null, 4);
+            slamRange = CreateVisual("Slam Range", rangeSprite, null, 4);
             slamRange.sortingLayerID = CombatUtil.EnemySortingLayer;
         }
         if (slamRange.gameObject.activeSelf != show) slamRange.gameObject.SetActive(show);
@@ -2527,7 +2536,7 @@ public class MainWeaponController : MonoBehaviour
         slamRange.sortingOrder = s.slamRangeSortingOrder;
         SetWorldDiameter(slamRange, slamR * 2f);
         Color c = s.slamRangeColor;
-        slamRange.color = new Color(c.r, c.g, c.b, alpha);
+        slamRange.color = RangeColor(new Color(c.r, c.g, c.b, alpha));
     }
 
     // 찍힌 상태 시작 (canSweep: 후리기 가능, recover초 뒤 원위치)
@@ -3337,9 +3346,9 @@ public class MainWeaponController : MonoBehaviour
         float damageMul = Mathf.Lerp(1f, s.maxDamageMul, rate);
         float radius = s.zoneRadius * sizeMul;
         float baseDamage = MainDamage * ExtraCards.WeaponSkillScale;
-        Color c = s.zoneColor;
+        Color c = RangeColor(s.zoneColor);
 
-        SpriteRenderer area = CreateVisual("Steel Zone", circleSprite, null, 4);
+        SpriteRenderer area = CreateVisual("Steel Zone", rangeSprite, null, 4);
         zoneObjects.Add(area.gameObject);
         area.transform.position = center;
         area.sortingLayerID = zoneSortingLayer;              // 몬스터보다 아래
