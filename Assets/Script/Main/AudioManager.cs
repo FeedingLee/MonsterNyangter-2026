@@ -141,6 +141,12 @@ public class AudioManager : MonoBehaviour
         sfxPlayers[channelIndex].PlayOneShot(clip);
     }
 
+    // volumeScale: 현재 SFX 볼륨에 곱하는 크기
+    public void PlayClip(AudioClip clip, float volumeScale)
+    {
+        if (clip != null) sfxPlayers[channelIndex].PlayOneShot(clip, volumeScale);
+    }
+
     // 중간 위치부터 재생 (파일 앞부분 무음 건너뛰기용, 효과음 볼륨 적용)
     public void PlayClipFrom(AudioClip clip, float startTime)
     {

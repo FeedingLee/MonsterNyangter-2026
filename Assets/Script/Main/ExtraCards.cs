@@ -137,6 +137,9 @@ public static class ExtraCards
         return cards.TryGetValue(type, out Item item) && item != null ? item.level : 0;
     }
 
+    // 카드 단계 그대로 (세탁 중! 봉인과 상관없음)
+    public static int CardLevel(ItemData.ItemType type) => cards.TryGetValue(type, out Item item) && item != null ? item.level : 0;
+
     private static float Table(float[] table, int level)
     {
         return level <= 0 || table == null || table.Length == 0 ? 0f : table[Mathf.Min(level, table.Length) - 1];

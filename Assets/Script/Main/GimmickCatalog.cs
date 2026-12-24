@@ -40,13 +40,14 @@ public class GimmickCatalog : ScriptableObject
     [Min(1)] public int consumableOnlyEvery = 17;                 // 이 배수 레벨은 소모품만
     [Min(1)] public int weaponOnlyEvery = 5;                      // 이 배수 레벨은 무기만
     [Min(0f)] public float netRangeAdd = 0.3f;                    // 포획용 그물: 경험치 흡수 범위 증가
+    [Min(1)] public int gimmickSlotLimit = 4;                     // 한 판에 가질 수 있는 기믹 카드 종류 수
 
     [Header("# 기믹 아이콘 (C 항목 번호 순서, Ingame_Levelup_icon)")]
     public Sprite[] icons = new Sprite[14];
 
-    [Header("# 4. 회피 반격: 구르기 직후 첫 공격 피해")]
+    [Header("# 4. 회피 반격: 구르기 시작부터 일정 시간 동안 모든 적중 피해 증가")]
     public float[] dodgeCounterBonus = { 0.3f, 0.4f, 0.5f };
-    [Min(0f)] public float dodgeCounterWindow = 1f;
+    [Min(0f)] public float dodgeCounterWindow = 2f;               // 지속 시간 (다시 구르면 새로 채움)
 
     [Header("# 5. 반격 본능: 우클릭 기술 후 공격속도")]
     public float[] counterInstinctSpeed = { 0.1f, 0.15f, 0.2f };
@@ -65,11 +66,24 @@ public class GimmickCatalog : ScriptableObject
     public Color lightningColor = new Color(0.55f, 0.85f, 1f, 1f);
     [Min(0.05f)] public float lightningLifetime = 0.3f;          // 번개 이펙트가 화면에 남는 시간 (지나면 삭제)
     [Min(0.05f)] public float lightningWidth = 1.8f;             // 번개 줄기 두께 (월드)
+    [Header("# 7-1. 연쇄 번개 완성 (마지막 단계): 벼락")]
+    [Min(1)] public int thunderEvery = 3;                        // 연쇄 번개가 이만큼 발동할 때마다 벼락 1개
+    [Min(0f)] public float thunderDamageMul = 3f;                // 메인무기 기준 피해 x 이 값
+    [Min(0.1f)] public float thunderRadius = 1.5f;               // 떨어진 자리 피해 반경
+    [Min(0.1f)] public float thunderWidthMul = 2.5f;             // 번개 줄기 두께 배율 (lightningWidth x 이 값)
 
     [Header("# 8. 처치 폭발")]
-    public float[] explodeChance = { 0.1f, 0.15f, 0.2f };
+    public float[] explodeChance = { 0.1f, 0.2f, 0.3f, 0.4f, 1f };   // 마지막 단계 = 완성 (연쇄 폭발)
     [Min(0.1f)] public float explodeRadius = 1.5f;
-    [Min(0f)] public float explodeDamageMul = 0.5f;              // 처치한 공격 피해 x 이 값
+    [Min(0f)] public float explodeDamageMul = 0.5f;              // 완성 전: 처치한 공격 피해 x 이 값
+    [Min(0f)] public float explodeHpRatio = 0.5f;                // 완성: 죽은 적 최대 체력 x 이 값 (피해 증가 미적용)
+    [Min(0f)] public float explodeDamageCap = 150f;              // 완성: 폭발 1회 피해 상한
+    [Min(0)] public int explodeMaxChain = 5;                     // 완성: 처음 폭발 뒤 이어지는 최대 횟수
+    [Min(0f)] public float explodeChainDelay = 0.06f;            // 완성: 연쇄 사이 간격 (초)
+    [Min(1)] public int explodePerFrameMax = 8;                  // 한 프레임에 처리하는 폭발 수 (넘치면 다음 프레임)
+    [Min(0)] public int explodeFxMax = 12;                       // 동시에 보이는 폭발 이펙트 수 (넘치면 그림만 뺌)
+    [Min(0f)] public float explodeSoundInterval = 0.05f;         // 폭발 효과음 최소 간격 (초)
+    [Range(0f, 1f)] public float explodeSoundVolume = 0.4f;      // 폭발 효과음 크기 (폭탄 통 폭발음 x 이 값)
 
     [Header("# 9. 사냥 본능: 엘리트·중간보스 피해 (메인 보스 제외)")]
     public float[] huntBonus = { 0.1f, 0.2f, 0.3f };
@@ -159,6 +173,7 @@ public class GimmickCatalog : ScriptableObject
     [Min(0f)] public float buffAboveChargeGap = 0.08f;
     [Range(0f, 1f)] public float buffInactiveGray = 0.6f;          // 비발동 아이콘 회색 정도 (0 = 원래 색)
     [Min(1f)] public float buffActiveScale = 1.12f;                // 발동 중 아이콘 크기
+    [Min(1)] public int buffTimeFontSize = 22;                     // 회피 반격 남은 초 글자 크기
     public float frostOffsetY = -0.12f;                            // 냉기 발자국 오라 위치 (몬스터 기준, 월드)              // 우클릭 쿨타임 표시 위 간격 (월드)
 
     [Header("# 레벨업 화면 스프라이트 (메뉴 MonNyang > 레벨업 UI 에셋 설정 으로 채움)")]
@@ -190,8 +205,8 @@ public class GimmickCatalog : ScriptableObject
     public Vector2 weaponSlotSize = new Vector2(96f, 96f);
     public Vector2 weaponSlotGap = new Vector2(16f, 34f);
     public Vector2 gimmickBoxPosition = new Vector2(0f, 26f);
-    [Min(1)] public int gimmickSlotCount = 14;
-    [Min(1)] public int gimmickColumns = 7;
+    [Min(1)] public int gimmickSlotCount = 4;
+    [Min(1)] public int gimmickColumns = 4;
     public Vector2 gimmickSlotSize = new Vector2(80f, 80f);
     public Vector2 gimmickSlotGap = new Vector2(14f, 34f);
     [Min(1)] public int slotLevelFontSize = 20;

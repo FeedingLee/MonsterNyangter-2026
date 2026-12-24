@@ -1166,6 +1166,9 @@ public static class SpriteFx
     // 공통 / 아이템
     // ---------------------------------------------------------------
     // 폭발 (폭탄 통): 불꽃 폭발 + 땅 터짐 + 튀는 돌 + 연기 구름
+    // 폭발 이펙트가 화면에 남는 시간 (초)
+    public static float ExplosionTime => Mathf.Max(FireBoom.Length / 14f + 0.15f, PSmoke.Length / 10f + 0.2f, VRocks.Length / 14f + 0.1f);
+
     public static void Explosion(Vector3 position, float size)
     {
         // position = 폭발 중심. 불꽃 폭발은 바닥에서 솟으므로 바닥선을 중심보다 조금 아래에

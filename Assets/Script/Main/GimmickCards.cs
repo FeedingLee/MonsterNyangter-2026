@@ -43,6 +43,32 @@ public static class GimmickCards
     public static bool IsGimmick(ItemData.ItemType type) => System.Array.IndexOf(GimmickCatalog.Order, type) >= 0;
     public static bool IsNewGimmick(ItemData.ItemType type) => type >= ItemData.ItemType.DodgeCounter;
 
+    // 완성형 카드: 마지막 단계에서 규칙이 바뀌는 카드
+    public static readonly ItemData.ItemType[] CompletionCards = { ItemData.ItemType.ChainLightning, ItemData.ItemType.KillExplosion };
+    public static bool IsCompletionCard(ItemData.ItemType type) => System.Array.IndexOf(CompletionCards, type) >= 0;
+
+    // 완성 효과가 지금 켜져 있는지 (마지막 단계 = 단계 배열 길이. 세탁 중!이면 Level이 0이라 꺼짐)
+    public static bool CompletionActive(ItemData.ItemType type) => IsCompletionCard(type) && Level(type) >= MaxLevel(type);
+
+    public static string CompletionName(ItemData.ItemType type) => type == ItemData.ItemType.ChainLightning ? "벼락" : "연쇄 폭발";
+
+    public static string CompletionText(ItemData.ItemType type) => type == ItemData.ItemType.ChainLightning
+        ? "번개 " + Mathf.Max(1, Cat.thunderEvery) + "번마다 체력이 가장\n높은 적에게 벼락"
+        : "처치하면 반드시 폭발,\n폭발로 죽은 적도 연달아 폭발";
+
+    // 이번 판에 완성 팝업을 아직 안 띄운 완성 카드 하나 (없으면 false)
+    private static readonly HashSet<ItemData.ItemType> announced = new HashSet<ItemData.ItemType>();
+    public static bool TakeCompletion(out ItemData.ItemType type)
+    {
+        foreach (ItemData.ItemType t in CompletionCards)
+        {
+            type = t;
+            if (ExtraCards.CardLevel(t) >= MaxLevel(t) && announced.Add(t)) return true;
+        }
+        type = default;
+        return false;
+    }
+
     public static Sprite Icon(ItemData.ItemType type)
     {
         int i = System.Array.IndexOf(GimmickCatalog.Order, type);
@@ -54,10 +80,9 @@ public static class GimmickCards
     // 상태 (한 판 동안). ExtraCards.CreateCards에서 초기화
     // ---------------------------------------------------------------
     private static float dodgeTime = -99f;
-    private static readonly NextStrike dodgeStrike = new NextStrike();   // 회피 반격을 쓴 판정
     private static readonly NextStrike lifeStrike = new NextStrike();    // 생명의 일격을 쓴 판정
 
-    // "다음 공격 1회 강화" 계열 공통 판정: 준비된 뒤 처음 적중한 판정 1개
+    // 생명의 일격 판정: 준비된 뒤 처음 적중한 판정 1개
     // - 관통 투사체면 그 1발(같은 ShotId)이 맞힌 적 모두, 근접 무기·범위 공격이면 같은 순간 맞은 적 모두
     // - 한 번에 여러 발을 쏘면 처음 맞은 1발만
     private class NextStrike
@@ -93,6 +118,7 @@ public static class GimmickCards
     private static float counterInstinctEnd;
     private static float lastHitTakenTime;
     private static int chainHits;
+    private static int thunderCount;              // 벼락까지 센 연쇄 번개 발동 수
     private static bool inGimmickDamage;          // 번개·폭발 피해 중 (다시 번개·폭발을 부르지 않게)
     private static bool lifeReady;
     private static float lifeNextReady;
@@ -106,11 +132,17 @@ public static class GimmickCards
     public static void ResetRun()
     {
         dodgeTime = -99f;
-        dodgeStrike.Reset();
         lifeStrike.Reset();
         counterInstinctEnd = 0f;
         lastHitTakenTime = Time.time;
         chainHits = 0;
+        thunderCount = 0;
+        blasts.Clear();
+        blastFxEnds.Clear();
+        announced.Clear();
+        BlastCount = 0;
+        ThunderCount = 0;
+        lastBlastSound = -99f;
         inGimmickDamage = false;
         lifeReady = false;
         lifeNextReady = 0f;
@@ -188,14 +220,13 @@ public static class GimmickCards
     // ---------------------------------------------------------------
     public static void OnDodge()
     {
-        dodgeTime = Time.time;
-        dodgeReady = true;
+        dodgeTime = Time.time;                           // 지속 중에 다시 구르면 남은 시간을 새로 채움
     }
 
-    private static bool dodgeReady;
-
-    // 회피 반격 준비 중 (구르기 직후 창 안, 아직 안 씀) - 표시용
-    public static bool DodgeCounterReady => dodgeReady && Time.time - dodgeTime <= Cat.dodgeCounterWindow && Level(ItemData.ItemType.DodgeCounter) > 0;
+    // 회피 반격 남은 시간 (구르기 시작부터 dodgeCounterWindow초, 카드가 없으면 0)
+    public static float DodgeCounterRemaining =>
+        Level(ItemData.ItemType.DodgeCounter) > 0 ? Mathf.Max(0f, dodgeTime + Cat.dodgeCounterWindow - Time.time) : 0f;
+    public static bool DodgeCounterActive => DodgeCounterRemaining > 0f;
 
     // 무기 5종의 우클릭 기술 (쌍검 백대시, 활 부채꼴, 헤비보우건 탄 변경, 대검 저스트 입력, 랜스 가드)
     public static void OnRightClickSkill()
@@ -235,22 +266,10 @@ public static class GimmickCards
         float extra = 0f;                                // 피해 증가 (합산)
         float bonus = 0f;                                // 생명의 일격 추가 피해 (증가 미적용)
 
-        // 회피 반격: 구르기 직후 처음 적중한 판정 1개 (생명의 일격과 같은 규칙)
-        int dc = Level(ItemData.ItemType.DodgeCounter);
-        if (dc > 0 && Qualifies(mainAttack))
+        // 회피 반격: 구르기 시작부터 dodgeCounterWindow초 동안 모든 적중
+        if (DodgeCounterActive && Qualifies(mainAttack))
         {
-            bool apply = false;
-            if (DodgeCounterReady)
-            {
-                dodgeReady = false;
-                dodgeStrike.Take(source);
-                apply = true;
-            }
-            else
-            {
-                apply = dodgeStrike.Continues(source);
-            }
-            if (apply) extra += Table(Cat.dodgeCounterBonus, dc);
+            extra += Table(Cat.dodgeCounterBonus, Level(ItemData.ItemType.DodgeCounter));
         }
 
         // 사냥 본능: 엘리트·중간보스 (메인 보스 제외)
@@ -285,7 +304,8 @@ public static class GimmickCards
     }
 
     // 피해가 들어간 뒤: 연쇄 번개 적중 수, 처치 폭발
-    public static void AfterHit(Vector3 position, float damage, bool killed)
+    // maxHealth: 맞은 적의 최대 체력 (처치 폭발 완성 피해 기준. 처치 폭발이 없는 보스·둥지는 0)
+    public static void AfterHit(Vector3 position, float damage, bool killed, float maxHealth)
     {
         float lifeBonus = lastLifeBonus;                 // 처치 폭발 기준에서 생명의 일격 추가분은 뺌
         lastLifeBonus = 0f;
@@ -304,14 +324,102 @@ public static class GimmickCards
             }
         }
 
-        int ke = Level(ItemData.ItemType.KillExplosion);
-        if (killed && ke > 0 && Random.value < Table(Cat.explodeChance, ke))
+        if (!killed)
+            return;
+        if (CompletionActive(ItemData.ItemType.KillExplosion))
         {
-            SpriteFx.Explosion(position, Cat.explodeRadius * 1.4f);
-            inGimmickDamage = true;
-            CombatUtil.DamageInCircle(position, Cat.explodeRadius, Mathf.Max(0f, damage - lifeBonus) * Cat.explodeDamageMul, false, false, Cat.knockExplosion);
-            inGimmickDamage = false;
+            AddChainBlast(position, maxHealth, 0);
+            return;
         }
+        int ke = Level(ItemData.ItemType.KillExplosion);
+        if (ke > 0 && Random.value < Table(Cat.explodeChance, ke))
+        {
+            blasts.Add(new Blast { position = position, damage = Mathf.Max(0f, damage - lifeBonus) * Cat.explodeDamageMul, time = Time.time });
+        }
+    }
+
+    // ---------------------------------------------------------------
+    // 처치 폭발 대기열
+    // - 적이 아니라 위치·피해·연쇄 번호만 저장 (풀에서 다시 나온 적과 상관없음)
+    // - 죽은 적은 피해를 받지 않아 한 마리에 한 번만 들어오고, 연쇄 번호가 explodeMaxChain을 넘으면 넣지 않아 반드시 끝남
+    // ---------------------------------------------------------------
+    private struct Blast
+    {
+        public Vector3 position;
+        public float damage;
+        public float time;                               // 터질 시각 (게임 시간)
+        public int depth;                                // 0 = 처음 폭발, 1부터 연쇄
+        public bool chain;                               // 완성: 이 폭발로 죽은 적도 폭발
+    }
+
+    private static readonly List<Blast> blasts = new List<Blast>();
+    private static readonly List<float> blastFxEnds = new List<float>();   // 보이는 폭발 이펙트가 끝나는 시각
+    private static float lastBlastSound = -99f;
+    private static int blastDepth;
+    private static readonly System.Action<Vector3, float> onBlastKill = (position, maxHealth) => AddChainBlast(position, maxHealth, blastDepth + 1);
+
+    // 확인용: 이번 판에 터진 폭발 수, 벼락 수
+    public static int BlastCount { get; private set; }
+    public static int ThunderCount { get; private set; }
+
+    private static void AddChainBlast(Vector3 position, float maxHealth, int depth)
+    {
+        GimmickCatalog c = Cat;
+        if (depth > c.explodeMaxChain)
+            return;
+        blasts.Add(new Blast
+        {
+            position = position,
+            damage = Mathf.Min(maxHealth * c.explodeHpRatio, c.explodeDamageCap),
+            time = Time.time + (depth > 0 ? c.explodeChainDelay : 0f),
+            depth = depth,
+            chain = true,
+        });
+    }
+
+    private static void UpdateBlasts()
+    {
+        if (blasts.Count == 0)
+            return;
+        if (Level(ItemData.ItemType.KillExplosion) <= 0)
+        {
+            blasts.Clear();                              // 세탁 중!: 남은 폭발도 멈춤
+            return;
+        }
+        int left = Mathf.Max(1, Cat.explodePerFrameMax);
+        for (int i = 0; i < blasts.Count && left > 0;)
+        {
+            if (blasts[i].time > Time.time)
+            {
+                i++;
+                continue;
+            }
+            Blast b = blasts[i];
+            blasts.RemoveAt(i);
+            left--;
+            Explode(b);
+        }
+    }
+
+    private static void Explode(Blast b)
+    {
+        GimmickCatalog c = Cat;
+        BlastCount++;
+        blastFxEnds.RemoveAll(end => end <= Time.time);
+        if (blastFxEnds.Count < c.explodeFxMax)
+        {
+            blastFxEnds.Add(Time.time + SpriteFx.ExplosionTime);
+            SpriteFx.Explosion(b.position, c.explodeRadius * 1.4f);
+        }
+        if (Time.unscaledTime - lastBlastSound >= c.explodeSoundInterval && AudioManager.instance != null)
+        {
+            lastBlastSound = Time.unscaledTime;
+            AudioManager.instance.PlayClip(RunConfig.Instance.bombSound, c.explodeSoundVolume);
+        }
+        inGimmickDamage = true;
+        blastDepth = b.depth;
+        CombatUtil.DamageInCircle(b.position, c.explodeRadius, b.damage, false, false, c.knockExplosion, b.chain ? onBlastKill : null, b.depth > 0);
+        inGimmickDamage = false;
     }
 
     public static void OnEnemyKilled()
@@ -352,19 +460,91 @@ public static class GimmickCards
                 break;
             done.Add(next);
             Vector3 to = next.transform.position;
-            LightningFx(current, to);
-            // 사냥 본능은 연쇄 번개에도 (합산)
-            if (next is Enemy e) e.TakeDamage(AddIncrease(damage, HuntBonus(e.HuntKind)));
-            else if (next is MiniBoss m) m.TakeDamage(AddIncrease(damage, HuntBonus(TargetKind.MiniBoss)));
-            else if (next is ColonyNest n) n.TakeDamage(damage);
-            else if (next is BossPattern b) b.TakeDamage(damage);
+            LightningFx(current, to, Cat.lightningWidth);
+            LightningHit(next, damage);
             current = to;
         }
         inGimmickDamage = false;
+
+        // 완성: thunderEvery번 발동할 때마다 벼락 (화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음)
+        if (CompletionActive(ItemData.ItemType.ChainLightning))
+        {
+            thunderCount++;
+            if (thunderCount >= Mathf.Max(1, Cat.thunderEvery) && Thunder())
+            {
+                thunderCount = 0;
+            }
+        }
+    }
+
+    // 번개·벼락 피해 1회. 사냥 본능은 합산, 처치 폭발이 완성이면 죽은 적도 폭발 (둥지·최종 보스 제외)
+    private static void LightningHit(Component target, float damage)
+    {
+        Vector3 position = target.transform.position;
+        if (target is Enemy e)
+        {
+            e.TakeDamage(AddIncrease(damage, HuntBonus(e.HuntKind)));
+            if (!e.IsAlive && CompletionActive(ItemData.ItemType.KillExplosion)) AddChainBlast(position, e.maxHealth, 0);
+        }
+        else if (target is MiniBoss m)
+        {
+            m.TakeDamage(AddIncrease(damage, HuntBonus(TargetKind.MiniBoss)));
+            if (!m.IsLive && CompletionActive(ItemData.ItemType.KillExplosion)) AddChainBlast(position, m.MaxHealth, 0);
+        }
+        else if (target is ColonyNest n) n.TakeDamage(damage);
+        else if (target is BossPattern b) b.TakeDamage(damage);
+    }
+
+    private static float CurrentHealth(Component target)
+    {
+        if (target is Enemy e) return e.health;
+        if (target is MiniBoss m) return m.Health;
+        if (target is ColonyNest n) return n.Health;
+        return target is BossPattern b ? b.currentHp : 0f;
+    }
+
+    // 벼락: 화면 안에서 현재 체력이 가장 높은 적의 자리에 떨어져 thunderRadius 안 모두에게 피해. 떨어졌으면 true
+    private static bool Thunder()
+    {
+        GimmickCatalog c = Cat;
+        Rect screen = SynergyAwakening.ScreenRect();
+        Component target = null;
+        float best = 0f;
+        foreach (Collider2D col in Physics2D.OverlapAreaAll(screen.min, screen.max))
+        {
+            Component found = LiveTarget(col);
+            if (found == null) continue;
+            float health = CurrentHealth(found);
+            if (health > best)
+            {
+                best = health;
+                target = found;
+            }
+        }
+        if (target == null)
+            return false;
+
+        Vector3 position = target.transform.position;
+        float damage = MainBaseDamage() * c.thunderDamageMul * PlayerBuff.Damage;
+        ThunderCount++;
+        LightningFx(new Vector3(position.x, Mathf.Max(screen.yMax, position.y + 1f), position.z), position, c.lightningWidth * c.thunderWidthMul);
+        SpriteFx.StarBurst(position, c.thunderRadius * 2f);
+        HitFeedback.Shake(WeaponSynergy.Data.shakeWeakPower);   // 강타와 같은 흔들림 (히트스톱 없음)
+
+        HashSet<Component> struck = new HashSet<Component> { target };
+        foreach (Collider2D col in Physics2D.OverlapCircleAll(position, c.thunderRadius))
+        {
+            Component found = LiveTarget(col);
+            if (found != null) struck.Add(found);
+        }
+        inGimmickDamage = true;
+        foreach (Component hit in struck) LightningHit(hit, damage);
+        inGimmickDamage = false;
+        return true;
     }
 
     // 번개 줄기 (lightning_effect를 두 점 사이에 늘려 재생하고 lightningLifetime 뒤 삭제)
-    private static void LightningFx(Vector3 from, Vector3 to)
+    private static void LightningFx(Vector3 from, Vector3 to, float width)
     {
         GimmickCatalog c = Cat;
         Sprite[] frames = c.lightningFrames;
@@ -374,11 +554,24 @@ public static class GimmickCards
         float length = Mathf.Max(0.3f, d.magnitude);
         float angle = Mathf.Atan2(d.y, d.x) * Mathf.Rad2Deg;
         float life = Mathf.Max(0.05f, c.lightningLifetime);
-        GameObject fx = SpriteFx.Stretched(frames, (from + to) * 0.5f, length, c.lightningWidth, angle, frames.Length / life, 0f, 6, false);
+        GameObject fx = SpriteFx.Stretched(frames, (from + to) * 0.5f, length, width, angle, frames.Length / life, 0f, 6, false);
         if (fx != null)
         {
             Object.Destroy(fx.transform.parent != null ? fx.transform.parent.gameObject : fx, life);
         }
+    }
+
+    // 충돌체의 살아 있는 적 (몬스터, 중간보스, 군락 둥지, 최종 보스). 없으면 null
+    private static Component LiveTarget(Collider2D col)
+    {
+        Enemy e = col.GetComponentInParent<Enemy>();
+        if (e != null && e.IsAlive) return e;
+        MiniBoss m = col.GetComponentInParent<MiniBoss>();
+        if (m != null && m.IsLive) return m;
+        ColonyNest n = col.GetComponentInParent<ColonyNest>();   // 군락 둥지도 연쇄 번개 대상
+        if (n != null && n.IsLive) return n;
+        BossPattern b = col.GetComponentInParent<BossPattern>();
+        return b != null && b.isBossLive ? b : null;
     }
 
     private static Component Nearest(Vector3 center, float radius, HashSet<Object> exclude)
@@ -387,19 +580,7 @@ public static class GimmickCards
         float bestDist = float.MaxValue;
         foreach (Collider2D col in Physics2D.OverlapCircleAll(center, radius))
         {
-            Component c = col.GetComponentInParent<Enemy>();
-            if (c != null && !((Enemy)c).IsAlive) c = null;
-            if (c == null)
-            {
-                MiniBoss m = col.GetComponentInParent<MiniBoss>();
-                if (m != null && m.IsLive) c = m;
-            }
-            if (c == null)
-            {
-                ColonyNest n = col.GetComponentInParent<ColonyNest>();   // 군락 둥지도 연쇄 번개 대상
-                if (n != null && n.IsLive) c = n;
-            }
-            if (c == null) c = col.GetComponentInParent<BossPattern>();
+            Component c = LiveTarget(col);
             if (c == null || exclude.Contains(c)) continue;
             float d = (c.transform.position - center).sqrMagnitude;
             if (d > 0.0001f && d < bestDist)
@@ -432,6 +613,7 @@ public static class GimmickCards
         if (gm == null || gm.player == null)
             return;
         GimmickCatalog c = Cat;
+        if (gm.isLive) UpdateBlasts();                   // 일시정지·레벨업 중에는 멈춤
 
         // 피격 감지 (최대 체력 변화가 아닌 체력 감소) → 집중 초기화
         if (lastHealth >= 0f && gm.health < lastHealth - 0.0001f && Mathf.Approximately(gm.maxHealth, lastMaxHealth))

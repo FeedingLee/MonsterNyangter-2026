@@ -2,6 +2,7 @@
 using UnityEngine.UI;
 
 // 시너지 달성 팝업 (화면 중앙 카드: 시너지 이름, 단계, 효과 설명)
+// 기믹 카드 완성 팝업도 같은 모양으로 띄움 (ShowCompletion)
 // 등장: 카드가 확대되며 뒤로 빛이 번짐 (unscaled time). 효과음 1회, 이펙트 1회. X 버튼으로 닫기
 // 팝업이 떠 있는 동안 게임 일시정지 (GameManager.Stop / Resume)
 public class SynergyPopup : MonoBehaviour
@@ -24,9 +25,28 @@ public class SynergyPopup : MonoBehaviour
             return;
 
         WeaponSynergyData d = WeaponSynergy.Data;
-        RunConfig c = RunConfig.Instance;
         bool awakening = stage == WeaponSynergy.Stage.Awakening;
-        Color accent = awakening ? d.awakeningColor : d.resonanceColor;
+        string body = awakening
+            ? d.Describe(entry.awakeningDesc) + "\n\n<size=20>공명 「" + entry.resonanceName + "」 효과 유지\n" + d.Describe(entry.resonanceDesc) + "</size>"
+            : d.Describe(entry.resonanceDesc);
+        Open(gm, "시너지 " + (awakening ? "각성" : "공명") + "!", awakening ? entry.awakeningName : entry.resonanceName, body, awakening ? d.awakeningColor : d.resonanceColor);
+    }
+
+    // 완성형 기믹 카드가 마지막 단계에 도달했을 때
+    public static void ShowCompletion(ItemData.ItemType type)
+    {
+        GameManager gm = GameManager.instance;
+        if (gm == null || LevelUp.instance == null)
+            return;
+        Item card = System.Array.Find(LevelUp.instance.Items, x => x != null && x.data != null && x.data.itemType == type);
+        if (card != null)
+            Open(gm, card.data.itemName.Trim() + " 완성!", GimmickCards.CompletionName(type), GimmickCards.CompletionText(type), WeaponSynergy.Data.awakeningColor);
+    }
+
+    private static void Open(GameManager gm, string title, string name, string body, Color accent)
+    {
+        WeaponSynergyData d = WeaponSynergy.Data;
+        RunConfig c = RunConfig.Instance;
 
         Canvas canvas = RunUI.CreateCanvas("Synergy Popup", 40, true);
         SynergyPopup popup = canvas.gameObject.AddComponent<SynergyPopup>();
@@ -69,11 +89,9 @@ public class SynergyPopup : MonoBehaviour
         foreach (Image s in popup.stars) s.transform.SetAsLastSibling();   // 반짝임이 판넬 위에 보이게
         Color text = c.parchmentTextColor;
 
-        string stageName = awakening ? "각성" : "공명";
-        RunUI.Label("Stage", popup.card, "시너지 " + stageName + "!", 32, accent, TextAnchor.MiddleCenter,
+        RunUI.Label("Stage", popup.card, title, 32, accent, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 1f), new Vector2(0f, -55f), new Vector2(460f, 44f), 2f);
         // 이름 (큰 글씨) → 구분선 → 설명 (작은 글씨), 이름과 설명 사이 간격 popupTextGap
-        string name = awakening ? entry.awakeningName : entry.resonanceName;
         const float nameY = -112f;
         const float nameHeight = 54f;
         RunUI.Label("Name", popup.card, "「" + name + "」", 40, text, TextAnchor.MiddleCenter,
@@ -84,9 +102,6 @@ public class SynergyPopup : MonoBehaviour
         divider.sprite = null;
         float descTop = nameBottom - d.popupTextGap;
 
-        string body = awakening
-            ? d.Describe(entry.awakeningDesc) + "\n\n<size=20>공명 「" + entry.resonanceName + "」 효과 유지\n" + d.Describe(entry.resonanceDesc) + "</size>"
-            : d.Describe(entry.resonanceDesc);
         // 설명: 구분선 아래 남은 칸의 가운데 (카드 아래 여백 40)
         const float cardBottom = -380f + 40f;
         float descHeight = descTop - cardBottom;

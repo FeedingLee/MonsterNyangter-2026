@@ -6,7 +6,8 @@ using UnityEngine.UI;
 // - 위치: 머리 위 우클릭 쿨타임 표시(OverheadChargeUI)가 보이면 그 바로 위, 없으면 캐릭터 위 buffHeadOffsetY
 // - 상태는 아이콘 진하기로 (기믹 상태는 읽기만 하고 효과는 바꾸지 않음)
 //   발동(진함) / 비발동(흐림) 두 단계만. 집중 = 1중첩 이상 / 생명의 일격 = 준비 / 위기 탈출 = 이번 낮밤 사용 가능
-//   한계 돌파 = 체력 조건 충족(발동 중) 진함 / 회피 반격 = 구르기 직후 준비 진함 / 반격 본능 = 발동 중 진함
+//   한계 돌파 = 체력 조건 충족(발동 중) 진함 / 회피 반격 = 구르기 후 지속 중 진함 / 반격 본능 = 발동 중 진함
+//   회피 반격은 남은 초를 아이콘 위에 숫자로 함께 표시
 //   비발동은 흐리고 회색, 발동 중은 진하고 살짝 크게
 public class GimmickBuffBar : MonoBehaviour
 {
@@ -20,6 +21,7 @@ public class GimmickBuffBar : MonoBehaviour
 
     private RectTransform root;
     private readonly List<Image> icons = new List<Image>();
+    private Text dodgeTime;                                  // 회피 반격 남은 초
 
     public static GimmickBuffBar Create()
     {
@@ -49,6 +51,11 @@ public class GimmickBuffBar : MonoBehaviour
             image.preserveAspect = true;
             image.raycastTarget = false;
             bar.icons.Add(image);
+            if (type == ItemData.ItemType.DodgeCounter)
+            {
+                bar.dodgeTime = RunUI.Label("Time", ig.transform, "", GimmickCatalog.Instance.buffTimeFontSize, Color.white, TextAnchor.MiddleCenter,
+                    new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(80f, 40f));
+            }
         }
         return bar;
     }
@@ -76,6 +83,11 @@ public class GimmickBuffBar : MonoBehaviour
             icons[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(1f, c.buffActiveScale, k);
             shown++;
         }
+
+        // 회피 반격 남은 초 (0.1초 단위)
+        float remaining = GimmickCards.DodgeCounterRemaining;
+        dodgeTime.enabled = remaining > 0f && gm.isLive;
+        if (dodgeTime.enabled) dodgeTime.text = remaining.ToString("0.0");
 
         // 가로 나열 (가운데 정렬)
         float total = shown * c.buffIconSize + Mathf.Max(0, shown - 1) * c.buffIconSpacing;
@@ -121,7 +133,7 @@ public class GimmickBuffBar : MonoBehaviour
             case ItemData.ItemType.LastStand:
                 return ExtraCards.LastStandActive ? 1f : 0f;              // 체력 조건을 채워 발동 중일 때만 진하게
             case ItemData.ItemType.DodgeCounter:
-                return GimmickCards.DodgeCounterReady ? 1f : 0f;
+                return GimmickCards.DodgeCounterActive ? 1f : 0f;
             case ItemData.ItemType.CounterInstinct:
                 return GimmickCards.CounterInstinctActive ? 1f : 0f;
             default:

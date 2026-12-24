@@ -11,6 +11,7 @@ public class ColonyNest : MonoBehaviour
     public static readonly List<ColonyNest> Alive = new List<ColonyNest>();
 
     public bool IsLive { get; private set; }
+    public float Health => health;
     public Sprite Icon => frames != null && frames.Length > 0 ? frames[0] : null;
     public ColonySystem.Group Guards { get; private set; }
 
@@ -151,7 +152,7 @@ public class ColonyNest : MonoBehaviour
             return;
         float damage = GimmickCards.ModifyHit(bullet.HitDamage * bullet.VolleyScale(gameObject), !bullet.SubWeapon, GimmickCards.TargetKind.Mob, bullet);
         TakeDamage(damage);
-        GimmickCards.AfterHit(transform.position, damage, false);   // 연쇄 번개 적중 수만 (처치 폭발 없음)
+        GimmickCards.AfterHit(transform.position, damage, false, 0f);   // 연쇄 번개 적중 수만 (처치 폭발 없음)
         bullet.RegisterHit(gameObject);
         bullet.NotifyHit(gameObject);
     }

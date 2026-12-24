@@ -994,7 +994,7 @@ public class BossPattern : MonoBehaviour
                 return;                                      // 같은 적 재타격 간격 안
             float damage = GimmickCards.ModifyHit(bullet.HitDamage * bullet.VolleyScale(gameObject), !bullet.SubWeapon, GimmickCards.TargetKind.Boss, bullet);   // 전투 기믹 (1회 상한은 TakeDamage에서 그대로)
             TakeDamage(damage);
-            GimmickCards.AfterHit(transform.position, damage, false);
+            GimmickCards.AfterHit(transform.position, damage, false, 0f);
             bullet.RegisterHit(gameObject);                  // 관통 횟수 소모 (발사체 쪽 이벤트와 중복되지 않음)
             bullet.NotifyHit(gameObject);
         }

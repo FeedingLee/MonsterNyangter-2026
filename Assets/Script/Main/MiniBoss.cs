@@ -938,7 +938,7 @@ public class MiniBoss : MonoBehaviour
             return;
         float damage = GimmickCards.ModifyHit(bullet.HitDamage * bullet.VolleyScale(gameObject), !bullet.SubWeapon, GimmickCards.TargetKind.MiniBoss, bullet);   // 전투 기믹
         TakeDamage(damage, bullet.ResolveKnockChance());
-        GimmickCards.AfterHit(transform.position, damage, !IsLive);
+        GimmickCards.AfterHit(transform.position, damage, !IsLive, MaxHealth);
         bullet.RegisterHit(gameObject);
         bullet.NotifyHit(gameObject);
     }

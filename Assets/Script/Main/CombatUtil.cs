@@ -37,9 +37,13 @@ public static class CombatUtil
     // 원 안의 몬스터와 보스에게 바로 피해
     // scaleWithBuff: 공격력 버프 적용 여부, ignoreBossCap: 보스 1회 피해 상한 무시 (폭탄 통)
     // knockChance: 넉백 확률 (0이면 넉백 없음)
+    // onKill: 이 공격으로 죽은 몬스터·중간보스의 위치와 최대 체력 (둥지·최종 보스 제외)
+    // quietKill: 엘리트·대장·중간보스 처치의 흔들림·히트스톱 없음 (연쇄 폭발)
     // 반환: 맞은 대상 수 (타격 등급 연출은 1 이상일 때만)
-    public static int DamageInCircle(Vector3 center, float radius, float damage, bool scaleWithBuff = true, bool ignoreBossCap = false, float knockChance = 0f)
+    public static int DamageInCircle(Vector3 center, float radius, float damage, bool scaleWithBuff = true, bool ignoreBossCap = false, float knockChance = 0f,
+        System.Action<Vector3, float> onKill = null, bool quietKill = false)
     {
+        bool wasMuted = HitFeedback.Muted;
         float hitDamage = scaleWithBuff ? damage * PlayerBuff.Damage : damage;
         HashSet<Object> done = new HashSet<Object>();
         int hits = 0;
@@ -56,8 +60,11 @@ public static class CombatUtil
                     float d = scaleWithBuff ? GimmickCards.ModifyHit(hitDamage, true, enemy.HuntKind, strike) : hitDamage;
                     bool wasAlive = enemy.IsAlive;
                     if (wasAlive) hits++;
+                    HitFeedback.Muted = wasMuted || quietKill;
                     enemy.TakeDamage(d, knockChance);
-                    if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive);
+                    HitFeedback.Muted = wasMuted;
+                    if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive, enemy.maxHealth);
+                    if (onKill != null && wasAlive && !enemy.IsAlive) onKill(enemy.transform.position, enemy.maxHealth);
                 }
                 continue;
             }
@@ -70,7 +77,7 @@ public static class CombatUtil
                     hits++;
                     float d = scaleWithBuff ? GimmickCards.ModifyHit(hitDamage, true, GimmickCards.TargetKind.Mob, strike) : hitDamage;   // 군락 둥지 (사냥 본능 없음)
                     nest.TakeDamage(d);
-                    if (scaleWithBuff) GimmickCards.AfterHit(nest.transform.position, d, false);   // 처치 폭발 없음
+                    if (scaleWithBuff) GimmickCards.AfterHit(nest.transform.position, d, false, 0f);   // 처치 폭발 없음
                 }
                 continue;
             }
@@ -83,8 +90,11 @@ public static class CombatUtil
                     float d = scaleWithBuff ? GimmickCards.ModifyHit(hitDamage, true, GimmickCards.TargetKind.MiniBoss, strike) : hitDamage;
                     bool wasAlive = miniBoss.IsLive;
                     if (wasAlive) hits++;
+                    HitFeedback.Muted = wasMuted || quietKill;
                     miniBoss.TakeDamage(d, knockChance);
-                    if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(miniBoss.transform.position, d, !miniBoss.IsLive);
+                    HitFeedback.Muted = wasMuted;
+                    if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(miniBoss.transform.position, d, !miniBoss.IsLive, miniBoss.MaxHealth);
+                    if (onKill != null && wasAlive && !miniBoss.IsLive) onKill(miniBoss.transform.position, miniBoss.MaxHealth);
                 }
                 continue;
             }
@@ -95,7 +105,7 @@ public static class CombatUtil
                 if (boss.isBossLive) hits++;
                 float d = scaleWithBuff ? GimmickCards.ModifyHit(hitDamage, true, GimmickCards.TargetKind.Boss, strike) : hitDamage;
                 boss.TakeDamage(d, ignoreBossCap);
-                if (scaleWithBuff) GimmickCards.AfterHit(boss.transform.position, d, false);
+                if (scaleWithBuff) GimmickCards.AfterHit(boss.transform.position, d, false, 0f);
             }
         }
         return hits;
@@ -120,7 +130,7 @@ public static class CombatUtil
                     bool wasAlive = enemy.IsAlive;
                     if (wasAlive) hits++;
                     enemy.TakeDamage(d, knockChance);
-                    if (wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive);
+                    if (wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive, enemy.maxHealth);
                 }
                 continue;
             }
@@ -132,7 +142,7 @@ public static class CombatUtil
                     hits++;
                     float d = GimmickCards.ModifyHit(mobDamage * buff, true, GimmickCards.TargetKind.Mob, strike);   // 군락 둥지: 일반 몬스터 피해
                     nest.TakeDamage(d);
-                    GimmickCards.AfterHit(nest.transform.position, d, false);
+                    GimmickCards.AfterHit(nest.transform.position, d, false, 0f);
                 }
                 continue;
             }
@@ -145,7 +155,7 @@ public static class CombatUtil
                     bool wasAlive = miniBoss.IsLive;
                     if (wasAlive) hits++;
                     miniBoss.TakeDamage(d, knockChance);
-                    if (wasAlive) GimmickCards.AfterHit(miniBoss.transform.position, d, !miniBoss.IsLive);
+                    if (wasAlive) GimmickCards.AfterHit(miniBoss.transform.position, d, !miniBoss.IsLive, miniBoss.MaxHealth);
                 }
                 continue;
             }
@@ -155,7 +165,7 @@ public static class CombatUtil
                 if (bossPattern.isBossLive) hits++;
                 float d = GimmickCards.ModifyHit(bossDamage * buff, true, GimmickCards.TargetKind.Boss, strike);
                 SynergyAwakening.DamageBoss(bossPattern, d);
-                GimmickCards.AfterHit(bossPattern.transform.position, d, false);
+                GimmickCards.AfterHit(bossPattern.transform.position, d, false, 0f);
             }
         }
         return hits;

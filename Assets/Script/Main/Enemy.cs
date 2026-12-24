@@ -384,7 +384,7 @@ public class Enemy : MonoBehaviour
             return;                                          // 같은 적 재타격 간격 안
         float damage = GimmickCards.ModifyHit(bullet.HitDamage * bullet.VolleyScale(gameObject), !bullet.SubWeapon, HuntKind, bullet);   // 전투 기믹
         TakeDamage(damage, bullet.ResolveKnockChance());
-        GimmickCards.AfterHit(transform.position, damage, !isLive);
+        GimmickCards.AfterHit(transform.position, damage, !isLive, maxHealth);
         bullet.RegisterHit(gameObject);                      // 한 방에 죽어도 관통 횟수가 줄도록
         bullet.NotifyHit(gameObject);
     }

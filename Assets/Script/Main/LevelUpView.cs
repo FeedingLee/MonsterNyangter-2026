@@ -350,7 +350,7 @@ public class LevelUpView : MonoBehaviour
         for (int i = 0; i < gimmickSlots.Count; i++)
         {
             Item it = i < gimmicks.Count ? gimmicks[i] : null;
-            SetSlot(gimmickSlots[i], it != null ? CardIcon(it) : null, it == null ? "" : it.level + "/" + it.data.damages.Length);
+            SetSlot(gimmickSlots[i], it != null ? CardIcon(it) : null, it == null ? "" : CompletedCard(it) ? "완성" : it.level + "/" + it.data.damages.Length);
         }
 
         // 선택지 카드
@@ -395,6 +395,9 @@ public class LevelUpView : MonoBehaviour
         v.frame.color = icon != null ? Color.white : cat.emptySlotTint;
     }
 
+    // 완성형 카드가 마지막 단계에 도달했는지
+    private static bool CompletedCard(Item it) => GimmickCards.IsCompletionCard(it.data.itemType) && it.level >= it.data.damages.Length;
+
     private static Sprite CardIcon(Item it)
     {
         if (it.data.itemType == ItemData.ItemType.Super_Magnet && GimmickCatalog.Instance.superMagnetIcon != null)
@@ -424,13 +427,16 @@ public class LevelUpView : MonoBehaviour
         return text.Replace("\n\n", "\n").Trim();
     }
 
-    private string Steps(float[] table, int level, string prefix, string suffix, float mul = 100f)
+    private string Accent(string v) => "<color=#" + ColorUtility.ToHtmlStringRGB(cat.textAccent) + ">" + v + "</color>";
+
+    // lastLabel: 마지막 단계를 수치 대신 이 글자로 표시 (완성형 카드)
+    private string Steps(float[] table, int level, string prefix, string suffix, float mul = 100f, string lastLabel = null)
     {
         List<string> parts = new List<string>();
         for (int i = 0; table != null && i < table.Length; i++)
         {
-            string v = prefix + Mathf.RoundToInt(table[i] * mul) + suffix;
-            parts.Add(i == level ? "<color=#" + ColorUtility.ToHtmlStringRGB(cat.textAccent) + ">" + v + "</color>" : v);
+            string v = lastLabel != null && i == table.Length - 1 ? lastLabel : prefix + Mathf.RoundToInt(table[i] * mul) + suffix;
+            parts.Add(i == level ? Accent(v) : v);
         }
         return string.Join(" → ", parts);
     }
@@ -446,6 +452,9 @@ public class LevelUpView : MonoBehaviour
     {
         RunConfig rc = RunConfig.Instance;
         GimmickCatalog c = cat;
+        // 완성형 카드의 마지막 단계: 수치 대신 완성 효과
+        if (GimmickCards.IsCompletionCard(type) && level >= GimmickCards.MaxLevel(type) - 1)
+            return Accent("완성 「" + GimmickCards.CompletionName(type) + "」\n" + GimmickCards.CompletionText(type));
         switch (type)
         {
             case ItemData.ItemType.Knockback:
@@ -455,7 +464,7 @@ public class LevelUpView : MonoBehaviour
             case ItemData.ItemType.LastStand:
                 return "체력 " + Mathf.RoundToInt(rc.lastStandThreshold * 100f) + "% 이하일 때 공격력\n" + Steps(rc.lastStandPerLevel, level, "+", "%");
             case ItemData.ItemType.DodgeCounter:
-                return "구르기 후 " + c.dodgeCounterWindow.ToString("0.#") + "초 안 첫 공격 피해\n" + Steps(c.dodgeCounterBonus, level, "+", "%");
+                return "구르기 후 " + c.dodgeCounterWindow.ToString("0.#") + "초 동안\n피해 증가\n" + Steps(c.dodgeCounterBonus, level, "+", "%");
             case ItemData.ItemType.CounterInstinct:
                 return "우클릭 기술 후 " + c.counterInstinctDuration.ToString("0.#") + "초간 공격속도\n" + Steps(c.counterInstinctSpeed, level, "+", "%");
             case ItemData.ItemType.Focus:
@@ -463,7 +472,7 @@ public class LevelUpView : MonoBehaviour
             case ItemData.ItemType.ChainLightning:
                 return "적중 " + StepsInt(c.chainHitsPer, level, "", "") + "번마다\n주변 적 " + StepsInt(c.chainTargets, level, "", "") + "명에게 번개";
             case ItemData.ItemType.KillExplosion:
-                return "처치 시 확률로 주변 폭발\n" + Steps(c.explodeChance, level, "", "%");
+                return "처치 시 확률로 주변 폭발\n" + Steps(c.explodeChance, level, "", "%", 100f, "완성");
             case ItemData.ItemType.HuntInstinct:
                 return "엘리트·중간보스·대장 몬스터에게\n주는 피해 " + Steps(c.huntBonus, level, "+", "%") + "\n(메인 보스 제외)";
             case ItemData.ItemType.TwinWeapon:

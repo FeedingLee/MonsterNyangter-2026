@@ -282,10 +282,19 @@ public class LevelUp : MonoBehaviour
         List<Item> weapons = offerable.FindAll(IsWeapon);
         List<Item> consumables = offerable.FindAll(IsConsumable);
         List<Item> gimmicks = offerable.FindAll(item => GimmickCards.IsGimmick(item.data.itemType));
+        GimmickCatalog rules = GimmickCatalog.Instance;
+
+        // 기믹 칸 제한: gimmickSlotLimit종류를 가지면 이미 가진 기믹만 (세탁 중!에도 세도록 ExtraCards.Level이 아닌 카드 단계로 셈)
+        int ownedGimmicks = 0;
+        foreach (Item item in items)
+        {
+            if (item.level > 0 && GimmickCards.IsGimmick(item.data.itemType)) ownedGimmicks++;
+        }
+        if (ownedGimmicks >= rules.gimmickSlotLimit) gimmicks.RemoveAll(item => item.level <= 0);
+
         List<Item> battle = new List<Item>(weapons);
         battle.AddRange(gimmicks);
 
-        GimmickCatalog rules = GimmickCatalog.Instance;
         List<Item> chosen = new List<Item>();
         int count = CardSlots;                               // 항상 3장 (저주받은 금화는 아래에서 일부를 잠금)
         int level = GM_Objcet.GetComponent<GameManager>().level;

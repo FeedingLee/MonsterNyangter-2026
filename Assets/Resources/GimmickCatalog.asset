@@ -16,6 +16,7 @@ MonoBehaviour:
   consumableOnlyEvery: 17
   weaponOnlyEvery: 5
   netRangeAdd: 0.3
+  gimmickSlotLimit: 4
   icons:
   - {fileID: 1338723762, guid: 8eaef733af0ffe5439a809eb32db6a2d, type: 3}
   - {fileID: -1444101173, guid: 8eaef733af0ffe5439a809eb32db6a2d, type: 3}
@@ -35,7 +36,7 @@ MonoBehaviour:
   - 0.3
   - 0.4
   - 0.5
-  dodgeCounterWindow: 1
+  dodgeCounterWindow: 2
   counterInstinctSpeed:
   - 0.1
   - 0.15
@@ -54,12 +55,26 @@ MonoBehaviour:
   lightningColor: {r: 0.55, g: 0.85, b: 1, a: 1}
   lightningLifetime: 0.3
   lightningWidth: 1.8
+  thunderEvery: 3
+  thunderDamageMul: 3
+  thunderRadius: 1.5
+  thunderWidthMul: 2.5
   explodeChance:
   - 0.1
-  - 0.15
   - 0.2
+  - 0.3
+  - 0.4
+  - 1
   explodeRadius: 1.5
   explodeDamageMul: 0.5
+  explodeHpRatio: 0.5
+  explodeDamageCap: 150
+  explodeMaxChain: 5
+  explodeChainDelay: 0.06
+  explodePerFrameMax: 8
+  explodeFxMax: 12
+  explodeSoundInterval: 0.05
+  explodeSoundVolume: 0.4
   huntBonus:
   - 0.1
   - 0.2
@@ -157,6 +172,7 @@ MonoBehaviour:
   buffAboveChargeGap: 0.08
   buffInactiveGray: 0.6
   buffActiveScale: 1.12
+  buffTimeFontSize: 22
   frostOffsetY: -0.12
   frame: {fileID: 1647925747, guid: ec420505ab1d26247acb64659c87889a, type: 3}
   header: {fileID: -519366721, guid: ec420505ab1d26247acb64659c87889a, type: 3}
@@ -184,8 +200,8 @@ MonoBehaviour:
   weaponSlotSize: {x: 96, y: 96}
   weaponSlotGap: {x: 16, y: 34}
   gimmickBoxPosition: {x: 0, y: 26}
-  gimmickSlotCount: 14
-  gimmickColumns: 7
+  gimmickSlotCount: 4
+  gimmickColumns: 4
   gimmickSlotSize: {x: 80, y: 80}
   gimmickSlotGap: {x: 14, y: 34}
   slotLevelFontSize: 20

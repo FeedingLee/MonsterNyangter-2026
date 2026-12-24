@@ -46,7 +46,17 @@ public class GimmickRunner : MonoBehaviour
         UpdateEscapeBlink();
         UpdateLifeGlow();
         UpdateCounterAura();
+        UpdateCompletionPopup();
         if (buffBar == null) buffBar = GimmickBuffBar.Create();
+    }
+
+    // 완성형 카드를 마지막 단계로 올린 뒤 레벨업 창이 닫히면 완성 팝업 (시너지 팝업과 겹치면 닫힌 다음에)
+    private static void UpdateCompletionPopup()
+    {
+        GameManager gm = GameManager.instance;
+        if (gm == null || !gm.isLive || SynergyPopup.IsOpen || (LevelUp.instance != null && !LevelUp.instance.LevelUpFinish))
+            return;
+        if (GimmickCards.TakeCompletion(out ItemData.ItemType type)) SynergyPopup.ShowCompletion(type);
     }
 
     private void LateUpdate()
