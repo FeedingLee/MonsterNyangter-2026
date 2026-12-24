@@ -85,7 +85,7 @@ public class BossFlameLine : MonoBehaviour
             f.glow.transform.SetParent(f.transform, false);
             f.glow.sprite = GlowSprite;
             f.glow.color = new Color(art.firewallGlowColor.r, art.firewallGlowColor.g, art.firewallGlowColor.b, 0f);
-            if (body != null) { f.glow.sortingLayerID = body.sortingLayerID; f.glow.sortingOrder = body.sortingOrder - 2; }
+            if (body != null) { f.glow.sortingLayerID = body.sortingLayerID; f.glow.sortingOrder = -6000; }   // 불빛 띠는 모든 불길 아래
             f.glowWidth = width * art.firewallGlowWidth;
             f.PlaceGlow();
         }
@@ -138,9 +138,20 @@ public class BossFlameLine : MonoBehaviour
             else if (time > life - endTime && Len(art.firewallEnd) > 0) s = Frame(art.firewallEnd, (time - (life - endTime)) * fps);
             else s = Wrap(art.firewallLoop, (time - riseTime) * fps);   // 한 줄의 불길은 같은 프레임으로 움직여 조각이 따로 꿈틀거리지 않게
             if (s == null) continue;
+            int order = OrderAt(parts[i].transform.position.y, i);
+            if (parts[i].sortingOrder != order) parts[i].sortingOrder = order;
             parts[i].sprite = s;
             parts[i].transform.localScale = Vector3.one * (partSize / Mathf.Max(0.01f, s.bounds.size.x));
         }
+    }
+
+    // 불길 그리는 순서: 화면 아래쪽(앞)에 있는 불길일수록 위에 그림 → 불길 줄끼리 겹쳐도 앞뒤가 맞고 번갈아 깜빡이지 않음
+    // 보스 발 선보다 위에 있는 불길은 보스 뒤, 아래에 있는 불길은 보스 앞
+    private static int OrderAt(float y, int index)
+    {
+        BossPattern boss = BossPattern.Current;
+        bool behind = boss != null && y > boss.FeetY;
+        return (behind ? -3000 : 3000) - Mathf.Clamp(Mathf.RoundToInt(y * 20f), -2000, 2000) * 1 - (index & 1);
     }
 
     private static int Len(Sprite[] f) => f != null ? f.Length : 0;

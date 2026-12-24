@@ -78,6 +78,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
                 dir = AimDir(boss, rb);
                 if (warn != null) warn.Set(rb.position, dir, Vector2.Distance(rb.position, DashEnd(rb.position, dir)));
                 if (Airborne()) { aborted = true; break; }   // 돌진 준비 중 재배치 점프가 시작되면 패턴 중단
+                boss.ShowDashReady(wt, pause + lockWait);   // 땅을 긁다가 출발 직전 귀를 세움
                 if (wt >= pause) break;
                 wt += Time.deltaTime;
                 yield return null;
@@ -87,6 +88,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             while (!aborted && wt < lockWait && boss.isBossLive)
             {
                 if (Airborne()) { aborted = true; break; }
+                boss.ShowDashReady(pause + wt, pause + lockWait);
                 wt += Time.deltaTime;
                 yield return null;
             }

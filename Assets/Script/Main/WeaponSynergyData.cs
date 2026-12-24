@@ -104,6 +104,8 @@ public class WeaponSynergyData : ScriptableObject
     [Min(0f)] public float flashMinInterval = 0.3f;                  // 같은 대상의 플래시·찌그러짐 시작 간격
     public Vector2 squashScale = new Vector2(1.2f, 0.8f);            // 찌그러짐 배율 (가로, 세로). 그림만 변형
     [Min(0f)] public float squashTime = 0.1f;                        // 원래 모양으로 돌아오는 시간
+    [Range(0f, 1f)] public float bossFlashRate = 0.5f;               // 메인 보스: 플래시 세기 배율 (큰 몸 전체가 번쩍이면 과함)
+    [Range(0f, 1f)] public float bossSquashRate = 0f;                // 메인 보스: 찌그러짐 배율 (0 = 찌그러지지 않음)
 
     [Header("# 타격감: 히트스톱 (실제 시간)")]
     [Min(0f)] public float hitStopStrong = 0.04f;                    // 강타

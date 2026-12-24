@@ -144,6 +144,13 @@ public class TestMode : MonoBehaviour
         if (boss != null) boss.TakeDamage(Mathf.Max(0f, boss.currentHp - boss.maxHp * 0.5f), true);
     }
 
+    [ContextMenu("보스 숨고르기 시작")]
+    public void BossBreather()
+    {
+        BossPattern boss = BossPattern.Current;
+        if (boss != null && boss.isBossLive) boss.StartBreatherForTest();
+    }
+
     // 보스 패턴 지정 실행 (인자가 있어 ContextMenu는 쓰지 않음, 패널 버튼에서 호출)
     public void RunBossPattern(int patternIndex)
     {
@@ -183,6 +190,36 @@ public class TestMode : MonoBehaviour
             Weapon.CreateStarter(dual, RunConfig.Instance.woodStickSprite);   // 무기가 하나도 없으면 시작 나무 막대기
         }
         Debug.Log("[TestMode] 메인무기를 제거했습니다.");
+    }
+
+    // 가진 무기를 전부(메인·보조) 빼고 처음 상태로: 무기 레벨 0, 시너지 초기화, 시작 나무 막대기만 남김
+    // (메인무기만 빼면 보조무기와 시너지 단계가 남아 다음 확인이 꼬임)
+    [ContextMenu("가진 모든 무기 초기화")]
+    public void ResetAllWeapons()
+    {
+        GameManager gm = GameManager.instance;
+        if (gm == null)
+            return;
+        MainWeaponController main = MainWeaponController.Current;
+        if (main != null) DestroyImmediate(main);            // 메인무기 기능 정리 (게이지·스킬 버튼 등)
+        ItemData dual = null;
+        foreach (Item item in gm.uiLevelUp.Items)
+        {
+            if (item == null || item.data == null) continue;
+            if (item.data.itemType == ItemData.ItemType.DualBlades) dual = item.data;
+            if (item.weapon != null)
+            {
+                item.weapon = null;
+                item.level = 0;                              // 다시 얻을 수 있게
+            }
+        }
+        foreach (Weapon w in FindObjectsOfType<Weapon>(true)) Weapon.RemoveForTest(w);
+        WeaponSynergy.ResetRun();
+        if (dual != null && RunConfig.Instance.woodStickSprite != null)
+        {
+            Weapon.CreateStarter(dual, RunConfig.Instance.woodStickSprite);   // 시작 나무 막대기
+        }
+        Debug.Log("[TestMode] 가진 무기를 모두 초기화했습니다.");
     }
 
     [ContextMenu("체력 회복")]
@@ -631,6 +668,8 @@ public class TestMode : MonoBehaviour
         GUI.enabled = live && boss != null;
         if (GUILayout.Button("보스 체력 50%로")) BossHalfHealth();
         GUILayout.EndHorizontal();
+        GUI.enabled = live && boss != null;
+        if (GUILayout.Button("보스 숨고르기 시작")) BossBreather();   // 지금 패턴이 끝나면(간격 대기 중이면 바로) 숨고르기
         if (boss != null && boss.Patterns.Count > 0)
         {
             string[] names = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(boss.Patterns, p => p.PatternName));
@@ -660,8 +699,8 @@ public class TestMode : MonoBehaviour
         GUI.enabled = live && !hasMain;
         int give = ButtonGrid(MainWeaponNames);
         if (give >= 0) GiveMainWeapon(MainWeaponTypes[give]);
-        GUI.enabled = live && hasMain;
-        if (GUILayout.Button("메인무기 제거", danger)) RemoveMainWeapon();
+        GUI.enabled = live;
+        if (GUILayout.Button("가진 모든 무기 초기화", danger)) ResetAllWeapons();   // 메인·보조 전부 처음 상태로
         GUI.enabled = true;
         noSkillCooldown = Switch(noSkillCooldown, "전용 스킬 쿨타임 없음");
         EndSection();

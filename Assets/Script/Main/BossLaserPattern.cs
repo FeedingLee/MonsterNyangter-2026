@@ -43,6 +43,12 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         lines.Clear();
     }
 
+    public Vector2 laserMouthOffset = new Vector2(-0.3f, -1.6f);   // 발사 지점 = 조준 자세일 때 입 위치 (보스 중심 기준. 자세 그림은 머리가 왼쪽 아래로 내려와 있음). 옛 laserOriginOffset은 쓰지 않음
+    [Range(0.05f, 1f)] public float laserShotStartScale = 0.3f;   // 불덩이가 입에서 나올 때 크기 (원래 크기 대비)
+    [Min(0.01f)] public float laserShotGrowTime = 0.14f;   // 원래 크기가 되기까지
+    [Range(0f, 5f)] public float laserAimPoseFrame = 2f;   // 조준하는 동안 자세 (준비 그림 번호: 2 = 몸을 낮춤)
+    [Range(0f, 5f)] public float laserPoseFrame = 3f;   // 방향 고정부터 발사 끝까지 자세 (3 = 몸을 낮추고 코가 빛남)
+
     public IEnumerator Run(BossPattern boss)
     {
         boss.holdStill = true;
@@ -51,9 +57,14 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         Vector2 dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
         BossWarnLine aim = BossWarnLine.Create(Origin(boss), dir, laserLength, laserWarnWidth, 0f, boss.GetComponent<SpriteRenderer>());
 
+        // 조준하는 동안: 몸을 낮춘 자세 → 방향이 고정되면 코가 빛나는 자세 + 입 앞으로 빛이 모임 + 발밑 먼지 (가만히 서 있기만 하면 멍해 보임)
+        SpriteFx.BeamCharge(boss.transform, (Vector3)laserMouthOffset, laserAimTime + laserLockTime);
+        SpriteFx.BossStepDust(boss.transform.position + new Vector3(-1.2f, -2.5f, 0f), 1.3f, false);
+        SpriteFx.BossStepDust(boss.transform.position + new Vector3(1.2f, -2.5f, 0f), 1.3f, true);
         float t = 0f;
         while (t < laserAimTime && boss.isBossLive && aim != null)
         {
+            boss.ShowPose(laserAimPoseFrame);                // 몸을 낮춘 자세로 (사이 그림을 지나 자세를 잡고 유지)
             dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
             aim.Set(Origin(boss), dir, laserLength);
             t += Time.deltaTime;
@@ -66,6 +77,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         t = 0f;
         while (t < laserLockTime && boss.isBossLive && aim != null)
         {
+            boss.ShowPose(laserPoseFrame);
             aim.Set(origin, dir, laserLength);
             aim.gameObject.SetActive(Mathf.FloorToInt(t * lockBlinkRate * 2f) % 2 == 0);
             t += Time.deltaTime;
@@ -86,9 +98,11 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
             for (int i = 0; i < laserShotCount && boss.isBossLive; i++)
             {
                 StartCoroutine(Shot(art, origin, dir, boss));
+                SpriteFx.BossStepDust(boss.transform.position + new Vector3(i % 2 == 0 ? -1.3f : 1.3f, -2.5f, 0f), 1.1f, i % 2 == 1);   // 쏠 때마다 반동 먼지
                 t = 0f;
                 while (t < laserShotInterval && boss.isBossLive)
                 {
+                    boss.ShowPose(laserPoseFrame);          // 쏘는 동안 자세는 그대로 (쏠 때마다 그림을 바꾸면 머리를 쪼는 것처럼 보임)
                     // 연사 중에도 플레이어 쪽으로 회전 (초당 laserFireTurnSpeed 도까지)
                     Vector2 want = (Vector2)BossFireTrailPattern.PlayerPoint() - origin;
                     if (want.sqrMagnitude > 0.0001f && laserFireTurnSpeed > 0f)
@@ -160,7 +174,8 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
                 if (r != null)
                 {
                     r.sprite = art.fireballFrames[(int)Mathf.Repeat(Mathf.FloorToInt(time * art.fireballFps), art.fireballFrames.Length)];
-                    go.transform.localScale = Vector3.one * scale;
+                    // 입에서 작게 나와 금방 커짐 (처음부터 큰 그림이면 꼬리가 얼굴을 덮고, 입에서 나오는 것처럼 보이지 않음)
+                    go.transform.localScale = Vector3.one * scale * Mathf.Lerp(laserShotStartScale, 1f, Mathf.Clamp01(time / Mathf.Max(0.01f, laserShotGrowTime)));
                 }
             }
             yield return null;
@@ -174,7 +189,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         return Vector2.Distance(p, a + Mathf.Clamp01(Vector2.Dot(p - a, b - a) / Mathf.Max(0.0001f, (b - a).sqrMagnitude)) * (b - a));
     }
 
-    private Vector2 Origin(BossPattern boss) => (Vector2)boss.transform.position + laserOriginOffset;
+    private Vector2 Origin(BossPattern boss) => (Vector2)boss.transform.position + laserMouthOffset;   // 조준 자세의 입 위치
 
     private static float LineAngle(LineRenderer l)
     {

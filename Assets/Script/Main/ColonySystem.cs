@@ -40,9 +40,7 @@ public class ColonySystem : MonoBehaviour
     private Canvas canvas;
     private Text warning;
     private float warningUntil;
-    private readonly List<Image> indicators = new List<Image>();
-    private readonly List<Image> indicatorIcons = new List<Image>();
-    private readonly List<Image> indicatorArrows = new List<Image>();
+    private readonly List<EdgeMarker> markers = new List<EdgeMarker>();   // 화면 밖 둥지 방향 표시
 
     // [임시] 생성 제외 구역 표시 (테스트 후 삭제)
     public static bool ShowZones;
@@ -308,60 +306,26 @@ public class ColonySystem : MonoBehaviour
         {
             foreach (ColonyNest n in ColonyNest.Alive)
             {
-                Vector3 vp = cam.WorldToViewportPoint(n.transform.position);
-                if (vp.x >= 0f && vp.x <= 1f && vp.y >= 0f && vp.y <= 1f) continue;   // 화면 안이면 숨김
-                targets.Add(n);
+                if (EdgeMarker.OffScreen(cam, n.transform.position)) targets.Add(n);   // 화면 안이면 숨김
             }
         }
         float sz = mc.indicatorBaseSize * rc.colonyIndicatorScale;
-        while (indicators.Count < targets.Count)
+        while (markers.Count < targets.Count)
         {
-            Sprite circleSprite = UiCircleSprite.Create();
-            Image circle = RunUI.Icon("Colony Indicator", canvas.transform, mc.indicatorFrame != null ? mc.indicatorFrame : circleSprite,
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * sz);
-            circle.color = rc.colonyIndicatorFrameColor;
-            if (mc.indicatorFrame == null)                       // 고리 그림이 없을 때만 둥근 바탕 (그림 고리 안에 원을 겹치면 어색함)
-            {
-                Image back = RunUI.Icon("Back", circle.transform, circleSprite, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * sz * 0.8f);
-                back.color = rc.colonyIndicatorBackColor;
-                back.raycastTarget = false;
-            }
-            Image face = RunUI.Icon("Nest", circle.transform, null, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * sz * 0.7f);
-            face.preserveAspect = true;
-            Image arrow = RunUI.Icon("Arrow", circle.transform, mc.indicatorArrow, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * sz * 0.42f);
-            arrow.preserveAspect = true;
-            arrow.color = rc.colonyIndicatorArrowColor;
-            arrow.gameObject.SetActive(mc.indicatorArrow != null);
-            circle.gameObject.AddComponent<CanvasGroup>().alpha = rc.colonyIndicatorAlpha;
-            indicators.Add(circle);
-            indicatorIcons.Add(face);
-            indicatorArrows.Add(arrow);
+            markers.Add(EdgeMarker.Create("Colony Indicator", canvas.transform, sz, rc.markerColonyColor, rc.colonyIndicatorAlpha));
         }
         RectTransform area = (RectTransform)canvas.transform;
-        Vector2 half = area.rect.size * 0.5f;
-        for (int i = 0; i < indicators.Count; i++)
+        for (int i = 0; i < markers.Count; i++)
         {
             bool show = i < targets.Count;
-            if (indicators[i].gameObject.activeSelf != show) indicators[i].gameObject.SetActive(show);
+            markers[i].Show(show);
             if (!show) continue;
             ColonyNest n = targets[i];
-            Vector3 vp = cam.WorldToViewportPoint(n.transform.position);
-            Vector2 dir = new Vector2(vp.x - 0.5f, vp.y - 0.5f);
-            if (dir.sqrMagnitude < 0.0001f) dir = Vector2.up;
-            Vector2 inner = half - Vector2.one * (sz * 0.8f);
-            float tx = Mathf.Abs(dir.x) > 0.0001f ? inner.x / Mathf.Abs(dir.x * area.rect.width) : float.MaxValue;
-            float ty = Mathf.Abs(dir.y) > 0.0001f ? inner.y / Mathf.Abs(dir.y * area.rect.height) : float.MaxValue;
-            indicators[i].rectTransform.anchoredPosition = new Vector2(dir.x * area.rect.width, dir.y * area.rect.height) * Mathf.Min(tx, ty);
             float distance = Vector2.Distance(gm.player.transform.position, n.transform.position);
             float k = Mathf.InverseLerp(mc.indicatorDistNear, mc.indicatorDistFar, distance);
             float appearPulse = Time.unscaledTime < pulseUntil ? 1f + 0.25f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)) : 1f;   // 등장 직후 강조
-            indicators[i].rectTransform.localScale = Vector3.one * Mathf.Lerp(mc.indicatorScaleNear, mc.indicatorScaleFar, k) * appearPulse;
-            indicatorIcons[i].sprite = n.Icon;
-            indicatorIcons[i].enabled = n.Icon != null;
-            Vector2 nd = new Vector2(dir.x * area.rect.width, dir.y * area.rect.height).normalized;
-            float bob = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 8f);
-            indicatorArrows[i].rectTransform.anchoredPosition = nd * sz * 0.62f * bob;
-            indicatorArrows[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(nd.y, nd.x) * Mathf.Rad2Deg - 90f);
+            markers[i].Place(cam, area, n.transform.position, Mathf.Lerp(mc.indicatorScaleNear, mc.indicatorScaleFar, k) * appearPulse);
+            markers[i].SetIcon(n.Icon, Color.white, rc.colonyIndicatorIconScale);
         }
     }
 

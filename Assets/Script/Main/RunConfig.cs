@@ -222,6 +222,29 @@ public class RunConfig : ScriptableObject
     public bool colonyDepthSort = true;                          // 둥지 발 선보다 위(뒤)에 있는 몬스터는 둥지 뒤에 그림 (끄면 몬스터가 항상 둥지 위)
     public float colonySortLineOffset = 0.25f;                   // 앞뒤를 가르는 선 높이 (둥지 발 위치 기준, 월드)
 
+    [Header("# 화면 밖 방향 표시 (EdgeMarker: 군락 둥지·중간보스·기지 공용)")]
+    public Sprite markerRing;                                    // 판 위 무늬 그림 (비워 둠. 조이스틱 고리 Object_Panel_64를 넣었더니 어울리지 않았음)
+    [Range(0f, 0.2f)] public float markerPlateEdge = 0.05f;      // 색 띠와 판 사이 가는 선 두께 (표시 크기 대비)
+    public Color markerPlateEdgeColor = new Color(0.45f, 0.27f, 0.14f, 1f); // 그 선 색
+    public Color markerRingColor = new Color(0.35f, 0.2f, 0.1f, 0.7f);    // 나침반 고리 색
+    public Color markerPlateColor = new Color(0.95f, 0.84f, 0.71f, 1f);   // 가운데 양피지 판 색
+    public Color markerRimColor = new Color(0.27f, 0.14f, 0.07f, 1f);     // 가장 바깥 어두운 테두리 색
+    [Range(0.5f, 1f)] public float markerBandRate = 0.92f;       // 종류별 색 띠 크기 (표시 크기 대비)
+    [Range(0.4f, 1f)] public float markerPlateRate = 0.78f;      // 양피지 판 크기 (표시 크기 대비)
+    [Range(0.2f, 1f)] public float markerIconRate = 0.56f;       // 가운데 그림 크기 기본값 (표시 크기 대비)
+    [Range(0.1f, 0.6f)] public float markerLabelRate = 0.27f;    // 가운데 글자 크기 (표시 크기 대비)
+    [Range(0.1f, 0.6f)] public float markerArrowRate = 0.3f;     // 바깥 세모 화살표 크기 (표시 크기 대비)
+    [Range(0.4f, 1.2f)] public float markerArrowGap = 0.68f;     // 화살표가 가운데에서 떨어진 거리 (표시 크기 대비)
+    [Range(0f, 0.3f)] public float markerArrowBob = 0.06f;       // 화살표가 들썩이는 정도
+    public Color markerArrowOutline = new Color(0.25f, 0.12f, 0.05f, 1f); // 화살표 테두리 색
+    public Color markerShadowColor = new Color(0f, 0f, 0f, 0.4f);         // 아래 그림자 색
+    public Vector2 markerShadowOffset = new Vector2(2f, -4f);    // 그림자 위치
+    [Range(0.8f, 2f)] public float markerSpacing = 1.1f;         // 표시끼리 겹치지 않게 벌리는 거리 (두 표시 크기의 평균 대비)
+    [Range(0.5f, 1.5f)] public float markerEdgePad = 0.85f;      // 화면 가장자리에서 안쪽으로 띄우는 거리 (표시 크기 대비)
+    public Color markerColonyColor = new Color(1f, 0.78f, 0.25f, 1f);     // 군락 둥지: 금색
+    public Color markerMiniBossColor = new Color(0.9f, 0.27f, 0.2f, 1f);  // 중간보스: 빨강
+    public Color markerBaseColor = new Color(0.4f, 0.78f, 0.42f, 1f);     // 기지: 초록
+
     [Header("# 무기 공격 범위 표시 (활 화살비, 랜스 강철의 영역, 대검 내려찍기)")]
     [Range(0f, 1f)] public float rangeFillCenter = 0.05f;        // 원 한가운데 채움 진하기
     [Range(0f, 1f)] public float rangeFillEdge = 0.3f;           // 원 가장자리 쪽 채움 진하기
@@ -253,10 +276,8 @@ public class RunConfig : ScriptableObject
     public Vector2 colonyPanelSize = new Vector2(880f, 96f);
     [Min(0f)] public float colonyTextOutline = 2.5f;             // 글자 외곽선 (불투명 검정 두 겹)
     public float colonyWarningY = 60f;                           // 화면 가운데 기준
-    public Color colonyIndicatorArrowColor = new Color(1f, 0.85f, 0.2f, 1f);    // 둥지 방향 화살표 (노랑, 중간보스 빨강 화살표와 구분)
-    public Color colonyIndicatorFrameColor = new Color(1f, 0.85f, 0.35f, 1f);   // 둥지 방향 고리 (금색)
-    public Color colonyIndicatorBackColor = new Color(0.5f, 0.04f, 0.03f, 1f);  // 고리 안 바탕 (진한 빨강, 불투명)
     [Range(0.1f, 1f)] public float colonyIndicatorAlpha = 1f;                    // 반투명 없이
+    [Range(0.3f, 2f)] public float colonyIndicatorIconScale = 1.05f;             // 방향 표시 안 둥지 그림 크기 (표시 크기 대비. 둥지 그림 칸에 여백이 많아 크게)
     [Min(0.5f)] public float colonyIndicatorScale = 1.35f;                       // 중간보스 표시 크기 대비
     public string colonyAppearText = "어디선가 군락이 등장했다냥!";
     public Color colonyAppearColor = new Color(1f, 0.88f, 0.3f, 1f);     // 등장 문구 (붉은 판 위 노란 글자)
@@ -657,6 +678,7 @@ public class RunConfig : ScriptableObject
     public Color eliteAuraColor = new Color(1f, 0.45f, 0.3f, 0.95f);          // 강화 몬스터 발밑 오라 색
     [Range(0, 200)] public int fxHazeCut = 90;                                 // 빛 안개 시트: 이 알파 이하는 투명으로
     [Range(0, 120)] public int fxBlackCut = 24;                                // 검은 배경 시트: 이 밝기 이하는 투명으로
+    [Range(0f, 1f)] public float fxCircleFillCenter = 0.8f;      // 붉은 조준 원 안쪽 채움: 한가운데 진하기 (가장자리 대비). 원본 투명도가 네모난 얼룩으로 져 있어 고르게 다시 칠함
     [Range(0, 190)] public int fxGlowCut = 60;                                 // 별 폭발·불길 시트: 불투명하게 칠해진 어두운 빛무리를 이 밝기부터 서서히 보이게
     [Min(1f)] public float effectFps = 16f;
     [Min(0f)] public float effectEdgeFeather = 6f;                              // 잘라 쓴 이펙트 가장자리를 서서히 투명하게 (픽셀, 0이면 끔). 네모 경계 방지

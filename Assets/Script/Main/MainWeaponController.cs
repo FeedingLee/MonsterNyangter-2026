@@ -166,7 +166,7 @@ public class HeavyBowgunMainSettings
     [Min(0.1f)] public float heavyRechargeTime = 5f;         // 1발 충전 시간 (초)
     [Min(0.1f)] public float heavyBulletSpeed = 40f;         // 탄속
 
-    [Header("연사탄")]
+    [Header("경량탄 (연사)")]
     [Min(1)] public int rapidMax = 50;                       // 최대 탄 수
     [Min(0f)] public float rapidDamage = 10f;                // 1발 피해 (캐릭터 공격력 배율 적용)
     [Min(0)] public int rapidPierce = 0;                     // 기본 관통 (관통 화살촉 효과가 더해짐)
@@ -244,7 +244,7 @@ public class HeavyBowgunMainSettings
     [Min(1)] public int awakenBossHits = 2;                  // 각성: 보스는 탄 1발당 최대 피격 수
     [Min(0.1f)] public float awakenSlugLength = 0.9f;        // 각성 날카로운 총알 길이 (월드)
 
-    [Header("연사탄 모양 / 효과음")]
+    [Header("경량탄 모양 / 효과음")]
     public Sprite rapidBulletSprite;                         // 비우면 빛나는 탄 궤적
     public Color rapidBulletColor = new Color(1f, 0.55f, 0.2f, 1f);
     [Min(0.01f)] public float rapidBulletScale = 0.7f;       // 기본 탄환 대비 크기
@@ -3402,6 +3402,7 @@ public class MainWeaponController : MonoBehaviour
             HitFeedback.Play(HitGrade.Strong, center);       // 꽂힘: 강타 (파장은 약타)
         }
         SpriteFx.StarBurst(center, radius * 1.2f);
+        SpriteFx.LanceImpact(center, radius, s.zoneWaveColor);   // 땅 터짐·금·충격 고리·먼지
         SynergyAwakening.ShockRing(center, radius * 2.6f, 0.4f);
         StartCoroutine(FlashCircle(center, radius * 2f, s.zoneWaveColor, 0.35f));
         RunUI.PlayOr(s.impactSound, AudioManager.Sfx.Weapon_GreatSword);
@@ -3417,6 +3418,7 @@ public class MainWeaponController : MonoBehaviour
             {
                 fired++;
                 CombatUtil.DamageInCircleSplit(center, radius, wave, wave, GimmickCatalog.Instance.knockLanceZone);
+                SpriteFx.LanceWave(center, radius, s.zoneWaveColor);   // 퍼지는 고리·가장자리 먼지·땅 금
                 SynergyAwakening.ShockRing(center, radius * 2f, 0.45f);
                 StartCoroutine(FlashCircle(center, radius * 2f, s.zoneWaveColor, 0.4f));
                 RunUI.PlayOr(s.waveSound, AudioManager.Sfx.Weapon_GreatSword);

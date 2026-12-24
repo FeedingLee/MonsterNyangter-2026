@@ -69,6 +69,17 @@ public static class UiCircleSprite
         return Sprite.Create(texture, new Rect(0f, 0f, TextureSize, TextureSize), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
     }
 
+    // 여러 곳에서 같이 쓰는 범위 원 한 장 (처음 쓸 때 만들고 지우지 않음)
+    private static Sprite sharedRange;
+    public static Sprite Range
+    {
+        get
+        {
+            if (sharedRange == null) sharedRange = CreateRange();
+            return sharedRange;
+        }
+    }
+
     public static void Release(Sprite sprite)
     {
         if (sprite == null)

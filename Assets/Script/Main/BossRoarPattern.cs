@@ -56,6 +56,26 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         uiRoot = null;
     }
 
+    [Header("포효 연출")]
+    [Min(0.05f)] public float roarWaveInterval = 0.55f;   // 포효하는 동안 파동이 퍼지는 간격
+    [Min(0.1f)] public float roarWaveSize = 9f;           // 파동 크기 (월드)
+    [Min(0f)] public float roarWaveShake = 0.03f;         // 파동마다 화면 흔들림 (0이면 없음)
+    [Min(0.05f)] public float roarPoseTime = 0.45f;       // 귀를 세운 포효 자세가 되기까지
+    [Min(0f)] public float roarLoopFps = 3f;              // 포효 중 머리 움직임 빠르기 (초당 장수, 0이면 자세 유지)
+
+    // 포효하는 동안 매 프레임: 귀를 세운 자세(코 빛이 일렁임) + 일정 간격으로 퍼지는 파동
+    private void RoarPose(BossPattern boss, float elapsed, ref float wave)
+    {
+        float rise = Mathf.Clamp01(elapsed / roarPoseTime);
+        if (rise < 1f || roarLoopFps <= 0f) boss.ShowPose(5f); // 귀를 세운 포효 자세로
+        else boss.LoopPose(4, 5, roarLoopFps);                 // 포효하는 동안 머리를 내밀었다 드는 두 그림을 천천히 왕복
+        wave += Time.deltaTime;
+        if (wave < roarWaveInterval) return;
+        wave = 0f;
+        SpriteFx.BossRoarWave(boss.transform.position + new Vector3(0f, -2.5f, 0f), roarWaveSize);
+        if (roarWaveShake > 0f) CameraShake.Play(roarWaveShake, 0.1f);
+    }
+
     public IEnumerator Run(BossPattern boss)
     {
         Running = true;
@@ -66,7 +86,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         Player player = GameManager.instance.player;
         player.StopForRoar();                              // 회피·넉백 이동 중이면 그 자리에서 멈춤
         BossFxArt art = boss.GetComponent<BossFxArt>();
-        SpriteFx.Stop(playerStun);
+        DizzyStars.Stop(playerStun);
         playerStun = art != null ? art.StunOn(player.transform, false) : null;   // 움직일 수 없는 동안 머리 위 기절 별
 
         // 준비 자세 (전용 그림 없음: 발사 애니 + 외침 + 흔들림 임시 사용)
@@ -75,8 +95,8 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         CameraShake.Play(0.2f, 0.4f);
         SpriteFx.BossDustBurst(boss.transform.position + new Vector3(0f, -2.5f, 0f), 1.2f);
 
-        float t = 0f;
-        while (t < roarInputGrace && boss.isBossLive) { t += Time.deltaTime; yield return null; }
+        float t = 0f, wave = roarWaveInterval;                // 첫 파동은 바로
+        while (t < roarInputGrace && boss.isBossLive) { t += Time.deltaTime; RoarPose(boss, t, ref wave); yield return null; }
         float graceUsed = t;
 
         command.Clear();
@@ -107,6 +127,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
             }
             if (wrongFail) break;
             t += Time.deltaTime;
+            RoarPose(boss, graceUsed + t, ref wave);
             UpdateUI(player, 1f - t / roarTimeLimit);
             yield return null;
         }
@@ -130,9 +151,9 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         StopStun();
     }
 
-    private SpriteFxAnimator playerStun;
+    private DizzyStars playerStun;
     public static bool PlayerStunShown { get; private set; }   // 확인용: 플레이어 머리 위 기절 별 표시 중
-    private void StopStun() { SpriteFx.Stop(playerStun); playerStun = null; PlayerStunShown = false; }
+    private void StopStun() { DizzyStars.Stop(playerStun); playerStun = null; PlayerStunShown = false; }
     private void LateUpdate() { PlayerStunShown = playerStun != null; }
 
     // 실패: 충격파 피해 + 보스 반대쪽 넉백 (피격 판정 OFF·회피 무적 중이면 없음)

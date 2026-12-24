@@ -12,7 +12,12 @@ public class BossReposition : MonoBehaviour
     public bool IsBossFalling;          // 보스 순간이동 관련 bool 변수 
     public float WaitReposition;        // 보스 Reposition 쿨타임
     [Min(0f)] public float afterDashGrace = 5f;   // 돌진(돌진·광폭 연속 돌진·중앙 이동)이 끝난 뒤 이 시간 동안은 멀어져도 도약하지 않음
-    [Min(0f)] public float landingWarnSize = 7f;  // 착지 예고 타원 가로 크기 (월드)
+    [Min(0f)] public float landingWarnSize = 7f;  // 사용 안 함 (옛 고리 예고 크기)
+    [Min(0.1f)] public float landingMarkDiameter = 5f;   // 착지 예고 원 가로 지름 (월드, 보스 몸 폭 정도)
+    [Range(0.2f, 1f)] public float landingMarkFlatten = 0.6f; // 착지 예고 원 세로 비율 (바닥에 깔린 것처럼 납작하게)
+    public Color landingMarkColor = new Color(1f, 0.28f, 0.2f, 0.9f); // 착지 예고 색
+    [Min(0.1f)] public float landingMarkPulse = 0.7f;    // 바깥 고리가 한 번 조여드는 시간 (초)
+    [Min(0f)] public float landingFxDrop = 2.3f;         // 착지 먼지·파편을 몸 가운데에서 발 쪽으로 내리는 거리 (월드)
     public BossPattern bossPattern;
     private float time;
     Transform bossTransform;            // 자신(보스) 트랜스폼
@@ -47,11 +52,6 @@ public class BossReposition : MonoBehaviour
         bossPattern = gameObject.GetComponent<BossPattern>();
         anim = GetComponent<Animator>();
         time = WaitReposition;
-    }
-
-    private void LateUpdate()
-    {
-        if (landingWarn != null && bossShadow != null) landingWarn.transform.position = bossShadow.transform.position;
     }
 
     private void OnDisable()
@@ -135,13 +135,9 @@ public class BossReposition : MonoBehaviour
         // 그림자 추적 허용
         bossShadow.GetComponent<BossShadow>().IsTraceTarget = !fixedTarget.HasValue;   // 고정 목표 점프는 그림자가 플레이어를 따라가지 않음
 
-        // 착지 예고: 추적 불폭발과 같은 타원 예고를 그림자 위에 (착지할 때까지 따라다님)
-        BossFireTrailPattern ring = GetComponent<BossFireTrailPattern>();
+        // 착지 예고: 그림자에 붙은 붉은 범위 원 + 조여드는 고리 (그림자의 자식이라 따로 따라가며 어긋나지 않음)
         if (landingWarn != null) Destroy(landingWarn);
-        landingWarn = ring != null && ring.warningFrames != null && ring.warningFrames.Length > 0
-            ? SpriteFx.Play(SpriteFx.Recut(ring.warningFrames), bossShadow.transform.position, landingWarnSize, ring.warningFrames.Length / Mathf.Max(0.05f, fallingWaitTime), null, false, 10f, SpriteFx.Ground)
-            : null;
-        if (landingWarn != null) landingWarn.name = "BossLanding_Warning";
+        landingWarn = BossLandingMark.Create(bossShadow.transform, landingMarkDiameter, landingMarkFlatten, landingMarkColor, landingMarkPulse);
 
         // Boss 위치 하늘로 설정
         bossTransform.position += new Vector3(0, 5000, 0);
@@ -156,7 +152,6 @@ public class BossReposition : MonoBehaviour
         Rigidbody2D shadowRigid = bossShadow.GetComponent<Rigidbody2D>();
         if (shadowRigid != null) shadowRigid.position = landingPos;
         else bossShadow.transform.position = landingPos;
-        if (landingWarn != null) landingWarn.transform.position = landingPos;
 
         // 그림자 추적 종료 후 0.5초 뒤 하강 시작
         yield return new WaitForSeconds(0.5f);
@@ -245,10 +240,11 @@ public class BossReposition : MonoBehaviour
 
         // 보스 착지 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
-        SpriteFx.LandingRing(landingPos, 12f);                                   // 착지 흙먼지 고리
+        Vector3 feet = (Vector3)landingPos + Vector3.down * landingFxDrop;        // 착지 위치는 몸 가운데라 발 높이로 내림
+        SpriteFx.LandingRing(feet, 12f);                                         // 착지 흙먼지 고리
         CameraShake.Play(0.35f, 0.45f);                                          // 착지: 강하게
-        SpriteFx.RockBurst((Vector3)landingPos + new Vector3(-3f, 0.5f, 0f), 3f);         // 튀는 파편
-        SpriteFx.RockBurst((Vector3)landingPos + new Vector3(3f, 0.5f, 0f), 3f);
+        SpriteFx.RockBurst(feet + new Vector3(-3f, 0.6f, 0f), 3f);               // 튀는 파편
+        SpriteFx.RockBurst(feet + new Vector3(3f, 0.6f, 0f), 3f);
 
         // 착지 애니메이션 재생
         anim.SetTrigger("isBossRanding");

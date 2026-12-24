@@ -107,6 +107,14 @@ public class SpriteFxAnimator : MonoBehaviour
         if (index >= frames.Length) index = from + (index - from) % (frames.Length - from);   // 앞쪽(등장 장면)은 한 번만, loopFrom부터 반복
         Apply(index);
         if (!steady) transform.localScale *= 1f + 0.05f * Mathf.Sin(time * 5f);   // 숨쉬듯 커졌다 작아짐 (범위 표시는 고정)
+        if (sway != Vector2.zero || swayAngle != 0f)
+        {
+            // 좌우로 돌듯이 흔들림 (머리 위 기절 별)
+            if (!homeSet) { homeLocal = transform.localPosition; homeSet = true; }
+            float a = time * swaySpeed;
+            transform.localPosition = homeLocal + new Vector3(Mathf.Sin(a) * sway.x, Mathf.Sin(a * 2f) * sway.y, 0f);
+            transform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Sin(a) * swayAngle);
+        }
 
         float alpha = Mathf.Clamp01(time / LoopFadeIn);
         if (stopTime >= 0f)
@@ -137,5 +145,10 @@ public class SpriteFxAnimator : MonoBehaviour
 
     public float stretchY = 1f;
     public int loopFrom;                                     // 반복 모드: 이 프레임부터 반복 (0 = 처음부터)
+    public Vector2 sway;                                     // 반복 모드: 좌우·상하로 흔들리는 폭 (부모 기준 거리, 0 = 없음)
+    public float swayAngle;                                  // 반복 모드: 좌우로 기울어지는 각도
+    public float swaySpeed = 5f;                             // 흔들리는 빠르기
+    private Vector3 homeLocal;
+    private bool homeSet;
     public bool steady;                                      // 범위 표시: 크기 고정 (꾸물거리지 않게)                              // 세로로만 늘림 (납작한 고리를 둥글게)
 }

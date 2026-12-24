@@ -85,6 +85,8 @@ public static class SpriteFx
             }
         }
 
+        if (Config != null && Is(Config.fxObject1, texture) && rect.center.y > texture.height * 0.8f) EvenCircleFill(dst, w, h);   // 붉은 조준 원 줄
+
         Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false);
         tex.name = "Fx " + texture.name;
         tex.filterMode = texture.filterMode;
@@ -100,6 +102,74 @@ public static class SpriteFx
                 if (dst[y * w + x].a > 60) { ax0 = Mathf.Min(ax0, x); ax1 = Mathf.Max(ax1, x); ay0 = Mathf.Min(ay0, y); ay1 = Mathf.Max(ay1, y); }
         if (ax1 >= 0) artBounds[sprite] = new RectInt(ax0, ay0, ax1 - ax0 + 1, ay1 - ay0 + 1);
         return sprite;
+    }
+
+    // 붉은 조준 원(Object_effect_1 첫 줄) 안쪽 채움을 고르게
+    // 원본은 안쪽 투명도가 네모난 덩어리로 져 있어, 옅은 부분을 걷어 내면 원 한가운데가 네모나게 뚫려 보임.
+    // 밝은 고리 선 안쪽의 어두운 채움만 가장자리 진하기에 맞춰 다시 칠한다 (고리·가시 그림은 그대로, 고리가 끊긴 프레임은 건드리지 않음)
+    private static void EvenCircleFill(Color32[] px, int w, int h)
+    {
+        const int rays = 32;
+        int x0 = w, x1 = -1, y0 = h, y1 = -1;
+        for (int i = 0; i < px.Length; i++)
+        {
+            Color32 c = px[i];
+            if (c.a <= 120 || Mathf.Max(c.r, Mathf.Max(c.g, c.b)) <= 200) continue;
+            int x = i % w, y = i / w;
+            if (x < x0) x0 = x; if (x > x1) x1 = x;
+            if (y < y0) y0 = y; if (y > y1) y1 = y;
+        }
+        if (x1 - x0 < 20 || y1 - y0 < 20) return;
+        float cx = (x0 + x1 + 1) * 0.5f, cy = (y0 + y1 + 1) * 0.5f, reach = Mathf.Max(x1 - x0, y1 - y0) * 0.5f;
+
+        // 가운데에서 밖으로 나가며 처음 만나는 고리 선까지의 거리 (방향마다)
+        float[] rad = new float[rays];
+        List<float> found = new List<float>();
+        for (int i = 0; i < rays; i++)
+        {
+            float th = Mathf.PI * 2f * i / rays, dx = Mathf.Cos(th), dy = Mathf.Sin(th);
+            for (float r = reach * 0.3f; r < reach; r += 1f)
+            {
+                int x = (int)(cx + dx * r), y = (int)(cy + dy * r);
+                if (x < 0 || y < 0 || x >= w || y >= h) break;
+                Color32 c = px[y * w + x];
+                if (c.a > 120 && Mathf.Max(c.r, Mathf.Max(c.g, c.b)) > 200) { rad[i] = r; found.Add(r); break; }
+            }
+        }
+        if (found.Count < rays * 2 / 3) return;
+        found.Sort();
+        float median = found[found.Count / 2];
+        for (int i = 0; i < rays; i++) if (rad[i] <= 0f) rad[i] = median;
+
+        // 픽셀마다 고리 선까지의 비율(0 = 가운데, 1 = 고리 선)과 가장자리 쪽 채움 진하기
+        float[] ratio = new float[px.Length];
+        double sum = 0;
+        int count = 0;
+        for (int i = 0; i < px.Length; i++)
+        {
+            float dx = i % w + 0.5f - cx, dy = i / w + 0.5f - cy;
+            float a = Mathf.Repeat(Mathf.Atan2(dy, dx), Mathf.PI * 2f) / (Mathf.PI * 2f) * rays;
+            int k = (int)a % rays;
+            float limit = Mathf.Lerp(rad[k], rad[(k + 1) % rays], a - Mathf.Floor(a));
+            float t = Mathf.Sqrt(dx * dx + dy * dy) / Mathf.Max(1f, limit);
+            ratio[i] = t;
+            Color32 c = px[i];
+            if (t > 0.6f && t < 0.9f && Mathf.Max(c.r, Mathf.Max(c.g, c.b)) < 150) { sum += c.a; count++; }
+        }
+        if (count == 0) return;
+        float edge = (float)(sum / count), center = Config != null ? Config.fxCircleFillCenter : 0.8f;
+        for (int i = 0; i < px.Length; i++)
+        {
+            float t = ratio[i];
+            if (t >= 1f) continue;
+            Color32 c = px[i];
+            float dark = Mathf.Clamp01((190f - Mathf.Max(c.r, Mathf.Max(c.g, c.b))) / 50f);   // 어두운 채움만 (밝은 고리·가시는 제외)
+            dark = dark * dark * (3f - 2f * dark) * Mathf.Clamp01((1f - t) / 0.08f);
+            if (dark <= 0f) continue;
+            float target = edge * Mathf.Lerp(center, 1f, t * t);
+            c.a = (byte)Mathf.Clamp(Mathf.Lerp(c.a, target, dark), 0f, 255f);
+            px[i] = c;
+        }
     }
 
     // ---------------------------------------------------------------
@@ -2069,14 +2139,67 @@ public static class SpriteFx
         if (fx != null) fx.GetComponent<SpriteFxAnimator>().SetDrift(back * 0.8f);
     }
 
+    // 원 둘레에서 바깥으로 밀려나는 먼지 (충격파 가장자리)
+    private static void RingDust(Vector3 center, float radius, int count, float size, float alpha)
+    {
+        float turn = Random.Range(0f, 360f);
+        for (int i = 0; i < count; i++)
+        {
+            float a = (turn + 360f * i / count) * Mathf.Deg2Rad;
+            Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+            Rect[] r = i % 2 == 0 ? SDust : SPuff;
+            GameObject fx = PlayTinted(Crop(S(r), r), center + d * radius * 0.75f, size * Random.Range(0.8f, 1.2f), Random.Range(12f, 16f),
+                new Color(1f, 1f, 1f, alpha), null, 0.12f, 1);
+            if (fx == null) continue;
+            fx.GetComponent<SpriteRenderer>().flipX = d.x < 0f;
+            fx.GetComponent<SpriteFxAnimator>().SetDrift(d * radius * 0.7f);
+        }
+    }
+
+    // 고리 그림을 원에 가깝게 세워서 재생 (시트의 고리는 납작한 타원)
+    private static GameObject RoundRing(Rect[] rects, Vector3 center, float diameter, float fps, Color color, int sortingOffset)
+    {
+        Sprite[] frames = Crop(S(rects), rects);
+        if (frames.Length == 0) return null;
+        Sprite mid = frames[Mathf.Min(3, frames.Length - 1)];
+        GameObject fx = PlayTinted(frames, center, ArtFit(mid, diameter), fps, color, null, 0.1f, sortingOffset);
+        if (fx != null) fx.GetComponent<SpriteFxAnimator>().stretchY = Mathf.Clamp(ArtAspect(mid) * 0.85f, 1f, 2.2f);
+        return fx;
+    }
+
+    // 랜스 강철의 영역: 창이 꽂히는 순간. 땅이 터지고 금이 가며, 충격 고리와 먼지가 범위 끝까지 퍼짐
+    public static void LanceImpact(Vector3 center, float radius, Color tint)
+    {
+        RoundRing(VCrater, center, radius * 2.2f, 16f, Color.white, Ground);
+        RoundRing(VShock, center, radius * 2.6f, 20f, new Color(tint.r, tint.g, tint.b, 1f), 3);
+        Sprite[] burst = Crop(S(VGround), VGround);
+        if (burst.Length > 3) Play(burst, center + Vector3.up * 0.1f, ArtFit(burst[3], radius * 1.5f), 20f, null, false, 0.1f, 2);
+        Sprite[] crack = Crop(S(VCrack), VCrack);
+        if (crack.Length > 3) PlayTinted(crack, center, ArtFit(crack[3], radius * 1.6f), 16f, new Color(tint.r, tint.g, tint.b, 0.9f), null, 0.2f, Ground);
+        RingDust(center, radius, 10, radius * 0.55f, 0.75f);
+        BoostSpark(center, radius * 0.5f);
+    }
+
+    // 랜스 강철의 영역 파장: 가운데에서 범위 끝으로 퍼지는 고리 + 가장자리 먼지 + 땅 금
+    public static void LanceWave(Vector3 center, float radius, Color tint)
+    {
+        RoundRing(VShock, center, radius * 2.3f, 22f, new Color(tint.r, tint.g, tint.b, 1f), 3);
+        RoundRing(VCrater, center, radius * 1.9f, 20f, new Color(1f, 1f, 1f, 0.8f), Ground);
+        Sprite[] crack = Crop(S(VCrack), VCrack);
+        if (crack.Length > 3) PlayTinted(crack, center, ArtFit(crack[3], radius * 1.3f), 18f, new Color(tint.r, tint.g, tint.b, 0.75f), null, 0.15f, Ground);
+        RingDust(center, radius, 8, radius * 0.4f, 0.6f);
+    }
+
     // 랜스 패링 성공: 반투명 방패 + 충격 고리 + 별 섬광 + 양옆 불꽃
     public static void Parry(Vector3 position, float size)
     {
-        PlayTinted(Crop(Sheet2, ShieldParry), position, size * 0.75f, 10f, new Color(1f, 1f, 1f, 0.5f), null, 0.25f, -1);
-        Play(Crop(S(VShock), VShock), position, size * 0.9f, 20f, null, false, 0.05f, -2);
-        Play(Crop(S(PStar), PStar), position, size * 0.6f, 24f, null, false, 0.04f, 6);
-        PlayDir(S(VDiagSpark), VDiagSpark, position + Vector3.left * size * 0.3f, Vector2.left, size * 0.4f, 22f, null, 0.04f, 5);
-        PlayDir(S(VDiagSpark), VDiagSpark, position + Vector3.right * size * 0.3f, Vector2.right, size * 0.4f, 22f, null, 0.04f, 5);
+        // 막아 낸 자리에서 별이 터지고 고리가 퍼짐 + 양옆 불꽃 + 옅은 발밑 먼지 (방패 그림은 쓰지 않음)
+        Play(Crop(S(StarBurstE3), StarBurstE3), position, size * 0.7f, 22f, null, false, 0.08f, 6);
+        RoundRing(VShock, position, size * 1.05f, 22f, new Color(1f, 1f, 1f, 0.85f), 4);
+        Play(Crop(S(PStar), PStar), position, size * 0.6f, 24f, null, false, 0.04f, 7);
+        PlayDir(S(VDiagSpark), VDiagSpark, position + Vector3.left * size * 0.3f, Vector2.left, size * 0.42f, 22f, null, 0.04f, 6);
+        PlayDir(S(VDiagSpark), VDiagSpark, position + Vector3.right * size * 0.3f, Vector2.right, size * 0.42f, 22f, null, 0.04f, 6);
+        RingDust(position + Vector3.down * 0.2f, size * 0.4f, 4, size * 0.18f, 0.4f);
     }
 
     // 랜스 돌진 모드 질주: 속도선 + 흙먼지 (이동 반대쪽)
@@ -2140,7 +2263,11 @@ public static class SpriteFx
         Sprite still = ring.Length > 3 ? ring[3] : (ring.Length > 0 ? ring[0] : null);
         if (still == null) return;
         SpriteFxAnimator a = Loop(new[] { still }, boss, Vector3.down * (top * 0.7f), 9f, 1f, duration, -1, Color.white);
-        if (a != null) a.steady = true;
+        if (a == null) return;
+        a.steady = true;
+        // 발밑 원이라 보스 몸 아래에 그림 (플레이어 층에 두면 보스 다리를 덮음)
+        SpriteRenderer ringRenderer = a.GetComponent<SpriteRenderer>();
+        if (renderer != null) { ringRenderer.sortingLayerID = renderer.sortingLayerID; ringRenderer.sortingOrder = renderer.sortingOrder - 1; }
     }
 
     // 화염 발사: 큰 불꽃 폭발
@@ -2166,18 +2293,24 @@ public static class SpriteFx
         BossDustBurst(boss.position + new Vector3(0f, -2.5f, 0f), 2.2f);
     }
 
-    // 보스 숨고르기 입김: 입 양옆에서 흰 김이 아래·바깥으로 퍼지며 사라짐
+    // 보스 포효·위압 파동: 몸에서 바닥을 타고 퍼지는 고리 + 발밑 양옆 먼지 (가만히 서서 소리만 지르는 것처럼 보이지 않게)
+    public static void BossRoarWave(Vector3 feet, float size)
+    {
+        // 바닥에 깔리는 고리라 보스 몸 아래에 그림 (위에 그리면 보스를 덮음)
+        BossDepthSort.Attach(RoundRing(VShock, feet, size, 18f, new Color(1f, 0.93f, 0.85f, 0.85f), 1), true);
+        BossDepthSort.Attach(RoundRing(VCrater, feet, size * 0.7f, 16f, new Color(1f, 1f, 1f, 0.7f), Ground), true);
+        BossStepDust(feet + Vector3.left * size * 0.22f, 1.3f, false);
+        BossStepDust(feet + Vector3.right * size * 0.22f, 1.3f, true);
+    }
+
+    // 보스 숨고르기 입김: 입 아래로 옅은 김 한 덩이가 천천히 내려가며 사라짐 (크고 진하면 콧바람처럼 보임)
     public static void BossBreath(Vector3 mouth, float size)
     {
-        for (int i = 0; i < 2; i++)
-        {
-            float side = i == 0 ? -1f : 1f;
-            GameObject fx = PlayTinted(Crop(S(SPuff), SPuff), mouth + new Vector3(side * size * 0.25f, 0f, 0f), size * Random.Range(0.85f, 1.1f),
-                Random.Range(8f, 10f), new Color(1f, 1f, 1f, 0.8f), null, 0.25f, 6);
-            if (fx == null) continue;
-            fx.GetComponent<SpriteRenderer>().flipX = side < 0f;
-            fx.GetComponent<SpriteFxAnimator>().SetDrift(new Vector3(side * size * 0.3f, -size * 0.3f, 0f));
-        }
+        GameObject fx = PlayTinted(Crop(S(SPuff), SPuff), mouth + Vector3.down * size * 0.25f, size * Random.Range(0.9f, 1.1f), 9f,
+            new Color(1f, 1f, 1f, 0.36f), null, 0.3f, 6);
+        if (fx == null) return;
+        fx.GetComponent<SpriteRenderer>().flipX = Random.value < 0.5f;
+        fx.GetComponent<SpriteFxAnimator>().SetDrift(new Vector3(Random.Range(-0.12f, 0.12f), -size * 0.4f, 0f));
     }
 
     // 땅 튀김 (보스 돌진 출발, 점프)
@@ -2190,9 +2323,11 @@ public static class SpriteFx
     // 착지: 큰 땅 터짐 + 흙먼지 + 붉은 기둥
     public static void LandingRing(Vector3 position, float size)
     {
+        // position = 보스 발 높이. 바닥에 붙는 먼지는 밑면이 평평해 몸통 높이에 두면 잘린 것처럼 보임
         Play(Crop(S(GroundBurstFrames), GroundBurstFrames), position, size, 20f, null, false, 0.25f, 1);
-        Play(Crop(S(DustPuff), DustPuff), position + Vector3.left * size * 0.3f, size * 0.5f, 10f, null, false, 0.2f, 0);
-        Play(Crop(S(DustPuff), DustPuff), position + Vector3.right * size * 0.3f, size * 0.5f, 10f, null, true, 0.2f, 0);
+        Play(Crop(S(DustPuff), DustPuff), position + new Vector3(-size * 0.3f, -0.15f, 0f), size * 0.5f, 10f, null, false, 0.2f, 0);
+        Play(Crop(S(DustPuff), DustPuff), position + new Vector3(size * 0.3f, -0.25f, 0f), size * 0.5f, 10f, null, true, 0.2f, 0);
+        RingDust(position + Vector3.up * 0.1f, size * 0.36f, 10, size * 0.17f, 0.8f);   // 둥근 먼지가 사방으로 밀려나며 바닥 선을 가림
         Play(Crop(S(RedPillar), RedPillar), position, size * 0.35f, 14f, null, false, 0.1f, 2);
     }
 

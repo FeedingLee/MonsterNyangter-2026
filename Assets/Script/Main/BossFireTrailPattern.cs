@@ -64,7 +64,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         GameObject warning = SpriteFx.Play(SpriteFx.Recut(warningFrames), at, width / warningRingFill,
             warningFrames != null && warningFrames.Length > 0 ? warningFrames.Length / Mathf.Max(0.05f, fireTrailDelay) : 12f,
             null, false, 0f, SpriteFx.Ground);
-        if (warning != null) { warning.name = "BossFireTrail_Warning"; plates.Add(warning); }
+        if (warning != null) { warning.name = "BossFireTrail_Warning"; plates.Add(warning); BossDepthSort.Attach(warning, true); }
         yield return Wait(fireTrailDelay, boss);
         if (warning != null) { plates.Remove(warning); Destroy(warning); }
         if (!boss.isBossLive) yield break;
@@ -74,7 +74,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         float fireFps = art != null ? art.groundFireFps : 14f;
         float fireFadeOut = art != null ? art.groundFireFadeOut : 0.45f;
         GameObject explosion = SpriteFx.Play(SpriteFx.Soften(fireFrames), at, width * explosionSizeMul, fireFps, null, false, fireFadeOut, 4);
-        if (explosion != null) { explosion.name = "BossFireTrail_Explosion"; plates.Add(explosion); }
+        if (explosion != null) { explosion.name = "BossFireTrail_Explosion"; plates.Add(explosion); BossDepthSort.Attach(explosion, false); }   // 보스 뒤쪽에서 터지면 보스에 가려짐
         if (InEllipse(PlayerPoint(), at)) HitPlayer();
     }
 

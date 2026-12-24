@@ -154,6 +154,37 @@ MonoBehaviour:
   colonySortingLayer: Enemy
   colonyNestSortingOrder: 1
   colonyHitboxScale: {x: 0.7, y: 0.6}
+  colonyDepthSort: 1
+  colonySortLineOffset: 0.25
+  markerRing: {fileID: 0}
+  markerPlateEdge: 0.05
+  markerPlateEdgeColor: {r: 0.45, g: 0.27, b: 0.14, a: 1}
+  markerRingColor: {r: 0.35, g: 0.2, b: 0.1, a: 0.45}
+  markerPlateColor: {r: 0.95, g: 0.84, b: 0.71, a: 1}
+  markerRimColor: {r: 0.27, g: 0.14, b: 0.07, a: 1}
+  markerBandRate: 0.92
+  markerPlateRate: 0.78
+  markerIconRate: 0.56
+  markerLabelRate: 0.27
+  markerArrowRate: 0.3
+  markerArrowGap: 0.68
+  markerArrowBob: 0.06
+  markerArrowOutline: {r: 0.25, g: 0.12, b: 0.05, a: 1}
+  markerShadowColor: {r: 0, g: 0, b: 0, a: 0.4}
+  markerShadowOffset: {x: 2, y: -4}
+  markerSpacing: 1.1
+  markerEdgePad: 0.85
+  markerColonyColor: {r: 1, g: 0.78, b: 0.25, a: 1}
+  markerMiniBossColor: {r: 0.9, g: 0.27, b: 0.2, a: 1}
+  markerBaseColor: {r: 0.4, g: 0.78, b: 0.42, a: 1}
+  rangeFillCenter: 0.05
+  rangeFillEdge: 0.3
+  rangeRimWidth: 0.028
+  rangeGlowWidth: 0.16
+  rangeGlowAlpha: 0.5
+  rangeInnerLineGap: 0.1
+  rangeInnerLineAlpha: 0.45
+  rangeAlphaScale: 2.2
   colonyShadowSize: {x: 2.6, y: 0.7}
   colonyShadowOffsetY: 0.9
   colonyBarSize: {x: 2.2, y: 0.22}
@@ -177,10 +208,8 @@ MonoBehaviour:
   colonyPanelSize: {x: 880, y: 96}
   colonyTextOutline: 2
   colonyWarningY: 60
-  colonyIndicatorArrowColor: {r: 1, g: 0.85, b: 0.2, a: 1}
-  colonyIndicatorFrameColor: {r: 1, g: 0.85, b: 0.35, a: 1}
-  colonyIndicatorBackColor: {r: 0.5, g: 0.04, b: 0.03, a: 1}
   colonyIndicatorAlpha: 1
+  colonyIndicatorIconScale: 0.95
   colonyIndicatorScale: 1.35
   colonyAppearText: "\uC5B4\uB514\uC120\uAC00 \uAD70\uB77D\uC774 \uB4F1\uC7A5\uD588\uB2E4\uB0E5!"
   colonyAppearColor: {r: 1, g: 0.88, b: 0.3, a: 1}
@@ -831,6 +860,7 @@ MonoBehaviour:
   eliteAuraColor: {r: 1, g: 0.45, b: 0.3, a: 0.95}
   fxHazeCut: 90
   fxBlackCut: 24
+  fxCircleFillCenter: 0.8
   fxGlowCut: 60
   effectFps: 16
   effectEdgeFeather: 6

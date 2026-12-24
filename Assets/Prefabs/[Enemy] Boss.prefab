@@ -234,7 +234,34 @@ MonoBehaviour:
   cycleMidCountMin: 1
   cycleMidCountMax: 2
   logCycle: 0
-  huffInterval: 1.5
+  bladeWindup: 0.35
+  bladeGhostInterval: 0.04
+  bladeGhostLife: 0.22
+  bladeTrailTime: 1.5
+  bladeGhostColor: {r: 0.8, g: 0.92, b: 1, a: 0.4}
+  stillFrameDelay: 0.12
+  stillFramePrefixes:
+  - Anjanath_move_
+  - Anjanath_tired_
+  breathInterval: 1.7
+  breathSize: 1.1
+  breathMouthDrop: 0.24
+  stillChestWiden: 0.02
+  stillBodyRise: 0.006
+  stillBreathPeriod: 3.6
+  tiredBreathScale: 1.3
+  blinkInterval: {x: 2.2, y: 4.5}
+  blinkTime: 0.13
+  walkStepsPerSecond: 1.2
+  dashReadyDustInterval: 0.57
+  poseFps: 12
+  dashPawFrom: 0
+  dashPawTo: 2
+  dashPawFps: 7
+  dashReadySnapTime: 0.45
+  breathRestRate: 0.22
+  pinTouchGap: 0.12
+  pinWallGap: 0.2
   shakeDuration: 0.3
   shakeWidth: 0.12
   auraScale: 6
@@ -262,6 +289,11 @@ MonoBehaviour:
   WaitReposition: 20
   afterDashGrace: 5
   landingWarnSize: 7
+  landingMarkDiameter: 5
+  landingMarkFlatten: 0.6
+  landingMarkColor: {r: 1, g: 0.28, b: 0.2, a: 0.9}
+  landingMarkPulse: 0.7
+  landingFxDrop: 2.3
   bossPattern: {fileID: 0}
   LBulletCount: 30
   LBossBulletDamage: 15
@@ -363,6 +395,11 @@ MonoBehaviour:
   headGap: 1.45
   keyDoneTint: {r: 0.55, g: 1, b: 0.55, a: 1}
   keyDoneText: {r: 0.1, g: 0.45, b: 0.1, a: 1}
+  roarWaveInterval: 0.55
+  roarWaveSize: 9
+  roarWaveShake: 0.03
+  roarPoseTime: 0.45
+  roarLoopFps: 3
 --- !u!114 &4776573034428181832
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -394,6 +431,11 @@ MonoBehaviour:
   aimColor: {r: 1, g: 0.15, b: 0.1, a: 0.85}
   lockColor: {r: 1, g: 1, b: 1, a: 0.95}
   beamColor: {r: 1, g: 0.55, b: 0.15, a: 0.9}
+  laserMouthOffset: {x: -0.3, y: -1.6}
+  laserShotStartScale: 0.3
+  laserShotGrowTime: 0.14
+  laserAimPoseFrame: 2
+  laserPoseFrame: 3
 --- !u!114 &5179233324172197578
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -475,8 +517,19 @@ MonoBehaviour:
   stompRoarTime: 0.8
   stompSpawnInterval: 0.3
   stompStepShake: 0.08
-  stompTrackRatio: 0
+  stompAimRatio: 0.4
+  stompAimLead: 0.25
+  stompAimSpread: 0.5
+  stompNearRange: {x: 1.6, y: 5}
   stompScreenMargin: 1.5
+  stompHeightRatio: 1
+  stompRingFill: 0.52
+  stompFillAlpha: 0.3
+  stompFillColor: {r: 1, g: 0.22, b: 0.15, a: 1}
+  stompLoopFps: 3
+  stompWaveEvery: 2
+  stompWaveSize: 6
+  stompRingFadeTime: 0.2
   stompDelay: 0.6
   stompRadius: 1.2
   stompDamage: 15
@@ -553,6 +606,9 @@ MonoBehaviour:
   firewallFps: 14
   firewallSizeMul: 1.05
   firewallSpacingMul: 1
+  firewallThickness: 1.7
+  firewallGlowWidth: 1.6
+  firewallGlowColor: {r: 1, g: 0.42, b: 0.08, a: 0.3}
   fireballFrames:
   - {fileID: -4571789556685749565, guid: d4784ae146b76664aa22aeb9c36dbe50, type: 3}
   - {fileID: 4930021486830864918, guid: d4784ae146b76664aa22aeb9c36dbe50, type: 3}
@@ -606,6 +662,11 @@ MonoBehaviour:
   - {fileID: -1031066659, guid: 0c247b519d41e9c4aa29f4d1133b56fa, type: 3}
   groundFireFps: 14
   groundFireFadeOut: 0.45
+  stunStarCount: 3
+  stunStarSize: 0.3
+  stunOrbitFlatten: 0.3
+  stunOrbitSpeed: 200
+  stunStarColor: {r: 1, g: 0.97, b: 0.85, a: 0.92}
   stunFrames:
   - {fileID: -494606511, guid: 3f3eb0b83655d234eb23b6eaf1c6756d, type: 3}
   - {fileID: -1194253554, guid: 3f3eb0b83655d234eb23b6eaf1c6756d, type: 3}
@@ -615,7 +676,14 @@ MonoBehaviour:
   stunSizePlayer: 1.8
   stunOffsetPlayer: 0.15
   stunSizeBoss: 3
-  stunOffsetBoss: -0.6
+  stunBossHeadDrop: 0.3
+  dashReadyFrames:
+  - {fileID: -959359964, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 6960721, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: -958254857, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 2090457350, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 74808052, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 189636684, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
   eyesClosedFrames:
   - {fileID: -1654444719, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
   - {fileID: -388138448, guid: cc61934e83d758e4894ff02ff5992960, type: 3}

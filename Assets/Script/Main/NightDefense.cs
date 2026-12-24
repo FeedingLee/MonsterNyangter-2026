@@ -47,7 +47,7 @@ public class NightDefense : MonoBehaviour
     private float barWidth;                                  // 기지 체력 게이지 너비 (판 너비에서 계산)                           // 채움 너비만큼 잘라 보이는 마스크 (바 그림은 늘 전체 크기)
     private Text barLabel;
     private Text prepText;
-    private RectTransform baseArrow;
+    private EdgeMarker baseMarker;           // 기지 방향 표시 (군락·중간보스와 같은 모양)
     private RectTransform canvasRect;
 
     private void Awake()
@@ -607,16 +607,10 @@ public class NightDefense : MonoBehaviour
         bossNoticeIcon.rectTransform.anchoredPosition = new Vector2(textW * 0.5f + 10f + config.bossUnitIconSize * 0.5f - iconW * 0.5f, 0f);
         bossNoticeRoot.gameObject.SetActive(false);
 
-        // 기지 방향 표시: 나침반 고리 + 바깥쪽 화살표 (중간보스 위치 표시와 같은 그림)
-        Image ring = RunUI.Icon("Base Arrow", canvas.transform, mb != null ? mb.indicatorFrame : null, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 64f);
-        ring.enabled = ring.sprite != null;
-        RunUI.Label("Text", ring.transform, "기지", 18, Color.white, TextAnchor.MiddleCenter, new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(64f, 30f), 2f);
-        Image arrow = RunUI.Icon("Arrow", ring.transform, mb != null ? mb.indicatorArrow : null, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * 28f);
-        arrow.preserveAspect = true;
-        arrow.color = new Color(1f, 0.85f, 0.4f, 1f);
-        arrow.enabled = arrow.sprite != null;
-        baseArrow = ring.rectTransform;
-        baseArrow.gameObject.SetActive(false);
+        // 기지 방향 표시: 군락·중간보스와 같은 모양 (EdgeMarker), 테두리 색만 초록, 가운데 글자 '기지'
+        baseMarker = EdgeMarker.Create("Base Arrow", canvas.transform, 72f, RunConfig.Instance.markerBaseColor);
+        baseMarker.SetLabel("기지");
+        baseMarker.Show(false);
     }
 
     private void UpdateUi()
@@ -661,27 +655,8 @@ public class NightDefense : MonoBehaviour
     private void UpdateBaseArrow(DayNightCycle dn)
     {
         Camera cam = Camera.main;
-        bool show = false;
-        if (dn != null && cam != null && Time.timeScale > 0f)
-        {
-            Vector3 vp = cam.WorldToViewportPoint(dn.MapCenter);
-            show = vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f;
-            if (show)
-            {
-                Vector2 half = canvasRect.rect.size * 0.5f - new Vector2(60f, 60f);
-                Vector2 dir = new Vector2(vp.x - 0.5f, vp.y - 0.5f);
-                float scale = Mathf.Min(half.x / Mathf.Max(0.0001f, Mathf.Abs(dir.x * canvasRect.rect.width)), half.y / Mathf.Max(0.0001f, Mathf.Abs(dir.y * canvasRect.rect.height)));
-                Vector2 pos = new Vector2(dir.x * canvasRect.rect.width, dir.y * canvasRect.rect.height) * scale;
-                baseArrow.anchoredPosition = pos;
-                Transform arrow = baseArrow.Find("Arrow");
-                if (arrow != null)
-                {
-                    float angle = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-                    arrow.localRotation = Quaternion.Euler(0f, 0f, angle - 90f);   // 그림은 위쪽 화살표
-                    ((RectTransform)arrow).anchoredPosition = (Vector2)(Quaternion.Euler(0f, 0f, angle) * Vector2.right) * 44f;
-                }
-            }
-        }
-        if (baseArrow.gameObject.activeSelf != show) baseArrow.gameObject.SetActive(show);
+        bool show = dn != null && cam != null && Time.timeScale > 0f && EdgeMarker.OffScreen(cam, dn.MapCenter);
+        if (show) baseMarker.Place(cam, canvasRect, dn.MapCenter, 1f);
+        baseMarker.Show(show);
     }
 }

@@ -68,9 +68,23 @@ public class BossPattern : MonoBehaviour
     [Header("제자리 연출")]
     [Min(0f)] public float stillFrameDelay = 0.12f; // 이 시간 동안 위치가 그대로면 서 있는 그림으로 고정 (제자리에서 다리가 움직이지 않게)
     public string[] stillFramePrefixes = { "Anjanath_move_", "Anjanath_tired_" }; // 걷는 그림 이름 앞부분 (이 그림들만 첫 장 '00'으로 고정)
-    [Min(0.05f)] public float breathInterval = 0.9f; // 숨고르기 입김 간격
-    [Min(0.1f)] public float breathSize = 2.4f; // 숨고르기 입김 크기 (월드)
+    [Min(0.05f)] public float breathInterval = 1.7f; // 숨고르기 입김 간격
+    [Min(0.1f)] public float breathSize = 1.1f; // 숨고르기 입김 크기 (월드)
     [Range(0f, 0.5f)] public float breathMouthDrop = 0.24f; // 입 위치: 그림 가운데에서 그림 높이의 이 비율만큼 아래
+    [Range(0f, 0.2f)] public float stillChestWiden = 0.035f; // 서 있는 동안 숨쉬기: 몸통이 옆으로 넓어지는 정도 (그림 폭 대비, 발과 머리 끝은 그대로)
+    [Range(0f, 0.1f)] public float stillBodyRise = 0.009f; // 서 있는 동안 숨쉬기: 몸통이 위로 올라가는 정도 (그림 높이 대비)
+    [Min(0.2f)] public float stillBreathPeriod = 2.8f; // 숨 한 번 주기 (초)
+    [Min(1f)] public float tiredBreathScale = 1.4f; // 숨고르기 중에는 숨이 이 배율만큼 빠름
+    public Vector2 blinkInterval = new Vector2(2.2f, 4.5f); // 서 있는 동안 눈 깜빡임 간격 범위 (초)
+    [Min(0f)] public float blinkTime = 0.13f; // 눈을 감고 있는 시간 (0이면 깜빡이지 않음)
+    [Min(0.1f)] public float walkStepsPerSecond = 1.2f; // 걷는 애니가 기본 속도일 때 1초에 딛는 걸음 수 (발 구르기 속도를 맞출 때 기준)
+    [Min(0f)] public float dashReadyDustInterval = 0.6f; // 돌진 준비 동안 발밑 먼지가 이는 간격 (0이면 없음)
+    [Min(1f)] public float poseFps = 12f; // 자세 그림을 넘기는 빠르기 (초당 장수). 자세를 잡을 때·풀 때 사이 그림을 이 속도로 지나가 애니메이션처럼 보임
+    [Min(0)] public int dashPawFrom = 0; // 돌진 준비 '땅 긁기' 반복: 준비 그림 이 번호부터
+    [Min(0)] public int dashPawTo = 2; // 이 번호까지 왕복 (머리를 낮췄다 드는 3장. 귀를 세운 그림은 넣지 않음: 반복에 넣으면 깜빡거림)
+    [Min(1f)] public float dashPawFps = 7f; // 땅 긁기 반복 빠르기 (초당 장수)
+    [Min(0f)] public float dashReadySnapTime = 0.45f; // 돌진 직전 이 시간 동안 귀를 세운 마지막 자세로 넘어감 (곧 달려온다는 신호)
+    [Range(0f, 0.5f)] public float breathRestRate = 0.22f; // 숨쉬기: 숨을 내쉰 뒤 쉬는 구간 비율 (쉼 없이 부풀면 심장이 뛰는 것처럼 보임)
     [Header("플레이어를 벽으로 밀지 않기")]
     [Min(0f)] public float pinTouchGap = 0.12f; // 보스와 플레이어 사이가 이 거리 안이면 닿은 것으로 봄
     [Min(0f)] public float pinWallGap = 0.2f; // 플레이어가 밀리는 쪽으로 이 거리 안에 벽이 있으면 보스가 더 나아가지 않음
@@ -100,6 +114,8 @@ public class BossPattern : MonoBehaviour
     private IBossPattern previousPattern;
     private readonly System.Collections.Generic.List<IBossPattern> patterns = new System.Collections.Generic.List<IBossPattern>();
     public int Phase => phase;
+    public SpriteRenderer Body => spriter;                 // 보스 그림 (바닥 이펙트 앞뒤 정렬 기준)
+    public float FeetY => transform.position.y - 2.5f;     // 발 높이 (이펙트가 이보다 위에 있으면 보스 뒤)
     public System.Collections.Generic.IReadOnlyList<IBossPattern> Patterns => patterns;
 
     private void Awake()
@@ -151,6 +167,10 @@ public class BossPattern : MonoBehaviour
         anim.SetBool("isBossDash", false);
         anim.SetBool("isBossDashReady", false);
         anim.SetBool("isBossTired", false);
+        anim.speed = 1f;
+        stepApplied = false;
+        nextBlink = Time.time + 2f;
+        HitFeedback.RegisterBoss(spriter);                   // 보스는 피격 플래시·찌그러짐을 약하게
 
         // 이미 나와 있는 잡몹과 충돌하지 않도록 설정 (이후 스폰되는 잡몹은 Enemy.OnEnable에서 처리)
         Current = this;
@@ -214,11 +234,13 @@ public class BossPattern : MonoBehaviour
         if (targetCollider == null || dir == Vector2.zero) return false;
         if (Vector2.Dot(targetRigid.position - BossRigid.position, dir) <= 0f) return false;
         if (coll.Distance(targetCollider).distance > pinTouchGap) return false;
-        int n = targetRigid.Cast(dir, pinHits, step + pinWallGap);
+        // 몸 충돌체만, 통과 영역(트리거)은 빼고 확인 (플레이어에는 재배치용 큰 영역 충돌체도 붙어 있어 전부 던지면 멀리 있는 벽까지 걸림)
+        ContactFilter2D filter = new ContactFilter2D { useTriggers = false, useLayerMask = true, layerMask = Physics2D.GetLayerCollisionMask(targetCollider.gameObject.layer) };
+        int n = targetCollider.Cast(dir, filter, pinHits, step + pinWallGap, true);
         for (int i = 0; i < n; i++)
         {
             Collider2D c = pinHits[i].collider;
-            if (c != null && !c.isTrigger && c.CompareTag("Wall")) { PinnedStopCount++; return true; }
+            if (c != null && c.CompareTag("Wall")) { PinnedStopCount++; return true; }
         }
         return false;
     }
@@ -230,7 +252,8 @@ public class BossPattern : MonoBehaviour
             if (breathing) { yield return StartCoroutine(Breather()); continue; }
             // 패턴 간격 (지정 실행이 들어오면 대기를 끊고 바로 실행)
             float wait = patternInterval * (phase == 2 ? enrageIntervalMul : 1f), waited = 0f;
-            while (waited < wait && manualIndex < 0) { waited += Time.deltaTime; yield return null; }
+            while (waited < wait && manualIndex < 0 && !breathing) { waited += Time.deltaTime; yield return null; }
+            if (breathing) continue;                         // 테스트 모드 '보스 숨고르기 시작': 간격 대기 중이면 바로 숨고르기
             if (manualIndex >= 0)
             {
                 // 테스트 모드 지정 실행: 사이클 위치·횟수는 그대로, 한 번에 하나만
@@ -300,7 +323,7 @@ public class BossPattern : MonoBehaviour
         // 숨고르기 표시: 눈 감은 그림(LateUpdate에서 같은 이름 프레임으로 바꿈) + 머리 위 기절 별
         eyesClosed = true;
         BossFxArt art = GetComponent<BossFxArt>();
-        SpriteFx.Stop(breatherStun);
+        DizzyStars.Stop(breatherStun);
         breatherStun = art != null ? art.StunOn(transform, true) : null;
         breatherFrame = Time.frameCount;
         while (isBossLive && t < (phase == 2 ? enrageBreatherMaxTime : breatherMaxTime) && breatherDamage < (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage))
@@ -310,7 +333,7 @@ public class BossPattern : MonoBehaviour
             yield return null;
         }
         eyesClosed = false;
-        SpriteFx.Stop(breatherStun); breatherStun = null;
+        DizzyStars.Stop(breatherStun); breatherStun = null;
 
         // 피해 누적으로 풀렸으면 짧게 몸 털기 (좌우로 흔든 뒤 제자리)
         if (breatherDamage >= (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage) && isBossLive)
@@ -344,6 +367,149 @@ public class BossPattern : MonoBehaviour
     private readonly System.Collections.Generic.Dictionary<string, Sprite> seenFrames = new System.Collections.Generic.Dictionary<string, Sprite>();
     public bool StillFrameShown { get; private set; }   // 확인용: 이번 프레임에 서 있는 그림으로 고정했는지
 
+    private bool breathApplied;
+    private float breathClock;
+
+    // 서 있는 그림으로 고정된 동안만: 발과 머리 끝은 그대로 두고 몸통이 아주 조금 넓어졌다 줄어 숨쉬는 것처럼 (셰이더에서 그림 안쪽만 움직임)
+    // 들이쉼 → 내쉼 → 잠깐 쉼 순서라 일정하게 뛰는 것처럼 보이지 않음. 패턴 자세를 잡는 동안에는 하지 않음
+    private void BreatheWhenStill()
+    {
+        Sprite s = spriter.sprite;
+        if (!StillFrameShown || posing || s == null || (stillChestWiden <= 0f && stillBodyRise <= 0f))
+        {
+            if (breathApplied) { HitFeedback.ClearBreath(spriter); breathApplied = false; breathClock = 0f; }
+            return;
+        }
+        breathClock += Time.deltaTime * (breathing ? tiredBreathScale : 1f);
+        float phase = Mathf.Repeat(breathClock / Mathf.Max(0.2f, stillBreathPeriod), 1f);
+        float inhale = 0.4f, exhaleEnd = 1f - Mathf.Clamp(breathRestRate, 0f, 0.5f);
+        float k = phase < inhale ? Mathf.SmoothStep(0f, 1f, phase / inhale)
+            : phase < exhaleEnd ? 1f - Mathf.SmoothStep(0f, 1f, (phase - inhale) / Mathf.Max(0.01f, exhaleEnd - inhale))
+            : 0f;
+        Rect tr = s.textureRect;
+        float tw = s.texture.width, th = s.texture.height;
+        HitFeedback.SetBreath(spriter, new Vector4(tr.xMin / tw, tr.yMin / th, tr.xMax / tw, tr.yMax / th), new Vector2(stillChestWiden * k, stillBodyRise * k));
+        breathApplied = true;
+    }
+
+    // 서 있는 동안 가끔 눈을 깜빡임 (눈 감은 그림을 잠깐 씀)
+    private float nextBlink, blinkEnd;
+    private bool Blinking()
+    {
+        if (!StillFrameShown || blinkTime <= 0f) return false;
+        if (Time.time >= nextBlink)
+        {
+            blinkEnd = Time.time + blinkTime;
+            nextBlink = Time.time + Random.Range(Mathf.Min(blinkInterval.x, blinkInterval.y), Mathf.Max(blinkInterval.x, blinkInterval.y));
+        }
+        return Time.time < blinkEnd;
+    }
+
+    // 패턴 자세: 준비 그림 6장(0 머리 낮춤 → 1·2 머리를 들며 기울임 → 3 코가 빛남 → 4·5 귀를 세움)을 실제 애니메이션처럼 넘김.
+    // 패턴이 매 프레임 '어느 자세'(ShowPose) 또는 '어느 구간 왕복'(LoopPose)을 알려 주면, 지금 그림에서 그 자세까지
+    // 사이 그림을 poseFps 속도로 차례로 지나간 뒤 그 자세로 멈춰 있음. 알려 주기를 멈추면 같은 속도로 서 있는 그림까지 되돌아감.
+    // (그림을 띄엄띄엄 한 장씩 오래 보이면 프레임이 끊겨 보이고, 두 장을 겹치면 잔상, 몸을 부풀리면 심장처럼 보여서 이 방식으로 정함)
+    private int poseStamp = -10;
+    private float poseTarget, poseValue;
+    private bool poseLoop, posing;
+    private int loopFrom, loopTo;
+    private float loopFps, loopClock;
+    private BossFxArt fxArt;
+    public bool PoseActive => Time.frameCount - poseStamp <= 1;
+    public string DashReadyShown { get; private set; }   // 확인용: 이번 프레임에 쓴 자세 그림 이름
+
+    public void ShowPose(float frame)
+    {
+        poseTarget = Mathf.Max(0f, frame);
+        poseLoop = false;
+        poseStamp = Time.frameCount;
+    }
+
+    // from~to 그림을 fps 속도로 왕복 (from → to → from …)
+    public void LoopPose(int from, int to, float fps)
+    {
+        if (!poseLoop || loopFrom != from || loopTo != to) loopClock = 0f;
+        loopFrom = Mathf.Min(from, to);
+        loopTo = Mathf.Max(from, to);
+        loopFps = fps;
+        poseLoop = true;
+        poseStamp = Time.frameCount;
+    }
+
+    // 돌진 준비 (돌진·광폭 연속 돌진 공용): 머리를 낮췄다 드는 그림을 왕복하며 땅을 긁다가, 출발 직전 귀를 세움
+    public void ShowDashReady(float elapsed, float total)
+    {
+        if (elapsed < total - dashReadySnapTime) LoopPose(dashPawFrom, dashPawTo, dashPawFps);
+        else ShowPose(5f);
+    }
+
+    private void ApplyPose()
+    {
+        DashReadyShown = null;
+        if (fxArt == null) fxArt = GetComponent<BossFxArt>();
+        Sprite[] f = fxArt != null ? fxArt.dashReadyFrames : null;
+        if (f == null || f.Length == 0 || !isBossLive || spriter.sprite == null) { posing = false; return; }
+        if (PoseActive)
+        {
+            if (poseLoop)
+            {
+                // 지금 그림이 구간 밖이면 먼저 구간 시작까지 이동한 뒤 왕복
+                if (!posing || poseValue < loopFrom - 0.5f || poseValue > loopTo + 0.5f)
+                {
+                    poseValue = Mathf.MoveTowards(posing ? poseValue : 0f, loopFrom, poseFps * Time.deltaTime);
+                    loopClock = 0f;
+                }
+                else
+                {
+                    loopClock += loopFps * Time.deltaTime;
+                    int span = Mathf.Max(1, loopTo - loopFrom), step = Mathf.FloorToInt(loopClock) % (span * 2);
+                    poseValue = loopFrom + (step <= span ? step : span * 2 - step);
+                }
+            }
+            else
+            {
+                poseValue = Mathf.MoveTowards(posing ? poseValue : 0f, poseTarget, poseFps * Time.deltaTime);
+            }
+            posing = true;
+        }
+        else if (posing)
+        {
+            // 패턴이 끝남: 애니메이터가 서기·걷기 그림이면 서 있는 그림까지 되돌아가고,
+            // 아직 준비 동작 그림이면(돌진 출발 직전: 달리는 그림으로 넘어가기 전 잠깐) 마지막 자세를 그대로 둠 (귀가 내려갔다 다시 서며 깜빡이지 않게),
+            // 그 밖의 동작(달리기 등)으로 넘어갔으면 바로 넘김
+            string now = spriter.sprite.name;
+            bool standing = false;
+            if (stillFramePrefixes != null)
+                foreach (string prefix in stillFramePrefixes) if (!string.IsNullOrEmpty(prefix) && now.StartsWith(prefix)) standing = true;
+            string first = f[0] != null ? f[0].name : "";
+            bool readyClip = first.Length > 2 && now.StartsWith(first.Substring(0, first.Length - 2));
+            if (standing) poseValue = Mathf.MoveTowards(poseValue, 0f, poseFps * Time.deltaTime);
+            if ((!standing && !readyClip) || (standing && poseValue <= 0.01f)) { posing = false; loopClock = 0f; }
+        }
+        if (!posing) return;
+        Sprite s = f[Mathf.Clamp(Mathf.RoundToInt(poseValue), 0, f.Length - 1)];
+        if (s == null) return;
+        spriter.sprite = s;
+        DashReadyShown = s.name;
+    }
+
+    // 제자리 발 구르기 (연속 발자국 찍기): 걷는 애니를 멈추지 않고, 한 걸음이 발자국 간격과 맞게 빠르기를 올림. 패턴이 매 프레임 알려 줌
+    private int stepStamp = -10;
+    private float stepAnimSpeed = 1f;
+    private bool stepApplied;
+    public bool Stepping => Time.frameCount - stepStamp <= 1;
+    public void StepInPlace(float stepsPerSecond)
+    {
+        stepStamp = Time.frameCount;
+        stepAnimSpeed = Mathf.Clamp(stepsPerSecond / Mathf.Max(0.1f, walkStepsPerSecond), 0.5f, 5f);
+    }
+
+    private void ApplyStepSpeed()
+    {
+        if (Stepping) { anim.speed = stepAnimSpeed; stepApplied = true; }
+        else if (stepApplied) { anim.speed = 1f; stepApplied = false; }
+    }
+
     private void HoldStillFrame()
     {
         StillFrameShown = false;
@@ -353,7 +519,7 @@ public class BossPattern : MonoBehaviour
         if (cur.texture == bodyTexture) seenFrames[cur.name] = cur;   // 애니메이터가 고른 원본 그림만 기억 (눈 감은 그림은 이름이 같아 제외)
         Vector2 pos = transform.position;
         if ((pos - lastSeenPos).sqrMagnitude > 0.000001f) { lastSeenPos = pos; lastMoveTime = Time.time; }
-        if (!isBossLive || Time.time - lastMoveTime < stillFrameDelay || stillFramePrefixes == null) return;
+        if (!isBossLive || Stepping || Time.time - lastMoveTime < stillFrameDelay || stillFramePrefixes == null) return;
         foreach (string prefix in stillFramePrefixes)
         {
             if (string.IsNullOrEmpty(prefix) || !cur.name.StartsWith(prefix)) continue;
@@ -363,7 +529,7 @@ public class BossPattern : MonoBehaviour
     }
 
     private bool eyesClosed;   // 숨고르기 중 눈 감은 그림으로 바꿈
-    private SpriteFxAnimator breatherStun;   // 숨고르기 머리 위 기절 별
+    private DizzyStars breatherStun;   // 숨고르기 머리 위 기절 별
     private int breatherFrame = -10;         // 숨고르기 루프가 마지막으로 돈 프레임 (코루틴이 중간에 끊겨도 눈·별이 남지 않게)
     public bool BreatherStunShown => breatherStun != null;   // 확인용
     private System.Collections.Generic.Dictionary<string, Sprite> eyesClosedMap;
@@ -375,18 +541,24 @@ public class BossPattern : MonoBehaviour
         EyesClosedShown = false;
         if ((eyesClosed || breatherStun != null) && Time.frameCount - breatherFrame > 2)
         {
-            eyesClosed = false; SpriteFx.Stop(breatherStun); breatherStun = null;   // 숨고르기가 공격 중단·사망 등으로 끊김
+            eyesClosed = false; DizzyStars.Stop(breatherStun); breatherStun = null;   // 숨고르기가 공격 중단·사망 등으로 끊김
         }
+        ApplyStepSpeed();
         HoldStillFrame();
-        if (!eyesClosed || !isBossLive || spriter.sprite == null) return;
-        if (eyesClosedMap == null)
+        ApplyPose();
+        bool blink = !eyesClosed && Blinking();
+        if ((eyesClosed || blink) && isBossLive && spriter.sprite != null)
         {
-            eyesClosedMap = new System.Collections.Generic.Dictionary<string, Sprite>();
-            BossFxArt art = GetComponent<BossFxArt>();
-            if (art != null && art.eyesClosedFrames != null)
-                foreach (Sprite s in art.eyesClosedFrames) if (s != null) eyesClosedMap[s.name] = s;
+            if (eyesClosedMap == null)
+            {
+                eyesClosedMap = new System.Collections.Generic.Dictionary<string, Sprite>();
+                BossFxArt art = GetComponent<BossFxArt>();
+                if (art != null && art.eyesClosedFrames != null)
+                    foreach (Sprite s in art.eyesClosedFrames) if (s != null) eyesClosedMap[s.name] = s;
+            }
+            if (eyesClosedMap.TryGetValue(spriter.sprite.name, out Sprite closed)) { spriter.sprite = closed; EyesClosedShown = true; }
         }
-        if (eyesClosedMap.TryGetValue(spriter.sprite.name, out Sprite closed)) { spriter.sprite = closed; EyesClosedShown = true; }
+        BreatheWhenStill();   // 이번 프레임 그림(눈 감은 시트일 수도 있음)이 정해진 뒤에 셰이더 값을 넣음
     }
 
     private sealed class BuiltinPattern : IBossPattern
@@ -430,10 +602,19 @@ public class BossPattern : MonoBehaviour
         IsBossDashing = true; isBossAttacking = true; anim.SetBool("isBossDashReady", true); AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling); SpriteFx.BossWarning(transform, BossDashDelay);
         // 예고: 케스킹 돌진과 같은 화살표 줄이 예고 동안 플레이어 쪽을 따라감 (돌진 방향은 예고가 끝날 때 정함)
         BossWarnLine warn = BossWarnLine.Create(BossRigid.position, Vector2.right, DashSpeed * dashTime, dashWarnWidth, BossDashDelay, spriter);
-        float t = 0f;
+        float t = 0f, dust = dashReadyDustInterval * 0.5f;
+        int foot = 0;
         while (t < BossDashDelay && isBossLive)
         {
             if (warn != null) warn.Set(BossRigid.position, (TargetPosition - BossRigid.position), DashSpeed * dashTime);
+            ShowDashReady(t, BossDashDelay);                    // 땅을 긁다가 출발 직전 귀를 세움
+            dust += Time.deltaTime;
+            if (dashReadyDustInterval > 0f && dust >= dashReadyDustInterval)
+            {
+                dust = 0f;
+                SpriteFx.BossStepDust(transform.position + new Vector3(foot % 2 == 0 ? -1.2f : 1.2f, -2.5f, 0f), 1.3f, foot % 2 == 1);   // 발밑에서 번갈아 이는 먼지
+                foot++;
+            }
             t += Time.deltaTime;
             yield return null;
         }

@@ -7,6 +7,7 @@ public enum HitGrade { Weak, Strong, Max }
 // 타격 등급 연출 (수치는 WeaponSynergyData '타격감' 인스펙터)
 // - 맞은 대상의 흰색 플래시·찌그러짐: 몬스터·중간보스·보스·둥지의 TakeDamage에서 Play(약타, 위치, 대상)
 // - 히트스톱·화면 흔들림: 공격 1회당 첫 적중 때 1번 Play(강타·극타, 위치)
+[DefaultExecutionOrder(9000)]   // 다른 스크립트가 이번 프레임 그림을 정한 뒤에 셰이더 값을 넣음 (화면 흔들림 10000보다는 먼저)
 public class HitFeedback : MonoBehaviour
 {
     private static HitFeedback instance;
@@ -110,6 +111,65 @@ public class HitFeedback : MonoBehaviour
         }
     }
 
+    private static readonly int BreathRectId = Shader.PropertyToID("_BreathRect");
+    private static readonly int BreathId = Shader.PropertyToID("_Breath");
+    private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
+
+    // 메인 보스 몸: 플래시·찌그러짐을 배율만큼 줄임 (bossFlashRate, bossSquashRate)
+    private static SpriteRenderer bossBody;
+    public static void RegisterBoss(SpriteRenderer body) { bossBody = body; }
+
+    // 숨쉬기 (보스가 서 있을 때): 같은 셰이더로 몸통만 조금 넓어지고 올라감. 피격 연출과 함께 써도 서로 지우지 않게 여기서 한데 모아 넣음
+    private class Idle { public Vector4 rect; public Vector2 amount; }
+    private readonly Dictionary<SpriteRenderer, Idle> idles = new Dictionary<SpriteRenderer, Idle>();
+
+    public static bool Animating(SpriteRenderer target)
+    {
+        return instance != null && target != null && instance.bodies.TryGetValue(target, out Body body)
+            && Time.time - body.start < Mathf.Max(Data.flashTime, Data.squashTime);
+    }
+
+    // uvRect: 그림의 UV 영역 (u최소, v최소, u최대, v최대), amount: 몸통 넓어짐·올라감 (그림 크기 대비)
+    public static void SetBreath(SpriteRenderer target, Vector4 uvRect, Vector2 amount)
+    {
+        if (target == null) return;
+        HitFeedback fb = Instance;
+        if (!fb.idles.TryGetValue(target, out Idle idle)) fb.idles[target] = idle = new Idle();
+        idle.rect = uvRect;
+        idle.amount = amount;
+        if (!Animating(target)) fb.Write(target, 0f, Vector4.zero);
+    }
+
+    public static void ClearBreath(SpriteRenderer target)
+    {
+        if (target == null || instance == null) return;
+        if (instance.idles.Remove(target) && !Animating(target) && target.HasPropertyBlock()) target.SetPropertyBlock(null);
+    }
+
+    // 셰이더 값 넣기. 블록은 매번 새로 채우고 지금 그림의 텍스처를 꼭 함께 넣음
+    // (텍스처 없이 넣으면 그림 전체가 흰 판으로 그려짐. 그림에서 읽어 온 블록을 다시 쓰면 텍스처가 빠져 있거나 옛 시트의 것일 때가 있음)
+    private void Write(SpriteRenderer target, float flash, Vector4 squash)
+    {
+        if (block == null) block = new MaterialPropertyBlock();
+        block.Clear();
+        if (target.sprite != null) block.SetTexture(MainTexId, target.sprite.texture);
+        block.SetFloat(FlashId, flash);
+        block.SetVector(SquashId, squash);
+        if (idles.TryGetValue(target, out Idle idle))
+        {
+            block.SetVector(BreathRectId, idle.rect);
+            block.SetVector(BreathId, idle.amount);
+        }
+        target.SetPropertyBlock(block);
+    }
+
+    // 피격 연출이 끝났을 때: 숨쉬기 중이면 그 값만 남기고, 아니면 전부 지움
+    private void Restore(SpriteRenderer target)
+    {
+        if (idles.ContainsKey(target)) Write(target, 0f, Vector4.zero);
+        else if (target.HasPropertyBlock()) target.SetPropertyBlock(null);
+    }
+
     private void UpdateBodies()
     {
         if (bodies.Count == 0)
@@ -132,18 +192,16 @@ public class HitFeedback : MonoBehaviour
             float t = Time.time - pair.Value.start;
             if (paused || t >= effect)
             {
-                if (r.HasPropertyBlock()) r.SetPropertyBlock(null);
+                Restore(r);
                 if (paused || t >= d.flashMinInterval) finished.Add(r);
                 continue;
             }
 
             float flash = t < d.flashTime ? d.flashStrength * (1f - t / d.flashTime) : 0f;   // 옅게 밝아졌다가 서서히 원래 색으로
             float k = d.squashTime > 0f ? 1f - Mathf.Clamp01(t / d.squashTime) : 0f;   // 바로 찌그러졌다가 서서히 복원
+            if (r == bossBody) { flash *= d.bossFlashRate; k *= d.bossSquashRate; }   // 보스는 약하게
             Bounds b = r.bounds;
-            r.GetPropertyBlock(block);
-            block.SetFloat(FlashId, flash);
-            block.SetVector(SquashId, new Vector4(b.center.x, b.min.y, (d.squashScale.x - 1f) * k, (d.squashScale.y - 1f) * k));   // 발밑 기준
-            r.SetPropertyBlock(block);
+            Write(r, flash, new Vector4(b.center.x, b.min.y, (d.squashScale.x - 1f) * k, (d.squashScale.y - 1f) * k));   // 발밑 기준
         }
         foreach (SpriteRenderer r in finished)
         {

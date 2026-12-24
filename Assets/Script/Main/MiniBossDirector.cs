@@ -82,10 +82,7 @@ public class MiniBossDirector : MonoBehaviour
 
     // UI
     private Canvas canvas;
-    private readonly List<Image> indicators = new List<Image>();
-    private readonly List<Image> indicatorIcons = new List<Image>();
-    private readonly List<Image> indicatorArrows = new List<Image>();
-    private Sprite circleSprite;
+    private readonly List<EdgeMarker> markers = new List<EdgeMarker>();   // 화면 밖 중간보스 방향 표시
 
     // 새 판 시작 시 (GameManager.GameStart)
     public static void Begin()
@@ -117,7 +114,6 @@ public class MiniBossDirector : MonoBehaviour
         config = MiniBossConfig.Instance;
         canvas = RunUI.CreateCanvas("Mini Boss UI", 15, false);   // 스킬·필살기 버튼(0)보다 위, 상점(20)보다 아래. 게임 정지 중(레벨업 등)에는 숨김
         canvas.transform.SetParent(transform, false);
-        circleSprite = UiCircleSprite.Create();
     }
 
     private void OnDestroy()
@@ -126,7 +122,6 @@ public class MiniBossDirector : MonoBehaviour
         {
             instance = null;
         }
-        UiCircleSprite.Release(circleSprite);
     }
 
     private void Update()
@@ -396,69 +391,30 @@ public class MiniBossDirector : MonoBehaviour
         }
 
         int count = Mathf.Min(targets.Count, config.indicatorMax);
-        while (indicators.Count < count)
+        float size = config.indicatorBaseSize;
+        while (markers.Count < count)
         {
-            // 나침반 고리 + 안쪽 보스 초상화 + 바깥 방향 화살표
-            float sz = config.indicatorBaseSize;
-            Image circle = RunUI.Icon("Mini Boss Indicator", canvas.transform, config.indicatorFrame != null ? config.indicatorFrame : circleSprite,
-                new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * sz);
-            circle.color = config.indicatorFrame != null ? Color.white : config.indicatorColor;
-            Image back = RunUI.Icon("Back", circle.transform, circleSprite, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * sz * 0.78f);
-            back.color = config.indicatorFrame != null ? new Color(0f, 0f, 0f, 0f) : config.indicatorColor;   // 테두리 그림이 있으면 둥근 바탕은 숨김
-            Image face = RunUI.Icon("Face", circle.transform, config.indicatorIcon, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * sz * 0.66f);
-            face.useSpriteMesh = true;
-            face.preserveAspect = true;
-            Image arrow = RunUI.Icon("Arrow", circle.transform, config.indicatorArrow, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * sz * 0.42f);
-            arrow.preserveAspect = true;
-            arrow.color = new Color(1f, 0.35f, 0.25f, 1f);
-            arrow.gameObject.SetActive(config.indicatorArrow != null);
-            circle.gameObject.AddComponent<CanvasGroup>().alpha = config.indicatorAlpha;   // 반투명
-            indicators.Add(circle);
-            indicatorIcons.Add(face);
-            indicatorArrows.Add(arrow);
+            // 군락·기지와 같은 모양 (EdgeMarker), 테두리 색만 빨강
+            markers.Add(EdgeMarker.Create("Mini Boss Indicator", canvas.transform, size, RunConfig.Instance.markerMiniBossColor, Mathf.Max(config.indicatorAlpha, 0.9f)));
         }
 
         RectTransform area = (RectTransform)canvas.transform;
-        Vector2 half = area.rect.size * 0.5f;
-        for (int i = 0; i < indicators.Count; i++)
+        for (int i = 0; i < markers.Count; i++)
         {
             bool show = i < count;
-            indicators[i].gameObject.SetActive(show);
+            markers[i].Show(show);
             if (!show)
                 continue;
 
             MiniBoss b = targets[i];
-            Vector2 playerPos = gm.player.transform.position;
-            Vector3 vp = cam.WorldToViewportPoint(b.transform.position);
-            Vector2 dir = new Vector2(vp.x - 0.5f, vp.y - 0.5f);
-            if (dir.sqrMagnitude < 0.0001f) dir = Vector2.up;
-
-            // 화면 가운데에서 보스 쪽으로 뻗은 선이 테두리와 만나는 곳
-            float size = config.indicatorBaseSize;
-            Vector2 inner = half - Vector2.one * (size * 0.8f);
-            float tx = Mathf.Abs(dir.x) > 0.0001f ? inner.x / Mathf.Abs(dir.x * area.rect.width) : float.MaxValue;
-            float ty = Mathf.Abs(dir.y) > 0.0001f ? inner.y / Mathf.Abs(dir.y * area.rect.height) : float.MaxValue;
-            float t = Mathf.Min(tx, ty);
-            Vector2 pos = new Vector2(dir.x * area.rect.width, dir.y * area.rect.height) * t;
-            indicators[i].rectTransform.anchoredPosition = pos;
-
             // 가까울수록 크게
-            float distance = Vector2.Distance(playerPos, b.transform.position);
+            float distance = Vector2.Distance(gm.player.transform.position, b.transform.position);
             float k = Mathf.InverseLerp(config.indicatorDistNear, config.indicatorDistFar, distance);
-            float scale = Mathf.Lerp(config.indicatorScaleNear, config.indicatorScaleFar, k);
-            indicators[i].rectTransform.localScale = Vector3.one * scale;
-            // 안쪽 그림 = 그 보스 초상화, 화살표 = 보스 쪽으로 (고리 바깥에서 살짝 들썩임)
-            Sprite face = b.Data.portrait != null ? b.Data.portrait : config.indicatorIcon;
-            indicatorIcons[i].sprite = face;
-            indicatorIcons[i].color = b.Data.portrait != null ? b.Data.tint : Color.white;
-            if (b.Data.portrait != null && b.Data.facesRight == (dir.x < 0f))
-                indicatorIcons[i].rectTransform.localScale = new Vector3(-1f, 1f, 1f);   // 보스 쪽을 바라보게
-            else
-                indicatorIcons[i].rectTransform.localScale = Vector3.one;
-            Vector2 nd = new Vector2(dir.x * area.rect.width, dir.y * area.rect.height).normalized;
-            float bob = 1f + 0.08f * Mathf.Sin(Time.unscaledTime * 8f);
-            indicatorArrows[i].rectTransform.anchoredPosition = nd * size * 0.62f * bob;
-            indicatorArrows[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, Mathf.Atan2(nd.y, nd.x) * Mathf.Rad2Deg - 90f);
+            Vector2 dir = markers[i].Place(cam, area, b.transform.position, Mathf.Lerp(config.indicatorScaleNear, config.indicatorScaleFar, k));
+            // 안쪽 그림 = 그 보스 초상화 (보스 쪽을 바라보게), 없으면 해골 아이콘
+            bool portrait = b.Data.portrait != null;
+            markers[i].SetIcon(portrait ? b.Data.portrait : config.indicatorIcon, portrait ? b.Data.tint : RunConfig.Instance.parchmentTextColor,
+                RunConfig.Instance.markerIconRate, portrait && b.Data.facesRight == (dir.x < 0f), true);
         }
     }
 }
