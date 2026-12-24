@@ -27,6 +27,14 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
     [Min(.01f)] public float spinHitCooldown = .5f; // 같은 플레이어 재피격 간격
     public Color spinWarnColor = new Color(1f, .2f, .1f, .45f); // 예고선 색
     public Color spinFireColor = new Color(1f, .45f, .05f, .8f); // 불길 색
+    [Header("보스 동작: 땅을 찍어 불길을 켜고, 귀를 세워 포효한 채 천천히 발을 옮기며 불길을 휘두름")]
+    [Min(0f)] public float spinPawFps = 6f; // 예고 동안 땅 긁기 빠르기 (초당 장수)
+    [Min(0f)] public float spinSlamHeight = 1.3f; // 불길을 켤 때 뛰어오르는 높이 (월드)
+    [Min(0f)] public float spinSlamShake = 0.22f; // 그때 화면 흔들림 세기
+    [Min(0f)] public float spinWalkFps = 6f; // 포효한 채 발을 옮기는 빠르기 (초당 장수, 12 = 달리기)
+    [Min(0f)] public float spinSway = 0.18f; // 불길이 도는 쪽으로 몸이 쏠리는 거리 (월드)
+    [Min(0.2f)] public float spinWaveInterval = 1.6f; // 발밑 파동 간격 (초)
+    [Min(0.1f)] public float spinWaveSize = 7f; // 발밑 파동 크기 (월드)
     private static readonly List<GameObject> lines = new List<GameObject>();
     private static readonly List<BossSpinFlamePattern> owners = new List<BossSpinFlamePattern>();
     public static int ActiveCount { get { lines.RemoveAll(x => x == null); return lines.Count; } }
@@ -84,7 +92,8 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
             BossWarnLine.Create(center, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), beamLength, spinBeamWidth, spinPrepTime, body);
         }
         t = 0f;
-        while (t < spinPrepTime && boss.isBossLive && !Airborne()) { t += Time.deltaTime; yield return null; }
+        boss.SlamAt(spinPrepTime, spinSlamHeight, () => SlamHit(boss));   // 불길이 켜지는 순간에 맞춰 땅을 찍음
+        while (t < spinPrepTime && boss.isBossLive && !Airborne()) { boss.LoopPose(boss.dashPawFrom, boss.dashPawTo, spinPawFps); t += Time.deltaTime; yield return null; }
         if (Airborne()) { boss.holdStill = false; AirAbortCount++; yield break; }
         float duration = Mathf.Abs(spinAngle) / Mathf.Max(.01f, SpinDegPerSec);
         BossFlameLine[] beams = new BossFlameLine[spinArmCount];
@@ -98,12 +107,15 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
             if (beams[i] != null) lines.Add(beams[i].gameObject);
         }
         AudioManager.instance.PlaySfxPriority(AudioManager.Sfx.Anj_FireShoot); // 예고가 끝나고 불길이 실제로 켜질 때 한 번 재생
-        t = 0f; float nextHit = 0f;
+        t = 0f; float nextHit = 0f, nextWave = spinWaveInterval;
         bool airAbort = false;
         while (t < duration && boss.isBossLive)
         {
             if (Airborne()) { airAbort = true; break; }
             t += Time.deltaTime; CurrentAngle = spinAngle * Mathf.Clamp01(t / Mathf.Max(.01f, duration));
+            boss.RoarWalk(spinWalkFps);                      // 가만히 서서 눈만 깜빡이지 않게: 포효한 채 발을 옮김
+            boss.LeanTo(new Vector2(Mathf.Cos(CurrentAngle * Mathf.Deg2Rad), 0f) * spinSway);
+            if (t >= nextWave) { nextWave += spinWaveInterval; SpriteFx.BossRoarWave(boss.transform.position + Vector3.down * 2.5f, spinWaveSize); }
             for (int i=0;i<beams.Length;i++) SetBeam(beams[i], center, i*step + CurrentAngle);
             if (Time.time >= nextHit && PlayerOnBeam(center, CurrentAngle)) { if (BossPattern.HitPlayer(spinDamage)) nextHit = Time.time + spinHitCooldown; }
             yield return null;
@@ -112,6 +124,14 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
         boss.holdStill = false;
         if (airAbort) { AirAbortCount++; yield break; }
         if (repo != null) repo.HoldAfterDash();   // 중앙으로 옮겨 멀어져도 바로 도약하지 않게
+    }
+    private void SlamHit(BossPattern boss)
+    {
+        Vector3 feet = boss.transform.position + Vector3.down * 2.5f;
+        SpriteFx.BossRoarWave(feet, spinWaveSize);
+        SpriteFx.BossDustBurst(feet, 1.6f);
+        CameraShake.Play(spinSlamShake, 0.25f);
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
     }
     private void SetBeam(BossFlameLine fire, Vector2 center, float angle) { if (fire == null) return; Vector2 dir = new Vector2(Mathf.Cos(angle*Mathf.Deg2Rad), Mathf.Sin(angle*Mathf.Deg2Rad)); float gap = Mathf.Min(spinCenterGap, beamLength * 0.8f); fire.SetLine(center + dir * gap, center + dir * beamLength); }
     private bool PlayerOnBeam(Vector2 center, float angle)

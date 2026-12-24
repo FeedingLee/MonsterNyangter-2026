@@ -8,6 +8,7 @@ Shader "MonNyang/Hit Sprite"
         [HideInInspector] _FlashAmount ("흰색 섞기 (HitFeedback)", Range(0, 1)) = 0
         [HideInInspector] _Solid ("단색 실루엣 (대검 후광)", Range(0, 1)) = 0
         [HideInInspector] _Squash ("찌그러짐: 기준 x, 기준 y, 가로 증가, 세로 증가 (월드)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Offset ("그림 위치 이동 (월드, 충돌체는 그대로)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _BreathRect ("숨쉬기: 그림의 UV 영역 (u최소, v최소, u최대, v최대)", Vector) = (0, 0, 1, 1)
         [HideInInspector] _Breath ("숨쉬기: 몸통 넓어짐, 위로 올라감 (그림 크기 대비)", Vector) = (0, 0, 0, 0)
     }
@@ -37,6 +38,7 @@ Shader "MonNyang/Hit Sprite"
                 half _FlashAmount;
                 half _Solid;
                 float4 _Squash;
+                float4 _Offset;
                 float4 _BreathRect;
                 float4 _Breath;
             CBUFFER_END
@@ -48,6 +50,7 @@ Shader "MonNyang/Hit Sprite"
                 UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
                 float3 w = TransformObjectToWorld(UnityFlipSprite(v.positionOS, unity_SpriteProps.xy));
                 w.xy += (w.xy - _Squash.xy) * _Squash.zw;          // 피격 찌그러짐: 발밑 기준으로 그림만 늘이고 줄임
+                w.xy += _Offset.xy;
                 o.positionCS = TransformWorldToHClip(w);
                 o.uv = v.uv;
                 o.color = v.color * unity_SpriteColor;

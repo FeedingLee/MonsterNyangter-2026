@@ -29,6 +29,12 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
     [Min(0.05f)] public float flameDotInterval = 0.5f; // 도트 피해 간격
     public Color flameColor = new Color(1f, 0.5f, 0.1f, 0.75f);   // 불길 그림(BossFxArt)이 없을 때 선 색
 
+    [Header("보스 동작: 땅을 긁으며 노리다가, 첫 불길이 솟는 순간 땅을 내려찍음")]
+    [Min(0f)] public float flamePawFps = 6f;           // 노리는 동안 땅 긁기 빠르기 (초당 장수)
+    [Min(0f)] public float flameSlamHeight = 1.3f;     // 뛰어오르는 높이 (월드)
+    [Min(0f)] public float flameSlamShake = 0.22f;     // 땅을 찍을 때 화면 흔들림 세기
+    [Min(0.1f)] public float flameSlamWave = 7f;       // 땅을 찍을 때 파동 크기 (월드)
+
     private struct Flame { public Vector2 start, dir; public float length, endTime; public GameObject go; }
     private static readonly List<Flame> flames = new List<Flame>();
     private static readonly List<BossFlameRowPattern> owners = new List<BossFlameRowPattern>();
@@ -78,7 +84,8 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
                 bool locked = false; Vector2 lockedDir = dir; float lockedLength = length;
                 StartCoroutine(TrackedRow(start, boss, (d, l) => { locked = true; lockedDir = d; lockedLength = l; }));
                 float waitLock = 0f;   // 장판 정리(ClearAll)로 예고가 지워져도 멈춰 있지 않게
-                while (!locked && boss.isBossLive && waitLock < flameRowTrackTime + 0.5f) { SamplePlayer(); waitLock += Time.deltaTime; yield return null; }
+                while (!locked && boss.isBossLive && waitLock < flameRowTrackTime + 0.5f) { boss.LoopPose(boss.dashPawFrom, boss.dashPawTo, flamePawFps); SamplePlayer(); waitLock += Time.deltaTime; yield return null; }
+                if (locked && boss.isBossLive) boss.SlamAt(flameWarnTime, flameSlamHeight, () => SlamHit(boss));   // 첫 불길이 솟는 순간에 맞춰 찍음
                 LastRowAngles.Add(Mathf.Atan2(lockedDir.y, lockedDir.x) * Mathf.Rad2Deg);
                 LastRowLengths.Add(lockedLength);
             }
@@ -95,13 +102,23 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
             if (i < flameRowCount - 1)
             {
                 t = 0f;
-                while (t < flameRowInterval && boss.isBossLive) { SamplePlayer(); t += Time.deltaTime; yield return null; }
+                while (t < flameRowInterval && boss.isBossLive) { boss.ShowPose(0f); SamplePlayer(); t += Time.deltaTime; yield return null; }
             }
         }
         // 마지막 줄 불길이 솟을 때까지 정지 (불길은 패턴이 끝난 뒤에도 유지)
         t = 0f;
-        while (t < flameWarnTime && boss.isBossLive) { t += Time.deltaTime; yield return null; }
+        while (t < flameWarnTime && boss.isBossLive) { boss.ShowPose(0f); t += Time.deltaTime; yield return null; }
         boss.holdStill = false;
+    }
+
+    // 땅을 찍는 순간: 파동 + 먼지 + 흔들림 + 쿵 소리 (불길은 이 울림으로 솟는 것처럼 같은 때에 나옴)
+    private void SlamHit(BossPattern boss)
+    {
+        Vector3 feet = boss.transform.position + Vector3.down * 2.5f;
+        SpriteFx.BossRoarWave(feet, flameSlamWave);
+        SpriteFx.BossDustBurst(feet, 1.6f);
+        CameraShake.Play(flameSlamShake, 0.25f);
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
     }
 
     // 첫 번째 벽 예고: start(울타리)에서 플레이어 쪽으로 flameRowTrackTime 동안 따라 돌다가 확정 → flameWarnTime 뒤 불길

@@ -48,6 +48,7 @@ Transform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!212 &3348157385636522972
 SpriteRenderer:
+  serializedVersion: 3
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -63,6 +64,11 @@ SpriteRenderer:
   m_ReflectionProbeUsage: 1
   m_RayTracingMode: 0
   m_RayTraceProcedural: 0
+  m_RayTracingAccelStructBuildFlagsOverride: 0
+  m_RayTracingAccelStructBuildFlags: 1
+  m_SmallMeshCulling: 1
+  m_ForceMeshLod: -1
+  m_MeshLodSelectionBias: 0
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
@@ -84,9 +90,11 @@ SpriteRenderer:
   m_AutoUVMaxDistance: 0.5
   m_AutoUVMaxAngle: 89
   m_LightmapParameters: {fileID: 0}
+  m_GlobalIlluminationMeshLod: 0
   m_SortingLayerID: -651554007
   m_SortingLayer: 13
   m_SortingOrder: 2
+  m_MaskInteraction: 0
   m_Sprite: {fileID: -2128999610, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
   m_FlipX: 0
@@ -96,11 +104,11 @@ SpriteRenderer:
   m_AdaptiveModeThreshold: 0.5
   m_SpriteTileMode: 0
   m_WasSpriteAssigned: 1
-  m_MaskInteraction: 0
   m_SpriteSortPoint: 0
+  m_BlendShapeWeights: []
 --- !u!95 &5186469040426936955
 Animator:
-  serializedVersion: 5
+  serializedVersion: 7
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -114,6 +122,7 @@ Animator:
   m_ApplyRootMotion: 0
   m_LinearVelocityBlending: 0
   m_StabilizeFeet: 0
+  m_AnimatePhysics: 0
   m_WarningMessage: 
   m_HasTransformHierarchy: 1
   m_AllowConstantClipSamplingOptimization: 1
@@ -121,7 +130,7 @@ Animator:
   m_WriteDefaultValuesOnDisable: 0
 --- !u!50 &8038760450805532143
 Rigidbody2D:
-  serializedVersion: 4
+  serializedVersion: 5
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -132,8 +141,8 @@ Rigidbody2D:
   m_UseFullKinematicContacts: 0
   m_UseAutoMass: 0
   m_Mass: 100
-  m_LinearDrag: 0
-  m_AngularDrag: 0.05
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
   m_GravityScale: 0
   m_Material: {fileID: 0}
   m_IncludeLayers:
@@ -154,6 +163,7 @@ CapsuleCollider2D:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5800947392654503384}
   m_Enabled: 1
+  serializedVersion: 3
   m_Density: 1
   m_Material: {fileID: 0}
   m_IncludeLayers:
@@ -177,7 +187,8 @@ CapsuleCollider2D:
     m_Bits: 4294967295
   m_IsTrigger: 0
   m_UsedByEffector: 0
-  m_UsedByComposite: 0
+  m_CompositeOperation: 0
+  m_CompositeOrder: 0
   m_Offset: {x: 0, y: 0}
   m_Size: {x: 6.5, y: 10}
   m_Direction: 0
@@ -260,6 +271,14 @@ MonoBehaviour:
   dashPawFps: 7
   dashReadySnapTime: 0.45
   breathRestRate: 0.22
+  slamAirTime: 0.42
+  slamRiseRatio: 0.66
+  slamCrouchTime: 0.24
+  slamHoldTime: 0.24
+  slamFrameDrop: 8
+  slamShadowOffset: {x: 2, y: -100}
+  slamShadowShrink: 0.8
+  leanSpeed: 9
   pinTouchGap: 0.12
   pinWallGap: 0.2
   shakeDuration: 0.3
@@ -436,6 +455,10 @@ MonoBehaviour:
   laserShotGrowTime: 0.14
   laserAimPoseFrame: 2
   laserPoseFrame: 3
+  laserPawFps: 5
+  laserDrawTime: 0.7
+  laserDrawBack: 0.45
+  laserLunge: 0.4
 --- !u!114 &5179233324172197578
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -468,6 +491,10 @@ MonoBehaviour:
   flameDotDamage: 3
   flameDotInterval: 0.5
   flameColor: {r: 1, g: 0.5, b: 0.1, a: 0.75}
+  flamePawFps: 6
+  flameSlamHeight: 1.3
+  flameSlamShake: 0.22
+  flameSlamWave: 7
 --- !u!114 &4851902906828559623
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -526,8 +553,9 @@ MonoBehaviour:
   stompRingFill: 0.52
   stompFillAlpha: 0.3
   stompFillColor: {r: 1, g: 0.22, b: 0.15, a: 1}
-  stompLoopFps: 3
-  stompWaveEvery: 2
+  stompSlamEvery: 3
+  stompSlamHeight: 0.9
+  stompSlamShake: 0.16
   stompWaveSize: 6
   stompRingFadeTime: 0.2
   stompDelay: 0.6
@@ -564,6 +592,13 @@ MonoBehaviour:
   spinHitCooldown: 0.5
   spinWarnColor: {r: 1, g: 0.2, b: 0.1, a: 0.45}
   spinFireColor: {r: 1, g: 0.45, b: 0.05, a: 0.8}
+  spinPawFps: 6
+  spinSlamHeight: 1.3
+  spinSlamShake: 0.22
+  spinWalkFps: 6
+  spinSway: 0.18
+  spinWaveInterval: 1.6
+  spinWaveSize: 7
 --- !u!114 &4096274007597945994
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -684,6 +719,19 @@ MonoBehaviour:
   - {fileID: 2090457350, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
   - {fileID: 74808052, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
   - {fileID: 189636684, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  slamFrame: {fileID: -483598848, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  shadowSprite: {fileID: 603055112, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  roarWalkFrames:
+  - {fileID: -2110411990, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 1842181263, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 2079235627, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 1682645692, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: -1321980172, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 930279428, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 1513837099, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: -2138356060, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: -1695901670, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
+  - {fileID: 1309359433, guid: 228fe585d56770644903f16900ec7c2d, type: 3}
   eyesClosedFrames:
   - {fileID: -1654444719, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
   - {fileID: -388138448, guid: cc61934e83d758e4894ff02ff5992960, type: 3}

@@ -49,6 +49,11 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
     [Range(0f, 5f)] public float laserAimPoseFrame = 2f;   // 조준하는 동안 자세 (준비 그림 번호: 2 = 몸을 낮춤)
     [Range(0f, 5f)] public float laserPoseFrame = 3f;   // 방향 고정부터 발사 끝까지 자세 (3 = 몸을 낮추고 코가 빛남)
 
+    [Min(0f)] public float laserPawFps = 5f;   // 조준 앞부분: 자세를 고쳐 잡는 빠르기 (땅 긁기 그림, 초당 장수)
+    [Min(0f)] public float laserDrawTime = 0.7f;   // 조준 끝에서 이 시간 동안 몸을 낮추고 뒤로 당김
+    [Min(0f)] public float laserDrawBack = 0.45f;   // 쏘기 전 조준 반대쪽으로 몸을 당기는 거리 (월드)
+    [Min(0f)] public float laserLunge = 0.4f;   // 쏘는 동안 조준 쪽으로 몸을 내미는 거리 (월드)
+
     public IEnumerator Run(BossPattern boss)
     {
         boss.holdStill = true;
@@ -64,7 +69,9 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         float t = 0f;
         while (t < laserAimTime && boss.isBossLive && aim != null)
         {
-            boss.ShowPose(laserAimPoseFrame);                // 몸을 낮춘 자세로 (사이 그림을 지나 자세를 잡고 유지)
+            // 앞부분은 땅을 긁으며 자세를 고쳐 잡고, 끝에서는 몸을 낮추며 뒤로 당김 (가만히 서 있지 않게)
+            if (t < laserAimTime - laserDrawTime) boss.LoopPose(boss.dashPawFrom, boss.dashPawTo, laserPawFps);
+            else { boss.ShowPose(laserAimPoseFrame); boss.LeanTo(-dir * laserDrawBack * Mathf.Clamp01((t - laserAimTime + laserDrawTime) / Mathf.Max(0.01f, laserDrawTime))); }
             dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
             aim.Set(Origin(boss), dir, laserLength);
             t += Time.deltaTime;
@@ -78,6 +85,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         while (t < laserLockTime && boss.isBossLive && aim != null)
         {
             boss.ShowPose(laserPoseFrame);
+            boss.LeanTo(-dir * laserDrawBack);
             aim.Set(origin, dir, laserLength);
             aim.gameObject.SetActive(Mathf.FloorToInt(t * lockBlinkRate * 2f) % 2 == 0);
             t += Time.deltaTime;
@@ -102,6 +110,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
                 t = 0f;
                 while (t < laserShotInterval && boss.isBossLive)
                 {
+                    boss.LeanTo(dir * laserLunge);          // 당겼던 몸을 쏘는 쪽으로 내밀고 버팀 (쏠 때마다 흔들면 쪼는 것처럼 보임)
                     boss.ShowPose(laserPoseFrame);          // 쏘는 동안 자세는 그대로 (쏠 때마다 그림을 바꾸면 머리를 쪼는 것처럼 보임)
                     // 연사 중에도 플레이어 쪽으로 회전 (초당 laserFireTurnSpeed 도까지)
                     Vector2 want = (Vector2)BossFireTrailPattern.PlayerPoint() - origin;

@@ -85,6 +85,15 @@ public class BossPattern : MonoBehaviour
     [Min(1f)] public float dashPawFps = 7f; // 땅 긁기 반복 빠르기 (초당 장수)
     [Min(0f)] public float dashReadySnapTime = 0.45f; // 돌진 직전 이 시간 동안 귀를 세운 마지막 자세로 넘어감 (곧 달려온다는 신호)
     [Range(0f, 0.5f)] public float breathRestRate = 0.22f; // 숨쉬기: 숨을 내쉰 뒤 쉬는 구간 비율 (쉼 없이 부풀면 심장이 뛰는 것처럼 보임)
+    [Header("몸 전체 동작: 내려찍기·몸 당기기 (그림만 움직이고 충돌체는 그대로)")]
+    [Min(0.05f)] public float slamAirTime = 0.42f; // 내려찍기: 떠 있는 시간
+    [Range(0.2f, 0.9f)] public float slamRiseRatio = 0.66f; // 떠 있는 시간 중 올라가는 비율 (클수록 떨어질 때 빠르고 무거움)
+    [Min(0f)] public float slamCrouchTime = 0.24f; // 뛰기 전에 머리를 낮추고 웅크리는 시간
+    [Min(0f)] public float slamHoldTime = 0.24f; // 찍은 뒤 웅크린 채 버티는 시간
+    public float slamFrameDrop = 8f; // 내려찍는 그림 높이 보정 (그림 픽셀, 양수 = 아래로)
+    public Vector2 slamShadowOffset = new Vector2(2f, -100f); // 그림자 위치 (보스 그림 중심 기준 픽셀)
+    [Range(0.3f, 1f)] public float slamShadowShrink = 0.8f; // 가장 높이 떴을 때 그림자 크기
+    [Min(0.1f)] public float leanSpeed = 9f; // 몸을 당기거나 내미는 빠르기
     [Header("플레이어를 벽으로 밀지 않기")]
     [Min(0f)] public float pinTouchGap = 0.12f; // 보스와 플레이어 사이가 이 거리 안이면 닿은 것으로 봄
     [Min(0f)] public float pinWallGap = 0.2f; // 플레이어가 밀리는 쪽으로 이 거리 안에 벽이 있으면 보스가 더 나아가지 않음
@@ -169,6 +178,7 @@ public class BossPattern : MonoBehaviour
         anim.SetBool("isBossTired", false);
         anim.speed = 1f;
         stepApplied = false;
+        slamClock = -1f; slamLand = null; roarWalkStamp = -10; lean = Vector2.zero;
         nextBlink = Time.time + 2f;
         HitFeedback.RegisterBoss(spriter);                   // 보스는 피격 플래시·찌그러짐을 약하게
 
@@ -183,6 +193,8 @@ public class BossPattern : MonoBehaviour
     private void OnDisable()
     {
         ClearHazards(false);
+        if (slamShadow != null) slamShadow.enabled = false;
+        if (spriter != null) HitFeedback.SetOffset(spriter, Vector2.zero);
         if (Current == this)
         {
             Current = null;
@@ -449,6 +461,7 @@ public class BossPattern : MonoBehaviour
         if (fxArt == null) fxArt = GetComponent<BossFxArt>();
         Sprite[] f = fxArt != null ? fxArt.dashReadyFrames : null;
         if (f == null || f.Length == 0 || !isBossLive || spriter.sprite == null) { posing = false; return; }
+        if (SlamCrouching) ShowPose(0f);                     // 뛰기 직전: 머리를 낮추고 웅크림
         if (PoseActive)
         {
             if (poseLoop)
@@ -489,8 +502,117 @@ public class BossPattern : MonoBehaviour
         if (!posing) return;
         Sprite s = f[Mathf.Clamp(Mathf.RoundToInt(poseValue), 0, f.Length - 1)];
         if (s == null) return;
+        // 귀를 다 세운 뒤에는 포효한 채 천천히 발을 옮기는 그림으로 이어감 (입은 계속 벌린 채라 여닫지 않음)
+        if (Time.frameCount - roarWalkStamp <= 1 && poseValue >= 4.99f && fxArt.roarWalkFrames != null && fxArt.roarWalkFrames.Length > 0)
+        {
+            roarWalkClock += roarWalkFps * Time.deltaTime;
+            Sprite w = fxArt.roarWalkFrames[Mathf.FloorToInt(roarWalkClock) % fxArt.roarWalkFrames.Length];
+            if (w != null) s = w;
+        }
+        else roarWalkClock = 0f;
         spriter.sprite = s;
         DashReadyShown = s.name;
+    }
+
+    // ---------------------------------------------------------------
+    // 몸 전체 동작. 그림을 늘이거나 겹치지 않고, 원래 있는 그림과 위치 이동만 씀 (이동은 셰이더 값이라 판정·충돌체는 그대로)
+    // ---------------------------------------------------------------
+    private int roarWalkStamp = -10, leanStamp = -10;
+    private float roarWalkFps, roarWalkClock;
+    private float slamClock = -1f, slamHeight;      // slamClock: 땅을 찍는 순간까지 남은 시간 (찍은 뒤에는 음수로 slamHoldTime까지)
+    private bool slamming;
+    private System.Action slamLand;
+    private Vector2 lean, leanTarget;
+    private SpriteRenderer slamShadow;
+    public bool Slamming => slamming;               // 확인용
+    public int SlamCount { get; private set; }      // 확인용: 땅을 찍은 횟수
+    public Vector2 BodyOffset { get; private set; } // 확인용: 이번 프레임 그림 이동 (월드)
+
+    // 귀를 세우고 포효한 채 제자리에서 천천히 발을 옮김. 매 프레임 알려 줌
+    public void RoarWalk(float fps)
+    {
+        ShowPose(5f);
+        roarWalkFps = fps;
+        roarWalkStamp = Time.frameCount;
+    }
+
+    // delay초 뒤에 땅을 찍도록 뛰어오름 (웅크림 → 떠오름 → 빠르게 떨어짐 → 웅크린 채 버팀). onLand: 찍는 순간 1번
+    public void SlamAt(float delay, float height, System.Action onLand)
+    {
+        slamClock = Mathf.Max(0.01f, delay);
+        slamHeight = height;
+        slamLand = onLand;
+        slamming = true;
+    }
+
+    // 몸을 offset(월드)만큼 옮긴 자세로 부드럽게 이동. 매 프레임 알려 줌 (멈추면 제자리로)
+    public void LeanTo(Vector2 offset)
+    {
+        leanTarget = offset;
+        leanStamp = Time.frameCount;
+    }
+
+    private void ApplyBodyMotion()
+    {
+        BossReposition repo = reposition != null ? reposition : reposition = GetComponent<BossReposition>();
+        bool off = !isBossLive || breathing || IsBossDashing || (repo != null && repo.IsBossFalling);
+        lean = off ? Vector2.zero : Vector2.Lerp(lean, Time.frameCount - leanStamp <= 1 ? leanTarget : Vector2.zero, 1f - Mathf.Exp(-leanSpeed * Time.deltaTime));
+        if (lean.sqrMagnitude < 0.00001f) lean = Vector2.zero;
+        if (off) { slamming = false; slamLand = null; }
+
+        Vector2 offset = lean;
+        bool shadowOn = false;
+        Sprite first = fxArt != null && fxArt.dashReadyFrames != null && fxArt.dashReadyFrames.Length > 0 ? fxArt.dashReadyFrames[0] : null;
+        if (slamming && fxArt != null && fxArt.slamFrame != null && first != null)
+        {
+            slamClock -= Time.deltaTime;
+            if (slamClock <= 0f && slamLand != null)
+            {
+                System.Action land = slamLand; slamLand = null; SlamCount++;
+                land();
+            }
+            if (slamClock <= -slamHoldTime) slamming = false;
+            else if (slamClock <= slamAirTime)
+            {
+                float k = Mathf.Clamp01(1f - slamClock / Mathf.Max(0.01f, slamAirTime)), up = 0f;
+                if (k < slamRiseRatio) up = Mathf.Sin(k / slamRiseRatio * Mathf.PI * 0.5f);
+                else if (k < 1f) { float d = (k - slamRiseRatio) / (1f - slamRiseRatio); up = 1f - d * d; }
+                float px = transform.lossyScale.y / first.pixelsPerUnit;
+                spriter.sprite = fxArt.slamFrame;
+                posing = true; poseValue = 0f;               // 찍은 뒤에는 머리를 낮춘 그림부터 이어감
+                offset.y += slamHeight * up - slamFrameDrop * px;
+                shadowOn = true;
+                PlaceSlamShadow(px, Mathf.Lerp(1f, slamShadowShrink, up));
+            }
+        }
+        else if (first != null && fxArt.roarWalkFrames != null && System.Array.IndexOf(fxArt.roarWalkFrames, spriter.sprite) >= 0 && posing)
+        {
+            // 달리는 그림은 중심이 다른 자세 그림과 달라, 발 높이를 맞춤
+            offset.y += (spriter.sprite.pivot.y - fxArt.dashReadyFrames[fxArt.dashReadyFrames.Length - 1].pivot.y) * transform.lossyScale.y / spriter.sprite.pixelsPerUnit;
+        }
+        if (slamShadow != null && slamShadow.enabled != shadowOn) slamShadow.enabled = shadowOn;
+        BodyOffset = offset;
+        HitFeedback.SetOffset(spriter, offset);
+    }
+
+    private BossReposition reposition;
+    private bool SlamCrouching => slamming && slamClock <= slamAirTime + slamCrouchTime && slamClock > slamAirTime;
+
+    // 떠 있는 동안 바닥에 남는 그림자 (내려찍는 그림에는 그림자가 없음)
+    private void PlaceSlamShadow(float px, float scale)
+    {
+        if (fxArt.shadowSprite == null) return;
+        if (slamShadow == null)
+        {
+            slamShadow = new GameObject("Boss Slam Shadow").AddComponent<SpriteRenderer>();
+            slamShadow.transform.SetParent(transform, false);
+            slamShadow.sharedMaterial = spriter.sharedMaterial;
+        }
+        slamShadow.sprite = fxArt.shadowSprite;
+        slamShadow.sortingLayerID = spriter.sortingLayerID;
+        slamShadow.sortingOrder = spriter.sortingOrder - 1;
+        slamShadow.transform.position = transform.position + new Vector3(slamShadowOffset.x * px, slamShadowOffset.y * px, 0f);
+        slamShadow.transform.localScale = Vector3.one * scale;
     }
 
     // 제자리 발 구르기 (연속 발자국 찍기): 걷는 애니를 멈추지 않고, 한 걸음이 발자국 간격과 맞게 빠르기를 올림. 패턴이 매 프레임 알려 줌
@@ -558,6 +680,7 @@ public class BossPattern : MonoBehaviour
             }
             if (eyesClosedMap.TryGetValue(spriter.sprite.name, out Sprite closed)) { spriter.sprite = closed; EyesClosedShown = true; }
         }
+        ApplyBodyMotion();
         BreatheWhenStill();   // 이번 프레임 그림(눈 감은 시트일 수도 있음)이 정해진 뒤에 셰이더 값을 넣음
     }
 

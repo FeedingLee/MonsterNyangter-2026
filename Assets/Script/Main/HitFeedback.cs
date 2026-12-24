@@ -113,6 +113,7 @@ public class HitFeedback : MonoBehaviour
 
     private static readonly int BreathRectId = Shader.PropertyToID("_BreathRect");
     private static readonly int BreathId = Shader.PropertyToID("_Breath");
+    private static readonly int OffsetId = Shader.PropertyToID("_Offset");
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
 
     // 메인 보스 몸: 플래시·찌그러짐을 배율만큼 줄임 (bossFlashRate, bossSquashRate)
@@ -120,7 +121,7 @@ public class HitFeedback : MonoBehaviour
     public static void RegisterBoss(SpriteRenderer body) { bossBody = body; }
 
     // 숨쉬기 (보스가 서 있을 때): 같은 셰이더로 몸통만 조금 넓어지고 올라감. 피격 연출과 함께 써도 서로 지우지 않게 여기서 한데 모아 넣음
-    private class Idle { public Vector4 rect; public Vector2 amount; }
+    private class Idle { public Vector4 rect = new Vector4(0f, 0f, 1f, 1f); public Vector2 amount, offset; }
     private readonly Dictionary<SpriteRenderer, Idle> idles = new Dictionary<SpriteRenderer, Idle>();
 
     public static bool Animating(SpriteRenderer target)
@@ -142,8 +143,33 @@ public class HitFeedback : MonoBehaviour
 
     public static void ClearBreath(SpriteRenderer target)
     {
-        if (target == null || instance == null) return;
-        if (instance.idles.Remove(target) && !Animating(target) && target.HasPropertyBlock()) target.SetPropertyBlock(null);
+        if (target == null || instance == null || !instance.idles.TryGetValue(target, out Idle idle)) return;
+        idle.amount = Vector2.zero;
+        instance.Release(target, idle);
+    }
+
+    // 그림 위치 이동 (보스 내려찍기·몸 당기기): 그림만 옮기고 transform·충돌체는 그대로. 0이면 해제
+    public static void SetOffset(SpriteRenderer target, Vector2 offset)
+    {
+        if (target == null) return;
+        HitFeedback fb = Instance;
+        if (!fb.idles.TryGetValue(target, out Idle idle))
+        {
+            if (offset == Vector2.zero) return;
+            fb.idles[target] = idle = new Idle();
+        }
+        idle.offset = offset;
+        fb.Release(target, idle);
+    }
+
+    // 남은 값이 있으면 다시 넣고, 없으면 지움
+    private void Release(SpriteRenderer target, Idle idle)
+    {
+        bool empty = idle.amount == Vector2.zero && idle.offset == Vector2.zero;
+        if (empty) idles.Remove(target);
+        if (Animating(target)) return;
+        if (!empty) Write(target, 0f, Vector4.zero);
+        else if (target.HasPropertyBlock()) target.SetPropertyBlock(null);
     }
 
     // 셰이더 값 넣기. 블록은 매번 새로 채우고 지금 그림의 텍스처를 꼭 함께 넣음
@@ -159,6 +185,7 @@ public class HitFeedback : MonoBehaviour
         {
             block.SetVector(BreathRectId, idle.rect);
             block.SetVector(BreathId, idle.amount);
+            block.SetVector(OffsetId, idle.offset);
         }
         target.SetPropertyBlock(block);
     }

@@ -21,8 +21,9 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
     [Range(0.1f, 1f)] public float stompRingFill = 0.52f; // 예고 그림 칸 가로폭 중 고리 선 지름의 비율 (Range_effect_3: 132/256px). 고리 선이 판정 범위가 되게 그림 크기를 정함
     [Range(0f, 1f)] public float stompFillAlpha = 0.3f; // 예고 동안 고리 안에서 차오르는 붉은 바탕 진하기 (다 차면 폭발)
     public Color stompFillColor = new Color(1f, 0.22f, 0.15f, 1f); // 차오르는 바탕 색
-    [Min(0f)] public float stompLoopFps = 3f;           // 발자국을 찍는 동안 머리 움직임 빠르기 (초당 장수, 0이면 자세 유지)
-    [Min(1)] public int stompWaveEvery = 2;             // 발자국 몇 개마다 보스 발밑 파동
+    [Min(1)] public int stompSlamEvery = 3;             // 발자국 몇 개마다 보스가 뛰어올라 땅을 찍는지 (0.3초 x 3 = 0.9초마다)
+    [Min(0f)] public float stompSlamHeight = 0.9f;      // 뛰어오르는 높이 (월드)
+    [Min(0f)] public float stompSlamShake = 0.16f;      // 땅을 찍을 때 화면 흔들림 세기
     [Min(0.1f)] public float stompWaveSize = 6f;        // 보스 발밑 파동 크기 (월드)
     [Min(0f)] public float stompRingFadeTime = 0.2f;   // 폭발 뒤 예고 고리가 사라지는 시간 (바로 지우면 폭발과 끊겨 보임)
     [Min(0f)] public float stompDelay = 0.6f; // 예고 뒤 폭발 지연
@@ -69,18 +70,19 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
         int count = Random.Range(Mathf.Min(stompCountMin, stompCountMax), Mathf.Max(stompCountMin, stompCountMax) + 1);
         for (int i = 0; i < count && boss.isBossLive; i++)
         {
-            // 땅 울림: 발밑 먼지 + 약한 흔들림 + 쿵 소리. 몸은 귀를 세운 자세로 버티고, 울릴 때마다 움찔하며 발밑에서 파동이 퍼짐
-            // (제자리에서 빠르게 발을 구르면 떼쓰는 것처럼 보임)
-            if (hold && i % Mathf.Max(1, stompWaveEvery) == 0) SpriteFx.BossRoarWave(Feet(boss), stompWaveSize);
+            // 몸 전체로 뛰어올라 땅을 찍고(stompSlamEvery개마다), 그 울림으로 발자국이 이어서 터짐
+            // (제자리에서 빠르게 발을 구르면 떼쓰는 것처럼, 머리만 움직이면 입을 여닫는 것처럼 보임)
+            int every = Mathf.Max(1, stompSlamEvery);
+            if (hold && i % every == 0 && i + every < count) boss.SlamAt(stompSpawnInterval * every, stompSlamHeight, () => SlamHit(boss));
             SpriteFx.BossStepDust(Feet(boss) + Vector3.right * (i % 2 == 0 ? -1.2f : 1.2f), 1.2f, i % 2 == 1);
             CameraShake.Play(stompStepShake, 0.1f);
-            if (i % 2 == 0) AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
+            if (!hold && i % 2 == 0) AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
             StartCoroutine(Stomp(NextPoint(), boss));
             float wait = 0f;
             while (i + 1 < count && wait < stompSpawnInterval && boss.isBossLive)
             {
                 wait += Time.deltaTime;
-                if (hold) { if (stompLoopFps > 0f) boss.LoopPose(4, 5, stompLoopFps); else boss.ShowPose(5f); }   // 포효하듯 머리를 내밀었다 듦
+                if (hold) boss.ShowPose(i < every ? 5f : 0f);   // 첫 찍기 전까지는 포효 자세, 그 뒤로는 머리를 낮춘 자세
                 yield return null;
             }
         }
@@ -92,6 +94,14 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
             yield return null;
         }
         if (hold) boss.holdStill = false;
+    }
+    // 땅을 찍는 순간: 파동 + 먼지 + 흔들림 + 쿵 소리
+    private void SlamHit(BossPattern boss)
+    {
+        SpriteFx.BossRoarWave(Feet(boss), stompWaveSize);
+        SpriteFx.BossDustBurst(Feet(boss), 1.2f);
+        CameraShake.Play(stompSlamShake, 0.18f);
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
     }
     private IEnumerator Stomp(Vector2 point, BossPattern boss)
     {

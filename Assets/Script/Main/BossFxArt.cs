@@ -47,6 +47,11 @@ public class BossFxArt : MonoBehaviour
     [Header("돌진 준비 (Anjanath_dash_ready_00~05: 몸을 낮추고 → 코가 빛나고 → 귀를 세움)")]
     public Sprite[] dashReadyFrames;                     // 돌진 예고 동안 순서대로 한 번만 넘김 (애니메이터의 3장 반복은 깜빡거려 보임)
 
+    [Header("몸 전체 동작 (내려찍기·포효하며 발 옮기기)")]
+    public Sprite slamFrame;                             // 뛰어올랐다 내려찍는 그림 (Anjanath_dash_ready_06, 그림자 없음)
+    public Sprite shadowSprite;                          // 뛰는 동안 바닥에 남는 그림자 (Anjanath_shadow)
+    public Sprite[] roarWalkFrames;                      // 귀를 세우고 포효한 채 발을 옮기는 그림 (Anjanath_dash_00~09)
+
     [Header("숨고르기 눈 감기 (Boss_Anjanath_EyesClosed, 원본과 같은 이름)")]
     public Sprite[] eyesClosedFrames;
 
