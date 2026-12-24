@@ -204,7 +204,7 @@ public class BossPattern : MonoBehaviour
         if (IsBossDashing || !isBossLive || breathing || holdStill ||   // 숨고르기·포효·화염의 벽 중에는 제자리 대기
             !transform.GetComponent<BossReposition>().isBossMove)
         {
-            if (!IsBossDashing) BossRigid.velocity = Vector2.zero;   // 멈춰 있는 동안 부딪혀 생긴 속도가 남아 밀려나지 않게
+            if (!IsBossDashing) BossRigid.linearVelocity = Vector2.zero;   // 멈춰 있는 동안 부딪혀 생긴 속도가 남아 밀려나지 않게
             return;
         }
 
@@ -217,7 +217,7 @@ public class BossPattern : MonoBehaviour
         Vector2 nextVec = dirVec.normalized * BossSpeed * Time.fixedDeltaTime;
         if (PlayerPinned(dirVec.normalized, nextVec.magnitude))
         {
-            BossRigid.velocity = Vector2.zero;                  // 벽에 막힌 플레이어를 더 밀면 벽 밖으로 밀려남
+            BossRigid.linearVelocity = Vector2.zero;                  // 벽에 막힌 플레이어를 더 밀면 벽 밖으로 밀려남
             return;
         }
         BossRigid.MovePosition(BossRigid.position + nextVec);
@@ -598,7 +598,7 @@ public class BossPattern : MonoBehaviour
     }
     public IEnumerator DashPattern()
     {
-        gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(2f, 4f); BossRigid.velocity = Vector2.zero; BossRigid.constraints = RigidbodyConstraints2D.FreezeAll;
+        gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(2f, 4f); BossRigid.linearVelocity = Vector2.zero; BossRigid.constraints = RigidbodyConstraints2D.FreezeAll;
         IsBossDashing = true; isBossAttacking = true; anim.SetBool("isBossDashReady", true); AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling); SpriteFx.BossWarning(transform, BossDashDelay);
         // 예고: 케스킹 돌진과 같은 화살표 줄이 예고 동안 플레이어 쪽을 따라감 (돌진 방향은 예고가 끝날 때 정함)
         BossWarnLine warn = BossWarnLine.Create(BossRigid.position, Vector2.right, DashSpeed * dashTime, dashWarnWidth, BossDashDelay, spriter);
@@ -830,7 +830,7 @@ public class BossPattern : MonoBehaviour
 
         // 돌진
         BossRigid.constraints = defaultConstraints;
-        BossRigid.velocity = nextVec * DashSpeed;
+        BossRigid.linearVelocity = nextVec * DashSpeed;
     }
 
     public void BossStop()
@@ -841,7 +841,7 @@ public class BossPattern : MonoBehaviour
             // 돌진이 종료되었을 때 isTrigger 비활성화
             gameObject.GetComponent<CapsuleCollider2D>().isTrigger = false;
 
-            BossRigid.velocity = Vector3.zero;
+            BossRigid.linearVelocity = Vector3.zero;
             isBossAttacking = false;
             IsBossDashing = false;
             anim.SetBool("isBossDash", false);

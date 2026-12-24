@@ -299,7 +299,7 @@ public class Player : MonoBehaviour
         {
             EndDodge();
             defaultConstraints = rigid.constraints;
-            rigid.velocity = Vector2.zero;
+            rigid.linearVelocity = Vector2.zero;
             rigid.constraints = RigidbodyConstraints2D.FreezeAll;
         }
         else
@@ -406,7 +406,7 @@ public class Player : MonoBehaviour
     public void StopForRoar()
     {
         EndDodge();
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
     }
 
     // 보스 포효 실패 충격파: from 반대쪽으로 speed로 밀려나고 time초 이동 불가 (돌진 넉백과 같은 방식)
@@ -421,9 +421,9 @@ public class Player : MonoBehaviour
     {
         ismove = false;
         Vector2 dir = rigid.position - from;
-        rigid.velocity = (dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down) * speed;
+        rigid.linearVelocity = (dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector2.down) * speed;
         yield return new WaitForSeconds(time);
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
         ismove = true;
     }
 
@@ -446,13 +446,13 @@ public class Player : MonoBehaviour
         Vector2 nextVec = dirVec.normalized;
         
         // 보스와 충돌 시 플레이어가 일정한 힘으로 밀려남
-        rigid.velocity = Vector2.zero;
-        rigid.velocity = nextVec * 15.0f;
+        rigid.linearVelocity = Vector2.zero;
+        rigid.linearVelocity = nextVec * 15.0f;
         //rigid.AddForce(nextVec * 5f, ForceMode2D.Impulse);
         
         // 보스 돌진패턴에 피격당할 시 0.8초간 이동불가        
         yield return new WaitForSeconds(0.8f);
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
         ismove = true;
     }
 }

@@ -303,7 +303,7 @@ public class TestMode : MonoBehaviour
         GUI.skin = skin;
         if (collapsed) windowRect.height = 0f;                // 접으면 버튼 하나 높이로
         windowRect.width = U(collapsed ? 170f : panelWidth);  // 인스펙터에서 폭을 바꾸면 바로 반영
-        windowRect = GUILayout.Window(GetInstanceID(), windowRect, DrawWindow, GUIContent.none, collapsed ? smallWindow : skin.window);
+        windowRect = GUILayout.Window(GetHashCode(), windowRect, DrawWindow, GUIContent.none, collapsed ? smallWindow : skin.window);
         GUI.skin = previous;
     }
 

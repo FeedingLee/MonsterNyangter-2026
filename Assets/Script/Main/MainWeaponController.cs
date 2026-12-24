@@ -2248,7 +2248,7 @@ public class MainWeaponController : MonoBehaviour
         Rigidbody2D rigid = bullet.GetComponent<Rigidbody2D>();
         if (rigid != null)
         {
-            rigid.velocity = aimDir * bulletSpeed;
+            rigid.linearVelocity = aimDir * bulletSpeed;
         }
 
         if (!rapid)
@@ -2494,10 +2494,11 @@ public class MainWeaponController : MonoBehaviour
         {
             if (!on) return;
             justGlow = CreateVisual("Just Glow", swordRenderer.sprite, swordRenderer.transform, 0);
-            Shader solid = Shader.Find("GUI/Text Shader");   // 그림 모양 그대로 단색 실루엣 (어두운 부분도 금빛)
+            Material solid = WeaponSynergy.Data.hitMaterial;   // 그림 모양 그대로 단색 실루엣 (어두운 부분도 금빛)
             if (solid != null)
             {
                 justGlowMaterial = new Material(solid);
+                justGlowMaterial.SetFloat("_Solid", 1f);
                 justGlow.sharedMaterial = justGlowMaterial;
             }
             justGlow.transform.localPosition = Vector3.zero;
@@ -2789,7 +2790,7 @@ public class MainWeaponController : MonoBehaviour
         Bullet bullet = go.AddComponent<Bullet>();
         bullet.Init(damage, -100, Vector3.zero);    // 적을 관통
 
-        rigid.velocity = dir * s.waveSpeed;
+        rigid.linearVelocity = dir * s.waveSpeed;
         Destroy(go, s.waveLifetime);
 
     }
@@ -3778,7 +3779,7 @@ public class MainWeaponController : MonoBehaviour
 
         Bullet bullet = go.AddComponent<Bullet>();
         bullet.Init(slashDamage * d.arrowDamageRate, 0, Vector3.zero);   // 1명 적중 후 사라짐
-        rigid.velocity = dir * d.arrowSpeed;
+        rigid.linearVelocity = dir * d.arrowSpeed;
         go.AddComponent<SwordWindFx>().life = d.arrowRange / Mathf.Max(0.1f, d.arrowSpeed);   // 사거리 끝에서 옅어지며 사라짐
     }
 

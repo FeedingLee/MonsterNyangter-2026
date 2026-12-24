@@ -71,7 +71,7 @@ public class Enemy : MonoBehaviour
         // 마비 두꺼비: 마비된 동안 완전히 정지 (위치를 고정해 밀리거나 넉백으로 미끄러지지 않음)
         if (Time.time < stunEndTime)
         {
-            rigid.velocity = Vector2.zero;
+            rigid.linearVelocity = Vector2.zero;
             rigid.constraints = RigidbodyConstraints2D.FreezeAll;
             return;
         }
@@ -84,7 +84,7 @@ public class Enemy : MonoBehaviour
 
         if (hiding)                                          // 땅속으로 사라지는 중 (낮 몬스터 은신 보관)
         {
-            rigid.velocity = Vector2.zero;
+            rigid.linearVelocity = Vector2.zero;
             return;
         }
 
@@ -99,7 +99,7 @@ public class Enemy : MonoBehaviour
         if (pushing && Time.time >= pushedUntil)
         {
             pushing = false;
-            rigid.velocity = Vector2.zero;
+            rigid.linearVelocity = Vector2.zero;
         }
 
         if (anim.GetCurrentAnimatorStateInfo(0).IsName("Hit") || Time.time < pushedUntil)
@@ -136,7 +136,7 @@ public class Enemy : MonoBehaviour
         // 텐트 울타리 벽에 몸을 밀어 넣지 않고 벽을 따라 미끄러짐 (모서리·문 앞에서 끼어 꿈틀거리지 않게)
         Vector2 next = CampZone.SlideAround(rigid.position, nextVec, CampBodyRadius());
         rigid.MovePosition(next);
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
     }
 
     private void LateUpdate()
@@ -225,7 +225,7 @@ public class Enemy : MonoBehaviour
             constraintsBeforeStun = rigid.constraints;
             isStunTinted = true;
         }
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
         rigid.constraints = RigidbodyConstraints2D.FreezeAll;      // 즉시 정지
         spriter.color = RunConfig.Instance.stunnedTint;
     }
@@ -406,7 +406,7 @@ public class Enemy : MonoBehaviour
         }
         pushedUntil = Time.time + 0.25f;
         pushing = true;
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
         rigid.AddForce(direction * force, ForceMode2D.Impulse);
     }
 
@@ -432,7 +432,7 @@ public class Enemy : MonoBehaviour
         }
         pushedUntil = Time.time + time;
         pushing = true;
-        rigid.velocity = away * distance / time;
+        rigid.linearVelocity = away * distance / time;
     }
 
     // 피해 처리 (발사체 충돌, 화살비처럼 범위 안에 있는 동안 반복해서 주는 피해 공용)
@@ -664,7 +664,7 @@ public class Enemy : MonoBehaviour
         speed = speedPerSec;
         anim.speed = Mathf.Clamp(nightSpeed / tableSpeed, 0.5f, 4f) * RunConfig.Instance.nightWalkAnimMul;   // 걷기 애니만 느리게 (이동 속도는 그대로)
         // 경로로만 움직이므로 물리로 서로 밀지 않게 (키네마틱: 겹쳐도 밀리지 않음, 적중 판정은 그대로 받음)
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
         rigid.bodyType = RigidbodyType2D.Kinematic;
         rigid.useFullKinematicContacts = true;
         rigid.interpolation = RigidbodyInterpolation2D.Interpolate;   // 화면에서 부드럽게
@@ -720,7 +720,7 @@ public class Enemy : MonoBehaviour
         }
         Vector2 pos = nightPath.LanePositionAt(pathDist, laneOffset);   // 꺾이는 곳에서도 옆줄 위치가 끊기지 않음
         rigid.MovePosition(pos);
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
     }
 
     // 밤 이동 속도 종류 (NightDefense가 스폰할 때): 걷는 속도, 돌격이면 돌진 시작 위치·속도·시간
@@ -753,7 +753,7 @@ public class Enemy : MonoBehaviour
             return;
         hiding = true;
         coll.enabled = false;
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
         NightDefense.Remove(this);
         StartCoroutine(FadeVanishRoutine(Mathf.Max(0.01f, duration)));
     }
@@ -869,7 +869,7 @@ public class Enemy : MonoBehaviour
     private void GuardIdleMove()
     {
         RunConfig rc = RunConfig.Instance;
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
         if (GuardGroup == null) { guardIdle = false; return; }
         if (Vector2.Distance(target.position, GuardGroup.home) <= rc.colonyAggroRange)
         {
@@ -942,7 +942,7 @@ public class Enemy : MonoBehaviour
             return;
         hiding = true;
         coll.enabled = false;
-        rigid.velocity = Vector2.zero;
+        rigid.linearVelocity = Vector2.zero;
         StartCoroutine(HideRoutine(Mathf.Max(0.01f, duration), sink));
     }
 

@@ -299,6 +299,13 @@
   - 중간보스 단계 강제 시작(종별 버튼)
   - 맵 시드: '이 시드로 생성', '새 시드'
 
+### 유니티 버전·그리기
+- Unity 6000.7.0f1 (URP 17.7.0, Cinemachine 6.7.0, Input System 6.7.0, uGUI 2.7.0, Recorder 5.1.8). 2022.3으로 되돌려 열면 안 된다(씬·설정이 유니티 6 형식으로 저장됨).
+- 그림 재질: 플레이어·그림자·메인무기 프리팹은 URP `Sprite-Unlit-Default`. 코드로 만드는 이펙트·화살·동전은 플레이어 재질을 따라 쓴다(`playerSprite.sharedMaterial`). 유니티 내장 `Sprites-Default` 재질은 SpriteRenderer에 쓰지 않는다(앞 그림의 텍스처가 뒤 그림으로 새어 나가 흰 판·엉뚱한 그림으로 보임).
+- 직접 만드는 스프라이트 셰이더는 `HitSprite.shader`처럼 URP `Core2D.hlsl` + 재질 값을 `CBUFFER UnityPerMaterial` 안에 둔다. 예전 방식(`CGPROGRAM` + `UnityCG.cginc`)은 위와 같은 문제가 생긴다.
+- 대검 저스트 후광 = `HitSprite.mat` 복사본에 `_Solid` 1 (그림 모양 단색).
+- 피해 숫자 등 TextMesh Pro 셰이더는 `Assets/TextMesh Pro`의 것을 쓴다. uGUI 버전을 올리면 TMP Essential Resources를 다시 가져와야 글자가 네모로 깨지지 않는다.
+
 ## 4. 설계 결정과 이유
 - 보스는 텐트 울타리를 통과한다. CampZone이 보스와 벽의 충돌을 끄고 밀어내지 않으며, 보스는 우회하지 않는다. 보스 돌진은 원래 방식(예고가 끝날 때 플레이어 쪽으로)이다.
 - 중간보스 케스킹 돌진: 울타리에 가려 있으면 돌아 들어가며 기다리고, 오래 가려져 있으면 모서리로 질러간다. 모서리 돌진 뒤에는 쿨타임 없이 짧은 예고로 바로 이어서 돌진한다. 예고 중 울타리 뒤로 숨으면 벽을 타고 들이받는다. 예고 화살표는 실제 돌진 범위(몸 앞부분 기준)에 맞춰 그린다. `chargeDistance`는 11이다.

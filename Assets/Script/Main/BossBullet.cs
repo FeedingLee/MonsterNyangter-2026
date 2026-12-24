@@ -29,7 +29,7 @@ public class BossBullet : MonoBehaviour
     public void Init(float damage, Vector3 dir, int index)
     {
         this.damage = damage;
-        rb.velocity = dir;
+        rb.linearVelocity = dir;
 
         anim.runtimeAnimatorController = animCon[index];
     }

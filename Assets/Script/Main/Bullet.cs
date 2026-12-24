@@ -33,7 +33,7 @@ public class Bullet : MonoBehaviour
     public int VolleyId { get; set; }
     private static int volleyCounter;
     public static int NewVolley() => ++volleyCounter;
-    private static readonly HashSet<long> volleyHits = new HashSet<long>();
+    private static readonly HashSet<(int, EntityId)> volleyHits = new HashSet<(int, EntityId)>();
 
     // 같은 묶음의 다른 투사체가 이미 이 적을 맞혔으면 피해 배율 (첫 적중은 1)
     public float VolleyScale(GameObject target)
@@ -41,7 +41,7 @@ public class Bullet : MonoBehaviour
         if (VolleyId == 0)
             return 1f;
         if (volleyHits.Count > 4000) volleyHits.Clear();
-        long key = ((long)VolleyId << 32) ^ (uint)target.GetInstanceID();
+        (int, EntityId) key = (VolleyId, target.GetEntityId());
         return volleyHits.Add(key) ? 1f : GimmickCatalog.Instance.twinSameTargetMul;
     }
 
@@ -108,18 +108,18 @@ public class Bullet : MonoBehaviour
     Rigidbody2D rigid;
 
     // 이미 관통 횟수를 소모한 대상 (같은 적에게 두 번 소모하지 않도록)
-    private readonly HashSet<int> hitTargets = new HashSet<int>();
+    private readonly HashSet<EntityId> hitTargets = new HashSet<EntityId>();
 
     // 같은 적 재타격 간격 (초, 0이면 제한 없음). 보조무기 랜스 돌진 모드에서 좌우 연타로 피해가 쌓이는 것을 막음
     public float RehitInterval { get; set; }
-    private readonly Dictionary<int, float> lastHitTime = new Dictionary<int, float>();
+    private readonly Dictionary<EntityId, float> lastHitTime = new Dictionary<EntityId, float>();
 
     // 이 적에게 지금 피해를 줄 수 있는지 (가능하면 시각을 기록)
     public bool TryHitTarget(GameObject target)
     {
         if (RehitInterval <= 0f)
             return true;
-        int id = target.GetInstanceID();
+        EntityId id = target.GetEntityId();
         if (lastHitTime.TryGetValue(id, out float last) && Time.time - last < RehitInterval)
             return false;
         lastHitTime[id] = Time.time;
@@ -151,11 +151,11 @@ public class Bullet : MonoBehaviour
 
         if (per > -1 && Weapon_num == 1)        // 화살 속도
         {
-            rigid.velocity = dir * 15f; 
+            rigid.linearVelocity = dir * 15f; 
         }
         else if (per > -1 && Weapon_num == 2)   // 헤보건 탄환 속도
         {
-            rigid.velocity = dir * 25f; 
+            rigid.linearVelocity = dir * 25f; 
         }
     }
 
@@ -189,7 +189,7 @@ public class Bullet : MonoBehaviour
     {
         if (per < 0 || !gameObject.activeSelf)        // -1: 무한 관통, -100: 근접 무기
             return;
-        if (!hitTargets.Add(target.GetInstanceID()))
+        if (!hitTargets.Add(target.GetEntityId()))
             return;
 
         per--;
@@ -198,7 +198,7 @@ public class Bullet : MonoBehaviour
         {
             if (rigid != null)
             {
-                rigid.velocity = Vector2.zero;
+                rigid.linearVelocity = Vector2.zero;
             }
             gameObject.SetActive(false);
         }

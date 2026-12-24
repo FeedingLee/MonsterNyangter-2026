@@ -83,7 +83,7 @@ public class DamageNumber : MonoBehaviour
         DamageNumber number = numberObject.AddComponent<DamageNumber>();
         number.text = numberObject.AddComponent<TextMeshPro>();
         number.text.alignment = TextAlignmentOptions.Center;
-        number.text.enableWordWrapping = false;
+        number.text.textWrappingMode = TextWrappingModes.NoWrap;
         return number;
     }
 

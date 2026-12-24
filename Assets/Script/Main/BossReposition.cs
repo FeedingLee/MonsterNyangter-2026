@@ -250,7 +250,7 @@ public class BossReposition : MonoBehaviour
         anim.SetTrigger("isBossRanding");
 
         // 그림자와 충돌시 보스 하강 멈춤
-        bossRigid.velocity = Vector3.zero;
+        bossRigid.linearVelocity = Vector3.zero;
 
         // 하강 상태 비활성화
         IsBossFalling = false;

@@ -11,47 +11,55 @@ Shader "MonNyang/MiniBoss Sprite"
     }
     SubShader
     {
-        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "PreviewType"="Plane" "CanUseSpriteAtlas"="True" }
+        Tags { "Queue"="Transparent" "RenderType"="Transparent" "IgnoreProjector"="True" "PreviewType"="Plane" "CanUseSpriteAtlas"="True" "RenderPipeline"="UniversalPipeline" }
         Cull Off
         ZWrite Off
         Blend SrcAlpha OneMinusSrcAlpha
 
         Pass
         {
-            CGPROGRAM
+            HLSLPROGRAM
+            #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/Core2D.hlsl"
             #pragma vertex vert
             #pragma fragment frag
-            #include "UnityCG.cginc"
+            #pragma multi_compile_instancing
 
-            sampler2D _MainTex;
-            fixed _Cutoff;
-            fixed _FlashAmount;
-            float4 _Squash;
+            struct Attributes { COMMON_2D_INPUTS half4 color : COLOR; };
+            struct Varyings { COMMON_2D_OUTPUTS half4 color : COLOR; };
 
-            struct appdata { float4 vertex : POSITION; float4 color : COLOR; float2 uv : TEXCOORD0; };
-            struct v2f { float4 pos : SV_POSITION; fixed4 color : COLOR; float2 uv : TEXCOORD0; };
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
 
-            v2f vert (appdata v)
+            // 재질 값은 모두 이 묶음 안에 둔다 (밖에 두면 유니티 6에서 앞 그림의 텍스처가 뒤 그림으로 새어 나감)
+            CBUFFER_START(UnityPerMaterial)
+                half _Cutoff;
+                half _FlashAmount;
+                float4 _Squash;
+            CBUFFER_END
+
+            Varyings vert (Attributes v)
             {
-                v2f o;
-                float4 w = mul(unity_ObjectToWorld, float4(v.vertex.xyz, 1));
-                w.xy += (w.xy - _Squash.xy) * _Squash.zw;          // 피격 찌그러짐: 발밑 기준, 그림만
-                o.pos = mul(UNITY_MATRIX_VP, w);
+                Varyings o = (Varyings)0;
+                UNITY_SETUP_INSTANCE_ID(v);
+                UNITY_INITIALIZE_VERTEX_OUTPUT_STEREO(o);
+                float3 w = TransformObjectToWorld(UnityFlipSprite(v.positionOS, unity_SpriteProps.xy));
+                w.xy += (w.xy - _Squash.xy) * _Squash.zw;          // 피격 찌그러짐: 발밑 기준으로 그림만 늘이고 줄임
+                o.positionCS = TransformWorldToHClip(w);
                 o.uv = v.uv;
-                o.color = v.color;
+                o.color = v.color * unity_SpriteColor;
                 return o;
             }
 
-            fixed4 frag (v2f i) : SV_Target
+            half4 frag (Varyings i) : SV_Target
             {
-                fixed4 c = tex2D(_MainTex, i.uv);
+                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, i.uv);
                 clip(c.a - _Cutoff);
                 c.a = 1;
                 c *= i.color;
                 c.rgb = lerp(c.rgb, 1, _FlashAmount);              // 피격 흰색 플래시 (투명도는 유지)
                 return c;
             }
-            ENDCG
+            ENDHLSL
         }
     }
 }

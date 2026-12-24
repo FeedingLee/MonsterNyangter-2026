@@ -44,7 +44,7 @@ public class Exp : MonoBehaviour
         }
         else if (Item.Exp_Bonus == 0)
         {
-            sprite.color = new Color(255, 255, 255, 255);
+            sprite.color = Color.white;   // 색은 0~1 (255로 두면 유니티 6에서 하얀 덩어리로 보임)
         }
     }
 

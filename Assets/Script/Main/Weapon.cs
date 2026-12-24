@@ -683,14 +683,14 @@ public class Weapon : MonoBehaviour
             MarkSubWeapon(extra.GetComponent<Bullet>());
             extra.GetComponent<Bullet>().VolleyId = volley;
             Rigidbody2D extraRigid = extra.GetComponent<Rigidbody2D>();
-            if (extraRigid != null) extraRigid.velocity = d * 25f;
+            if (extraRigid != null) extraRigid.linearVelocity = d * 25f;
         }
         SpriteFx.Muzzle(transform.position + dir * 0.6f, dir, false);   // 총구 불꽃 + 연기 + 탄 궤적
 
         Rigidbody2D bulletRigid = bullet.GetComponent<Rigidbody2D>();
         if (bulletRigid != null)
         {
-            bulletRigid.velocity = dir * 25f;                     // 관통 무한 탄은 Init에서 속도를 주지 않으므로 직접 지정
+            bulletRigid.linearVelocity = dir * 25f;                     // 관통 무한 탄은 Init에서 속도를 주지 않으므로 직접 지정
         }
 
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Weapon_Sniper);

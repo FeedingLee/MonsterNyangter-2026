@@ -273,7 +273,7 @@ public class MiniBoss : MonoBehaviour
         hideFrom = transform.position;
         hideSink = sink;
         col.enabled = false;
-        if (rb != null) rb.velocity = Vector2.zero;
+        if (rb != null) rb.linearVelocity = Vector2.zero;
         ShowChargeLine(false);
         ShowSummonCircle(false);
         HideSummonSpots();
@@ -302,7 +302,7 @@ public class MiniBoss : MonoBehaviour
         if (rb != null)
         {
             rb.position = position;
-            rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
         }
         col.enabled = true;
         sr.color = Data.tint;
@@ -443,7 +443,7 @@ public class MiniBoss : MonoBehaviour
         GameManager gm = GameManager.instance;
         if (gm == null || !gm.isLive || !IsLive || deathTime >= 0f)
         {
-            if (rb != null && rb.bodyType == RigidbodyType2D.Dynamic) rb.velocity = Vector2.zero;
+            if (rb != null && rb.bodyType == RigidbodyType2D.Dynamic) rb.linearVelocity = Vector2.zero;
             return;
         }
 
@@ -462,7 +462,7 @@ public class MiniBoss : MonoBehaviour
             Vector2 toTarget = CampZone.Steer(position, player.position, false, true) - position;   // 텐트 울타리는 돌아서 (큰 몸 길)
             Vector2 chase = toTarget.sqrMagnitude > 0.01f ? toTarget.normalized * speed : Vector2.zero;
             rb.MovePosition(CampZone.SlideAround(position, (chase + Separation()) * Time.fixedDeltaTime, CampRadius));   // 울타리를 따라 미끄러짐
-            rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
             return;
         }
 
@@ -476,7 +476,7 @@ public class MiniBoss : MonoBehaviour
 
         if (Time.time < stunUntil && state != State.Charge)
         {
-            rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
             return;
         }
 
@@ -529,7 +529,7 @@ public class MiniBoss : MonoBehaviour
             }
         }
         rb.MovePosition(CampZone.SlideAround(position, step, CampRadius));   // 울타리에 박히지 않고 따라 미끄러짐
-        rb.velocity = Vector2.zero;
+        rb.linearVelocity = Vector2.zero;
     }
 
     // 울타리 미끄러짐용 몸 반지름: 위치(기준점)에서 충돌체 끝까지 가장 먼 거리 (큰 몸이 울타리에 겹쳐 보이지 않게)

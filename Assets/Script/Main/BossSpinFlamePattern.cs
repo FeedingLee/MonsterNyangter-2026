@@ -55,7 +55,7 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
             // 맵 중앙으로 점프 → 착지(착지 돌 발사 없음)한 뒤 불길. 패턴이 끝날 때까지 제자리
             yield return StartCoroutine(repo.RunJumpTo(center, false));
             if (!boss.isBossLive) { boss.holdStill = false; yield break; }
-            rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
         }
         else
         {

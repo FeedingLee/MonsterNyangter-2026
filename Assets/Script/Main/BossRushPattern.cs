@@ -119,7 +119,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
                 yield return new WaitForFixedUpdate();
             }
             if (Airborne()) { aborted = true; break; }   // 돌진 중 재배치 점프가 시작되면 이 자리에서 중단 (흔적 없음)
-            rb.velocity = Vector2.zero;
+            rb.linearVelocity = Vector2.zero;
             SpriteFx.BossStepDust((Vector3)prev + new Vector3(0f, -2.5f, 0f), 1.4f, false);   // 멈춘 자리 흙먼지
             if (enrage && boss.isBossLive)
             {

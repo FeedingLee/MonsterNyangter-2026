@@ -97,7 +97,7 @@ public class Scanner : MonoBehaviour
             Vector2 dirVec = myPos - targetPos;
             Vector2 nextVec = dirVec.normalized * 5.0f * Time.fixedDeltaTime;
             rigid.MovePosition(rigid.position + nextVec);
-            rigid.velocity = Vector2.zero;
+            rigid.linearVelocity = Vector2.zero;
         }   
     }
 }

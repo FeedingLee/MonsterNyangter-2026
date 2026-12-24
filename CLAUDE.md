@@ -1,6 +1,6 @@
 # 몬스터 냥터 (MonNyang) 작업 규칙
 
-Unity 2022.3 2D 프로젝트. 스크립트는 `Assets/Script/Main`, 에디터 전용은 `Assets/Script/Editor`.
+Unity 6000.7 (Unity 6.7) 2D 프로젝트. 스크립트는 `Assets/Script/Main`, 에디터 전용은 `Assets/Script/Editor`.
 
 ## 작업 시작 전
 - Docs/HANDOFF.md(현재 상태)를 먼저 읽는다. 지난 경위가 필요할 때만 Docs/CHANGELOG.md를 grep으로 찾아 읽는다.

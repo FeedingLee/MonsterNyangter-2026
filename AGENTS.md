@@ -1,6 +1,6 @@
 ﻿# 몬스터 냥터 (MonNyang) — Codex 작업 규칙
 
-Unity 2022.3 2D 프로젝트. 스크립트는 `Assets/Script/Main`, 에디터 전용은 `Assets/Script/Editor`.
+Unity 6000.7 (Unity 6.7) 2D 프로젝트. 스크립트는 `Assets/Script/Main`, 에디터 전용은 `Assets/Script/Editor`.
 Claude가 작업서(`Recordings/*_task.md`)로 구현을 맡긴다. 작업서와 이 파일이 다르면 작업서를 따른다.
 
 ## 시작 전
