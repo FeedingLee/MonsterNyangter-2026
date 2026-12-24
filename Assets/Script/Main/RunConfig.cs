@@ -118,6 +118,19 @@ public class RunConfig : ScriptableObject
     [Min(0f)] public float campWithdrawDustSize = 0.8f;          // 사라질 때 먼지 크기
     public string[] campWithdrawRoots = { "Camp Zone", "Map Object" };   // 철수 대상이 될 수 있는 캠프 묶음 오브젝트 이름 (이 이름의 오브젝트 아래만 대상) (나뭇잎·구름 그림자·풀 오브젝트 등은 빠짐)
 
+    [Header("# 캠프 그림자 (중앙 캠프 구조물)")]
+    [Range(0f, 1f)] public float campShadowAlpha = 0.38f;         // 낮 진하기 (0 = 그림자 끔)
+    [Range(0f, 1f)] public float campShadowNightMul = 0.5f;       // 밤 진하기 배율
+    public Color campShadowColor = new Color(0.05f, 0.06f, 0.02f, 1f);
+    public Vector2 campShadowSlope = new Vector2(0.65f, 0.22f);  // 높이 1당 그림자가 뻗는 방향 (x: 오른쪽, y: 위쪽)
+    [Min(0f)] public float campShadowMaxHeight = 6f;             // 그림자를 드리우는 최대 높이
+    public Vector2 campShadowContact = new Vector2(0.1f, -0.16f);   // 바닥에 닿은 곳의 얇은 그늘이 밀리는 거리
+    [Min(0f)] public float campShadowContactHeight = 0.6f;       // 얇은 그늘을 만드는 높이 (발밑부터)
+    [Min(4f)] public float campShadowPixelsPerUnit = 24f;        // 그림자 도트 크기 (클수록 고움)
+    public string[] campShadowContactOnly = { "CampFire" };       // 뻗는 그림자 없이 바닥 그늘만 (불꽃)
+    public string campShadowSortingLayer = "ForeGround";         // 땅 위, 캐릭터·구조물 아래
+    public int campShadowSortingOrder = 1;
+
     [Header("# 밤 디펜스 (1119_밤디펜스_기반)")]
     [Min(10f)] public float totalTime = 780f;                    // 한 판 카운트다운 (보스 등장까지, 13:00)
     [Min(5f)] public float lastDayTime = 60f;                    // 마지막 날(5일 차) 낮 길이 → 끝나면 보스

@@ -134,6 +134,7 @@ public class CampZone : MonoBehaviour
             flowBig.Init(Expand(area, rc.flowMargin), rc.flowCellSize, mask, rc.flowBigInflate);
             nextFlowBig = Time.time + rc.flowInterval * 0.5f;     // 두 흐름장 계산이 같은 프레임에 몰리지 않게
             ShopKeeper.Create(new Vector3(area.center.x, area.yMin, 0f) + (Vector3)rc.shopperOffset);   // 낮이 되면 등장
+            CampShadow.Create(this);                           // 구조물 그림자
             CampLoiterPenalty.Create(transform);               // 낮에 울타리 근처를 계속 돌면 일반 몬스터 압박 강화
         }
     }

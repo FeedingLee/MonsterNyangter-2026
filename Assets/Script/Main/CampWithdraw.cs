@@ -16,6 +16,21 @@ public class CampWithdraw : MonoBehaviour
         zone.gameObject.AddComponent<CampWithdraw>().StartCoroutine(Routine(zone));
     }
 
+    // 캠프 구조물 그림 전체 (그림자용): 캠프 묶음 아래, 영역 안. 캐릭터·투사체·코드가 만든 오브젝트 제외
+    public static List<SpriteRenderer> Structures()
+    {
+        RunConfig rc = RunConfig.Instance;
+        Rect area = CampZone.Area;
+        float margin = rc.campWithdrawMargin;
+        Rect zoneRect = Rect.MinMaxRect(area.xMin - margin, area.yMin - margin, area.xMax + margin, area.yMax + margin);
+        List<SpriteRenderer> list = new List<SpriteRenderer>();
+        foreach (SpriteRenderer r in FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None))
+        {
+            if (r.enabled && r.sprite != null && zoneRect.Contains((Vector2)r.transform.position) && UnderRoots(r.transform, rc.campWithdrawRoots) && !Excluded(r.transform)) list.Add(r);
+        }
+        return list;
+    }
+
     private static IEnumerator Routine(CampZone zone)
     {
         RunConfig rc = RunConfig.Instance;

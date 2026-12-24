@@ -556,7 +556,7 @@ public static class SpriteFx
         return c;
     }
 
-    private static Color32[] ReadSheet(Texture2D texture)
+    internal static Color32[] ReadSheet(Texture2D texture)
     {
         if (sheetPixels.TryGetValue(texture, out Color32[] pixels))
             return pixels;

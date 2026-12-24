@@ -51,6 +51,18 @@ MonoBehaviour:
   campWithdrawRoots:
   - Camp Zone
   - Map Object
+  campShadowAlpha: 0.38
+  campShadowNightMul: 0.5
+  campShadowColor: {r: 0.05, g: 0.06, b: 0.02, a: 1}
+  campShadowSlope: {x: 0.65, y: 0.22}
+  campShadowMaxHeight: 6
+  campShadowContact: {x: 0.1, y: -0.16}
+  campShadowContactHeight: 0.6
+  campShadowPixelsPerUnit: 24
+  campShadowContactOnly:
+  - CampFire
+  campShadowSortingLayer: ForeGround
+  campShadowSortingOrder: 1
   totalTime: 780
   lastDayTime: 60
   returnPrepTime: 15
