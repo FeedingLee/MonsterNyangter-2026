@@ -181,8 +181,7 @@ public class GameManager : MonoBehaviour
         GameResultView.Show(false);                          // 젬 보상 + 새 결과 화면 (기존 결과 화면은 보이지 않게)
         Stop();
 
-        AudioManager.instance.PlayBgm(false);
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Game_Lose);
+        AudioManager.instance.PlayResultBgm(false);          // 전투 배경음을 끄고 패배 배경음만 (예전 패배 효과음 곡은 겹쳐서 쓰지 않음)
     }
 
     public void GameVictory()
@@ -223,8 +222,7 @@ public class GameManager : MonoBehaviour
         GameResultView.Show(true);
         Stop();
 
-        AudioManager.instance.PlayBgm(false);
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Game_Win);
+        AudioManager.instance.PlayResultBgm(true);           // 전투 배경음을 끄고 승리 배경음만 (예전 승리 효과음 곡은 겹쳐서 쓰지 않음)
     }
 
     public void GameRetry()

@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 451742496a354c342bad5e354ed469db, type: 3}
+  m_Name: BgmCatalog
+  m_EditorClassIdentifier: Assembly-CSharp::BgmCatalog
+  battle:
+  - clip: {fileID: 8300000, guid: 774021d7f9369f049bd3f4a15d23638c, type: 3}
+    start: 0.45
+    end: 173.9
+  - clip: {fileID: 8300000, guid: 4b12a7c38289c8442912b892a912fbe2, type: 3}
+    start: 0.05
+    end: 159.9
+  - clip: {fileID: 8300000, guid: 4caa27fb446d39642a86624d9a0977d9, type: 3}
+    start: 0.1
+    end: 178.55
+  win:
+    clip: {fileID: 8300000, guid: a050ad2b9bee4f0488aa5c5eedab7792, type: 3}
+    start: 0.65
+    end: 167.8
+  lose:
+    clip: {fileID: 8300000, guid: 33507bf3f3f520f49adf0900e3865f50, type: 3}
+    start: 0.05
+    end: 171.4
+  title:
+    clip: {fileID: 8300000, guid: 6d11087f29250ad4cac73b84ba06943e, type: 3}
+    start: 0.05
+    end: 175.8
+  titleLoopDelay: 3

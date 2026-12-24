@@ -15,18 +15,17 @@ public class AudioManager : MonoBehaviour
     [Header("# Checking Is Playing")]
     public GameObject Need_GameResult_Obj;
     public GameObject Need_Player_Obj;
-    [Header("# Game Playing BGM")]
-    public List<AudioClip> bgmClip = new List<AudioClip>();
-    [Header("# Waiting Room BGM")]
-    public List<AudioClip> WaitingbgmClip = new List<AudioClip>();
+    [Header("# BGM (곡 목록은 Resources/BgmCatalog)")]
     public float bgmVolume;
-    [HideInInspector] public AudioSource bgmPlayer;
-    [HideInInspector] public AudioSource WaitingbgmPlayer;
+    [HideInInspector] public AudioSource bgmPlayer;          // 전투 배경음 (밤·설정 창 먹먹한 필터가 붙음)
+    [HideInInspector] public AudioSource resultBgmPlayer;    // 승리·패배 배경음 (필터 없음)
     AudioHighPassFilter bgmEffect;
     // BGM 마지막 재생곡을 체크하기 위한 값
     [HideInInspector] public int LastIndex = -1;
-    private const float BgmEndDelay = 0.5f;     // 곡이 끝났다고 판단하기까지 멈춰 있어야 하는 시간(초)
+    private const float BgmEndDelay = 0.5f;     // 곡 중간에 멈춘 것을 끝난 것으로 판단하기까지의 시간(초). 정상적인 곡 전환에는 쓰지 않음
     private float bgmSilentSince = -1f;         // BGM이 멈춘 것을 처음 확인한 시각
+    private float lastBgmTime;                  // 마지막으로 재생 중이던 위치(초)
+    private bool resultPlaying;                 // 승리·패배 배경음으로 넘어감 (전투 배경음을 다시 틀지 않음)
 
     [Header("# SFX")]
     public AudioClip[] sfxClips;
@@ -63,11 +62,8 @@ public class AudioManager : MonoBehaviour
     private void Awake()
     {
         bgmPlayer = GetComponent<AudioSource>();
-        WaitingbgmPlayer = GetComponent<AudioSource>();
         instance = this;
         Init();
-
-        WaitBgmPlay();
     }
 
     private void Init()
@@ -81,13 +77,14 @@ public class AudioManager : MonoBehaviour
         bgmPlayer.volume = bgmVolume;
         bgmEffect = Camera.main.GetComponent<AudioHighPassFilter>();
 
-        // Waitingbgm Player 생성
-        GameObject WaitRoomBGM = new GameObject("Waiting_BgmPlayer");
-        WaitRoomBGM.transform.parent = transform;
-        WaitingbgmPlayer = WaitRoomBGM.AddComponent<AudioSource>();
-        WaitingbgmPlayer.playOnAwake = true;
-        WaitingbgmPlayer.loop = true;
-        WaitingbgmPlayer.volume = bgmVolume;
+        // 승리·패배 BGM Player 생성
+        GameObject resultObject = new GameObject("Result_BgmPlayer");
+        resultObject.transform.parent = transform;
+        resultBgmPlayer = resultObject.AddComponent<AudioSource>();
+        resultBgmPlayer.playOnAwake = false;
+        resultBgmPlayer.loop = false;
+        resultBgmPlayer.bypassListenerEffects = true;       // 카메라에 붙은 필터(레벨업 창)도 적용하지 않음
+        resultBgmPlayer.volume = bgmVolume;
 
         // SFX Player 생성
         GameObject sfxObject = new GameObject("SfxPlayer");
@@ -103,28 +100,36 @@ public class AudioManager : MonoBehaviour
         }
 
         // 모든 오디오 클립 미리 로드
-        foreach (var clip in bgmClip)
+        BgmCatalog catalog = BgmCatalog.Instance;
+        foreach (BgmCatalog.Track track in catalog.battle)
         {
-            clip.LoadAudioData();
+            if (track.clip != null) track.clip.LoadAudioData();
         }
-
-        foreach (var clip in WaitingbgmClip)
-        {
-            clip.LoadAudioData();
-        }
+        if (catalog.win.clip != null) catalog.win.clip.LoadAudioData();
+        if (catalog.lose.clip != null) catalog.lose.clip.LoadAudioData();
     }
 
     public void PlayBgm(bool isPlay)
     {
         if (isPlay)
         {
-            WaitingbgmPlayer.Stop();
+            resultPlaying = false;
+            resultBgmPlayer.Stop();
             RandomPlay();
         }
         else 
         {
             bgmPlayer.Stop();
         }
+    }
+
+    // 승리·패배 배경음: 전투 배경음을 먼저 끄고 한 번만 재생 (끝나면 다시 틀지 않음)
+    public void PlayResultBgm(bool win)
+    {
+        resultPlaying = true;
+        bgmPlayer.Stop();
+        BgmCatalog.Track track = win ? BgmCatalog.Instance.win : BgmCatalog.Instance.lose;
+        track.Play(resultBgmPlayer);
     }
 
     public void EffectBgm(bool isPlay)
@@ -199,7 +204,8 @@ public class AudioManager : MonoBehaviour
     
     public void Update()
     {   // Player가 On이고, GameResult가 OFF면 게임진행중이니 다시 랜덤 노래 재생
-        if (Need_GameResult_Obj.gameObject.activeInHierarchy == false
+        if (!resultPlaying
+            && Need_GameResult_Obj.gameObject.activeInHierarchy == false
             && Need_Player_Obj.gameObject.activeInHierarchy == true
             && HasBgmFinished())
         {
@@ -207,14 +213,21 @@ public class AudioManager : MonoBehaviour
         }
     }
 
+    // 실제 소리가 끝나는 때(Track.end)에 도달하면 바로 끝난 것으로 판단해 다음 곡으로 넘어감
     // 창 전환 후 돌아온 직후에는 isPlaying이 잠시 false일 수 있으므로, 일정 시간 계속 멈춰 있을 때만 곡이 끝난 것으로 판단
     private bool HasBgmFinished()
     {
+        BgmCatalog.Track track = LastIndex >= 0 ? BgmCatalog.Instance.battle[LastIndex] : null;
         if (bgmPlayer.isPlaying)
         {
             bgmSilentSince = -1f;
-            return false;
+            lastBgmTime = bgmPlayer.time;
+            return track != null && track.Ended(bgmPlayer);
         }
+
+        // 화면이 오래 멈춘 사이 파일 끝까지 재생된 경우: 기다리지 않고 바로 다음 곡
+        if (track != null && lastBgmTime >= track.End - 1f)
+            return true;
 
         if (bgmSilentSince < 0f)
         {
@@ -228,27 +241,17 @@ public class AudioManager : MonoBehaviour
     // 노래 랜덤재생 함수
     public void RandomPlay()
     {
-        int RanNum = Random.Range(0, bgmClip.Count);
+        BgmCatalog.Track[] tracks = BgmCatalog.Instance.battle;
+        int RanNum = Random.Range(0, tracks.Length);
 
-        while (RanNum == LastIndex)
+        while (RanNum == LastIndex && tracks.Length > 1)
         {
-            RanNum = Random.Range(0, bgmClip.Count);
+            RanNum = Random.Range(0, tracks.Length);
         }
 
-        bgmPlayer.clip = bgmClip[RanNum];
         LastIndex = RanNum;
-
-        bgmPlayer.Play();
-    }
-
-    public void WaitBgmPlay()
-    {
-        // 게임 결과 오브젝트가 비활성화 + 플레이어 오브젝트가 비활성화 = 게임중이 아님.
-        if (Need_GameResult_Obj.gameObject.activeInHierarchy == false
-            && Need_Player_Obj.gameObject.activeInHierarchy == false)
-        {
-            WaitingbgmPlayer.clip = WaitingbgmClip[0];
-            WaitingbgmPlayer.Play();
-        }
+        lastBgmTime = 0f;
+        bgmSilentSince = -1f;
+        tracks[RanNum].Play(bgmPlayer);
     }
 }

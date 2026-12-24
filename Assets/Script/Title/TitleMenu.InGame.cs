@@ -120,7 +120,7 @@ public partial class TitleMenu
         float output = bgm * cat.bgmOutputScale;
         am.bgmVolume = output;
         if (am.bgmPlayer != null) am.bgmPlayer.volume = output;
-        if (am.WaitingbgmPlayer != null) am.WaitingbgmPlayer.volume = output;
+        if (am.resultBgmPlayer != null) am.resultBgmPlayer.volume = output;
         am.sfxVolume = sfx;
         if (am.sfxPlayers != null)
             foreach (AudioSource s in am.sfxPlayers) if (s != null) s.volume = sfx;

@@ -27,7 +27,7 @@ public class AudioSettings : MonoBehaviour
         float output = volume * MenuCatalog.Instance.bgmOutputScale;   // 저장은 설정값, 실제 소리는 배율을 곱한 값
         AudioManager.instance.bgmVolume = output;
         AudioManager.instance.bgmPlayer.volume = output;
-        AudioManager.instance.WaitingbgmPlayer.volume = output;
+        AudioManager.instance.resultBgmPlayer.volume = output;
         PlayerPrefs.SetFloat("BgmVolume", volume);
     }
 
