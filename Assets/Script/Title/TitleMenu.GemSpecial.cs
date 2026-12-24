@@ -19,17 +19,15 @@ public partial class TitleMenu
     private string DownLine(GemSave.SpecialGem g) => "▼ " + StatCatalog.Instance.Name(g.down) + " " + gc.OptionValue(gc.DownOption(g.down), g.downValue);
 
     // 특수 젬 옵션 두 줄: [▲▼] [옵션 이름 ........ 수치] 를 칸 맞춰 표시 (수치는 오른쪽 정렬). pos: 두 줄의 가운데
-    // 밝은 바탕을 깔고 작은 크기에서도 또렷한 글꼴(RunConfig.panelFont)을 씀
+    // 바탕은 따로 깔지 않음(부모가 밝은 판). 작은 크기에서도 또렷한 글꼴(RunConfig.panelFont)을 씀
     private void SpecialLines(Transform parent, GemSave.SpecialGem g, Vector2 pos, float width, int fontSize, float gap)
     {
-        Image back = NewRect("Lines", parent, Center, pos, new Vector2(width + gc.optionPad * 2f, gap * 2f)).gameObject.AddComponent<Image>();
-        back.color = gc.optionBackColor;
-        back.raycastTarget = false;
-        Image line = NewRect("Line", back.transform, Center, Vector2.zero, new Vector2(width, 2f)).gameObject.AddComponent<Image>();
+        RectTransform back = NewRect("Lines", parent, Center, pos, new Vector2(width, gap * 2f));
+        Image line = NewRect("Line", back, Center, Vector2.zero, new Vector2(width, 2f)).gameObject.AddComponent<Image>();
         line.color = gc.optionLineColor;
         line.raycastTarget = false;
-        OptionLine(back.transform, true, StatCatalog.Instance.Name(g.up), gc.OptionValue(gc.UpOption(g.up), g.upValue), new Vector2(0f, gap * 0.5f), width, fontSize);
-        OptionLine(back.transform, false, StatCatalog.Instance.Name(g.down), gc.OptionValue(gc.DownOption(g.down), g.downValue), new Vector2(0f, -gap * 0.5f), width, fontSize);
+        OptionLine(back, true, StatCatalog.Instance.Name(g.up), gc.OptionValue(gc.UpOption(g.up), g.upValue), new Vector2(0f, gap * 0.5f), width, fontSize);
+        OptionLine(back, false, StatCatalog.Instance.Name(g.down), gc.OptionValue(gc.DownOption(g.down), g.downValue), new Vector2(0f, -gap * 0.5f), width, fontSize);
     }
 
     private void OptionLine(Transform parent, bool up, string name, string value, Vector2 pos, float width, int fontSize)
@@ -61,7 +59,8 @@ public partial class TitleMenu
     }
 
     // 세로 스크롤 목록 (마우스 휠). 내용은 content 아래에 위에서부터 배치
-    private RectTransform ScrollContent(Transform parent, Vector2 pos, Vector2 size)
+    // rowPitch: 한 줄 간격. 넣으면 스크롤이 줄 단위로 멈춰 줄이 반쯤 잘려 보이지 않음 (0 = 끔)
+    private RectTransform ScrollContent(Transform parent, Vector2 pos, Vector2 size, float rowPitch = 0f)
     {
         RectTransform view = NewRect("Scroll", parent, Center, pos, size);
         view.gameObject.AddComponent<RectMask2D>();
@@ -79,6 +78,7 @@ public partial class TitleMenu
         sr.movementType = ScrollRect.MovementType.Clamped;
         sr.inertia = false;
         sr.scrollSensitivity = 40f;
+        if (rowPitch > 0f) view.gameObject.AddComponent<ScrollRowSnap>().Init(sr, rowPitch);
 
         // 스크롤 바: 목록 안 오른쪽 끝(목록과 함께 켜지고 꺼짐), 넘칠 때만 보임, 막대를 끌어서도 움직임
         Image track = GemFrame("Scrollbar", view, gc.scrollTrack != null ? gc.scrollTrack : gc.slotDark,
@@ -221,16 +221,18 @@ public partial class TitleMenu
     }
 
     // 보유 특수 젬 그림 목록 (3칸씩)
+    // 목록 높이 430에 3줄이 딱 맞는 크기 (줄이 잘리지 않게)
+    private const float SpecialCell = 128f, SpecialCellGap = 14f, SpecialCellPad = 9f;
     private void FillSpecialGrid(RectTransform content, System.Func<GemSave.SpecialGem, bool> selected, System.Func<GemSave.SpecialGem, bool> check, UnityAction<GemSave.SpecialGem> onClick)
     {
         ClearChildren(content);
-        float cell = 150f, gap = 22f;
+        float cell = SpecialCell, gap = SpecialCellGap, gapX = 40f;
         List<GemSave.SpecialGem> list = SortedSpecials();
         for (int i = 0; i < list.Count; i++)
         {
             GemSave.SpecialGem g = list[i];
             int r = i / 3, c = i % 3;
-            Vector2 p = new Vector2((c - 1) * (cell + gap), -cell * 0.5f - 10f - r * (cell + gap));
+            Vector2 p = new Vector2((c - 1) * (cell + gapX), -cell * 0.5f - SpecialCellPad - r * (cell + gap));
             TopAnchor(SpecialIconCell(content, g, p, cell, selected(g), check(g), () => onClick(g)).rectTransform);
         }
         // 빈 칸 (발바닥 자리) 으로 최소 3줄 채움
@@ -238,12 +240,12 @@ public partial class TitleMenu
         for (int i = list.Count; i < rows * 3; i++)
         {
             int r = i / 3, c = i % 3;
-            Image empty = GemFrame("Empty", content, gc.slotDark, new Vector2((c - 1) * (cell + gap), -cell * 0.5f - 10f - r * (cell + gap)), Vector2.one * cell, new Color(0.3f, 0.2f, 0.15f, 1f));
+            Image empty = GemFrame("Empty", content, gc.slotDark, new Vector2((c - 1) * (cell + gapX), -cell * 0.5f - SpecialCellPad - r * (cell + gap)), Vector2.one * cell, new Color(0.3f, 0.2f, 0.15f, 1f));
             TopAnchor(empty.rectTransform);
             empty.color = new Color(1f, 1f, 1f, 0.35f);
             Icon("Paw", empty.transform, cat.paw, Center, Vector2.zero, Vector2.one * cell * 0.36f).color = new Color(1f, 1f, 1f, 0.5f);
         }
-        SetContentHeight(content, rows * (cell + gap) + 20f);
+        SetContentHeight(content, rows * (cell + gap) - gap + SpecialCellPad * 2f);
     }
 
     private void BuildSpecialPanels()
@@ -274,7 +276,7 @@ public partial class TitleMenu
 
         Image left = GemFrame("Owned", panel, gc.paperPanel, new Vector2(-560f, 30f), new Vector2(600f, 520f), PaperTint);
         BandTitle(left.transform, 520f, "보유 특수 젬");
-        rerollGrid = ScrollContent(left.transform, new Vector2(0f, -30f), new Vector2(560f, 430f));
+        rerollGrid = ScrollContent(left.transform, new Vector2(0f, -30f), new Vector2(560f, 430f), SpecialCell + SpecialCellGap);
 
         Image right = GemFrame("Reroll", panel, gc.paperPanel, new Vector2(330f, 30f), new Vector2(940f, 520f), PaperTint);
         BandTitle(right.transform, 520f, "특수 젬 재설정");
@@ -402,11 +404,11 @@ public partial class TitleMenu
 
         Image left = GemFrame("Owned", panel, gc.paperPanel, new Vector2(-560f, 30f), new Vector2(600f, 520f), PaperTint);
         BandTitle(left.transform, 520f, "보유 특수 젬");
-        decomposeGrid = ScrollContent(left.transform, new Vector2(0f, -30f), new Vector2(560f, 430f));
+        decomposeGrid = ScrollContent(left.transform, new Vector2(0f, -30f), new Vector2(560f, 430f), SpecialCell + SpecialCellGap);
 
         Image right = GemFrame("List", panel, gc.paperPanel, new Vector2(330f, 30f), new Vector2(940f, 520f), PaperTint);
         BandTitle(right.transform, 520f, "분해할 젬 선택");
-        decomposeList = ScrollContent(right.transform, new Vector2(0f, -30f), new Vector2(890f, 430f));
+        decomposeList = ScrollContent(right.transform, new Vector2(0f, -30f), new Vector2(890f, 430f), 108f);
 
         Image bar = GemFrame("Summary", panel, PlainPaper, new Vector2(-235f, -295f), new Vector2(740f, 90f), PaperTint);
         Label("Selected", bar.transform, "선택한 젬", 28, PaperText, TextAnchor.MiddleLeft, Center, new Vector2(-255f, 0f), new Vector2(150f, 60f), false);
@@ -474,13 +476,13 @@ public partial class TitleMenu
 
         ClearChildren(decomposeList);
         List<GemSave.SpecialGem> list = SortedSpecials();
-        float rowH = 100f, gap = 10f;
+        float rowH = 98f, gap = 10f;                              // 목록 높이 430에 4줄이 딱 맞음
         for (int i = 0; i < list.Count; i++)
         {
             GemSave.SpecialGem g = list[i];
             bool can = GemSave.CanDecompose(g);
             bool on = decomposeSelected.Contains(g.id);
-            Image row = GemFrame("Row " + g.id, decomposeList, PlainPaper, new Vector2(0f, -rowH * 0.5f - 6f - i * (rowH + gap)), new Vector2(860f, rowH), PaperTint);
+            Image row = GemFrame("Row " + g.id, decomposeList, PlainPaper, new Vector2(0f, -rowH * 0.5f - 4f - i * (rowH + gap)), new Vector2(860f, rowH), PaperTint);
             TopAnchor(row.rectTransform);
             row.color = !can ? new Color(0.72f, 0.68f, 0.64f, 1f) : on ? SelectedTint : Color.white;
             Clickable(row, () => ToggleDecompose(g));
@@ -488,8 +490,8 @@ public partial class TitleMenu
             Image box = GemFrame("Check", row.transform, gc.slotDark, new Vector2(-370f, 0f), Vector2.one * 56f, new Color(0.3f, 0.2f, 0.15f, 1f));
             box.color = can ? Color.white : new Color(1f, 1f, 1f, 0.35f);
             if (on) Icon("Mark", box.transform, cat.iconConfirm, Center, new Vector2(4f, 6f), Vector2.one * 52f);
-            Icon("Icon", row.transform, SpecialSprite(g), Center, new Vector2(-280f, 0f), Vector2.one * 92f);
-            SpecialLines(row.transform, g, new Vector2(-25f, 0f), 380f, 25, 38f);
+            Icon("Icon", row.transform, SpecialSprite(g), Center, new Vector2(-280f, 0f), Vector2.one * 80f);
+            SpecialLines(row.transform, g, new Vector2(-25f, 0f), 380f, 25, 36f);
             if (!can) GemLabel("State", row.transform, g.locked ? "잠금" : "장착 중", 22, MutedText, new Vector2(250f, 0f), new Vector2(140f, 40f));
             LockToggle(row.transform, new Vector2(370f, 0f), 60f, g.locked, () =>
             {
@@ -498,7 +500,7 @@ public partial class TitleMenu
             });
         }
         if (list.Count == 0) TopAnchor(GemLabel("None", decomposeList, "보유한 특수 젬이 없습니다", 30, MutedText, new Vector2(0f, -200f), new Vector2(700f, 60f)).rectTransform);
-        SetContentHeight(decomposeList, list.Count * (rowH + gap) + 12f);
+        SetContentHeight(decomposeList, list.Count * (rowH + gap) - gap + 8f);
 
         decomposeCountText.text = decomposeSelected.Count + "개";
         decomposeShardText.text = (decomposeSelected.Count * gc.shardPerGem).ToString();

@@ -13,7 +13,7 @@ using UnityEngine;
 //   음수    : 플레이어 레이어에서 캐릭터 바로 뒤 (몬스터보다는 앞) - 캐릭터에 붙는 오라, 발밑 이펙트
 //   Ground  : 몬스터 레이어 맨 아래 (바닥 범위 표시)
 // 캐릭터에 붙는 이펙트는 반드시 음수로 그려 캐릭터를 가리지 않게 한다.
-public static class SpriteFx
+public static partial class SpriteFx
 {
     public const int Ground = -100;
 
@@ -1052,6 +1052,8 @@ public static class SpriteFx
     private static readonly Rect[] VDiagSpark = Reg(Fx.V3, 6);         // 사선 불꽃
     private static readonly Rect[] VWhirl = Reg(Fx.V3, 7);             // 회오리 고리
     private static readonly Rect[] VChevron = Reg(Fx.V4, 1);           // 겹화살표
+    private static readonly Rect[] ArrowFlow = Reg(Fx.V4, 4, 2, 2);    // 큰 빛 화살, 다 뻗은 두 장 (활 각성)
+    private static readonly Rect[] ChevronFlow = Reg(Fx.V4, 1, 2, 2);  // 겹화살표, 다 뻗은 두 장 (활 각성)
     private static readonly Rect[] OFire = Reg(Fx.Obj, 1);             // 불꽃 폭발
     private static readonly Rect[] OZap = Reg(Fx.Obj, 2);              // 노란 번개 고리 (마비)
     private static readonly Rect[] OGas = Reg(Fx.Obj, 3);              // 연기 구름
@@ -1879,6 +1881,18 @@ public static class SpriteFx
         }
     }
 
+    // 별 하나가 작게 켜졌다가 커지고 다시 작아지며 꺼지는 반짝임
+    private static Sprite[] glintFrames;
+    private static Sprite[] GlintFrames
+    {
+        get
+        {
+            if (glintFrames != null && glintFrames.Length > 0 && glintFrames[0] != null) return glintFrames;
+            Sprite[] f = TwinkleFrames;
+            return glintFrames = f.Length < 4 ? f : new[] { f[0], f[1], f[2], f[3], f[2], f[1], f[0] };
+        }
+    }
+
     // 각성 회전 베기 마무리: 충격 고리 + 칼바람이 사방으로 퍼지며 사라짐 (그림만, 피해 없음)
     public static void DualSpinBurst(Vector3 center, float size)
     {
@@ -1894,7 +1908,16 @@ public static class SpriteFx
             GameObject fx = PlayDir(Config.fxVfx5, SwordWind, center + (Vector3)(d * s * 0.35f), d, s * 0.38f, 20f, null, 0.16f, 5);
             if (fx != null) fx.GetComponent<SpriteFxAnimator>().SetDrift(d * s * 1.2f);
         }
-        BoostSpark(center, size * 0.35f);
+        // 작은 금빛 반짝임이 칼바람 사이로 함께 흩어지며 사라짐 (캐릭터를 덮지 않게 바깥 둘레에서만)
+        WeaponSynergyData data = WeaponSynergy.Data;
+        for (int i = 0; i < data.awakenGlintCount; i++)
+        {
+            float a = (turn + 360f * (i + Random.Range(0.25f, 0.75f)) / data.awakenGlintCount) * Mathf.Deg2Rad;
+            Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
+            GameObject glint = PlayTinted(GlintFrames, center + d * s * Random.Range(0.36f, 0.5f), data.awakenGlintSize * Random.Range(0.75f, 1.2f),
+                Random.Range(13f, 18f), new Color(1f, 0.93f, 0.7f, data.awakenGlintAlpha), null, 0.02f, 6);
+            if (glint != null) glint.GetComponent<SpriteFxAnimator>().SetDrift(d * s * data.awakenGlintDrift);
+        }
     }
 
     // 쌍검 돌진 회전베기: 앞쪽 섬광 + 지나간 자리 속도선·흙먼지

@@ -447,7 +447,7 @@ public partial class TitleMenu
             int gem = i;
             storageCells.Add(GemCell(grid.transform, i, Vector2.zero, 128f, () => SelectStorageGem(gem)));
         }
-        specialCards = ScrollContent(grid.transform, new Vector2(0f, -5f), new Vector2(960f, 590f));   // 특수 탭: 두 줄 카드 목록
+        specialCards = ScrollContent(grid.transform, Vector2.zero, new Vector2(960f, 576f), 144f);   // 특수 탭: 두 줄 카드 목록
         storageEmpty = GemLabel("Empty", grid.transform, "", 30, MutedText, Vector2.zero, new Vector2(500f, 60f));
 
         // 선택한 젬: 제목은 위 띠 안, 그림 → 이름(한 줄) → 분야 → 효과 → 개수 → 버튼
@@ -458,7 +458,7 @@ public partial class TitleMenu
         gemInfoTag = GemFrame("Tag", info.transform, gc.buttonGrey, new Vector2(0f, 38f), new Vector2(150f, 44f), Color.gray);
         gemInfoTagText = GemLabel("Text", gemInfoTag.transform, "", 22, Color.white, Vector2.zero, new Vector2(140f, 40f), true);
         gemInfoEffect = GemLabel("Effect", info.transform, "", 32, PaperText, new Vector2(0f, -22f), new Vector2(420f, 60f));
-        gemInfoLines = NewRect("Special Lines", info.transform, Center, new Vector2(0f, -40f), new Vector2(420f, 100f));   // 특수 젬 옵션 두 줄
+        gemInfoLines = NewRect("Special Lines", info.transform, Center, new Vector2(0f, -38f), new Vector2(390f, 106f));   // 특수 젬 옵션 두 줄
         gemInfoCount = GemLabel("Count", info.transform, "", 24, MutedText, new Vector2(0f, -76f), new Vector2(420f, 40f));
         equipButton = GemButton("Equip", info.transform, "장착", true, new Vector2(0f, -160f), new Vector2(360f, 76f), EquipSelected);
         unequipButton = GemButton("Unequip", info.transform, "해제", false, new Vector2(0f, -248f), new Vector2(360f, 76f), UnequipSelected);
@@ -615,22 +615,21 @@ public partial class TitleMenu
     {
         ClearChildren(specialCards);
         List<GemSave.SpecialGem> list = SortedSpecials();       // 분야 → 같은 증가 옵션끼리
-        float w = 450f, h = 140f, gx = 20f, gy = 14f;
+        float w = 450f, h = 132f, gx = 20f, gy = 12f;          // 목록 높이 576에 4줄이 딱 맞음 (줄 간격 144)
         for (int i = 0; i < list.Count; i++)
         {
             GemSave.SpecialGem g = list[i];
             int r = i / 2, c = i % 2;
-            Vector2 pos = new Vector2((c - 0.5f) * (w + gx), -h * 0.5f - 8f - r * (h + gy));
-            Image card = GemFrame("Card " + g.id, specialCards, PlainPaper, pos, new Vector2(w, h), PaperTint);
+            Vector2 pos = new Vector2((c - 0.5f) * (w + gx), -h * 0.5f - 6f - r * (h + gy));
+            Image card = GemFrame("Card " + g.id, specialCards, g.id == storageSpecial ? cat.rowSelected : cat.rowNormal, pos, new Vector2(w, h), PaperTint);   // 스테이지 목록과 같은 밝은 판 / 고르면 초록 판
             TopAnchor(card.rectTransform);
-            card.color = g.id == storageSpecial ? SelectedTint : new Color(0.93f, 0.86f, 0.76f, 1f);
             Clickable(card, () => { storageSpecial = g.id; RefreshGemStorage(); });
-            Icon("Icon", card.transform, SpecialSprite(g), Center, new Vector2(-158f, 0f), Vector2.one * 124f);
-            if (GemSave.IsSpecialEquipped(g.id)) Icon("E", card.transform, gc.equippedBadge, Center, new Vector2(-202f, 42f), Vector2.one * 36f);
-            if (g.locked) Icon("Lock", card.transform, gc.lockBig, Center, new Vector2(-116f, -42f), Vector2.one * 36f);
-            SpecialLines(card.transform, g, new Vector2(58f, 0f), 270f, 25, 48f);   // 이름(= 증가 옵션 + 특수 젬)은 선택한 젬 칸에만
+            Icon("Icon", card.transform, SpecialSprite(g), Center, new Vector2(-156f, 0f), Vector2.one * 98f);
+            if (GemSave.IsSpecialEquipped(g.id)) Icon("E", card.transform, gc.equippedBadge, Center, new Vector2(-194f, 36f), Vector2.one * 34f);
+            if (g.locked) Icon("Lock", card.transform, gc.lockBig, Center, new Vector2(-118f, -34f), Vector2.one * 34f);
+            SpecialLines(card.transform, g, new Vector2(56f, 0f), 278f, 25, 44f);   // 이름(= 증가 옵션 + 특수 젬)은 선택한 젬 칸에만
         }
-        SetContentHeight(specialCards, (list.Count + 1) / 2 * (h + gy) + 16f);
+        SetContentHeight(specialCards, (list.Count + 1) / 2 * (h + gy) - gy + 12f);
     }
 
     // 선택한 특수 젬 정보 (장착·해제·잠금)
@@ -655,7 +654,8 @@ public partial class TitleMenu
         gemInfoTag.color = gc.specialColor;
         gemInfoTagText.text = "특수 · " + GemCatalog.CategoryName(GemSave.SpecialCategory(sel));
         gemInfoEffect.text = "";
-        SpecialLines(gemInfoLines, sel, Vector2.zero, 350f, 27, 46f);
+        Image linesBox = GemFrame("Box", gemInfoLines, cat.rowNormal, Vector2.zero, gemInfoLines.sizeDelta, PaperTint);
+        SpecialLines(linesBox.transform, sel, Vector2.zero, 304f, 25, 37f);
         bool equipped = GemSave.IsSpecialEquipped(sel.id);
         string why = equipped ? null : GemSave.CanEquipSpecial(sel, storageSpecialTarget);
         gemInfoCount.text = equipped ? "장착 중" : why ?? (sel.locked ? "잠금 (분해 불가)" : "");

@@ -160,9 +160,7 @@ public class GemCatalog : ScriptableObject
     public Sprite specialAttackPlain, specialSurvivalPlain, specialUtilityPlain;   // 광채 없음 (보관함·합성·재설정·분해·결과)
     public Color upColor = new Color(0.12f, 0.42f, 0.09f, 1f);     // 증가 옵션 글자 (초록)
     public Color downColor = new Color(0.7f, 0.1f, 0.07f, 1f);    // 감소 옵션 글자 (빨강)
-    public Color optionBackColor = new Color(1f, 0.97f, 0.9f, 0.6f);   // 특수 젬 옵션 두 줄 뒤 밝은 바탕
     public Color optionLineColor = new Color(0.45f, 0.28f, 0.16f, 0.3f); // 두 줄 사이 가는 선
-    [Min(0f)] public float optionPad = 12f;                       // 바탕 좌우 여백
     [Header("# 경고 문구 (본문과 떨어진 줄, 빨갛고 조금 작게)")]
     public Color warningColor = new Color(0.78f, 0.16f, 0.12f, 1f);
     [Range(0.5f, 1f)] public float warningFontScale = 0.78f;      // 본문 글자 크기 대비

@@ -1611,6 +1611,7 @@ public class MainWeaponController : MonoBehaviour
         float dashTime = awakening ? s.dashTime * sd.dashRangeMul / Mathf.Max(0.1f, sd.dashSpeedMul) : s.dashTime;
         float dashDamage = MainDamage * s.dashDamageMultiplier * ExtraCards.WeaponSkillScale * (awakening ? sd.dashDamageMul : 1f);
         Vector3 dashStart = player.transform.position;
+        Vector3 dashDir = aimDir;                               // 연출 방향 (돌진 중 조준이 바뀌어도 그대로)
 
         // 무적: 돌진 중 + 끝난 뒤 dashPostInvincible초 (각성 여부와 무관)
         if (!player.ForceMove(aimDir, dashDistance, dashTime, dashTime + sd.dashPostInvincible))
@@ -1623,7 +1624,7 @@ public class MainWeaponController : MonoBehaviour
         {
             SynergyAwakening.PlaySound(sd.flashDashSound, AudioManager.Sfx.Weapon_ChargeMod);
             SynergyAwakening.ScreenDim(0.3f, 0.08f, 0.4f);                         // 화면이 살짝 어두워졌다가 밝아짐
-            SpriteFx.LightningStrikes(sd.lightningCount);                          // 화면 안 번개 내리꽂힘 (effect_2)
+            SpriteFx.AwakenDashStart(player.transform, sd.lightningCount);          // 발밑 고리 + 화면 곳곳에 푸른 번개
             SynergyAwakening.ScreenFlash(sd.lightningFlashTime);                    // 화면 흰 번쩍임
         }
 
@@ -1635,8 +1636,14 @@ public class MainWeaponController : MonoBehaviour
         float angle = BladeAngle(0);
         float elapsed = 0f;
         float nextImage = 0f;
+        float nextArc = 0f;
         while (player.IsForcedMoving && elapsed < dashTime + 0.5f)
         {
+            if (awakening && elapsed >= nextArc)
+            {
+                nextArc += sd.dashArcInterval;
+                SpriteFx.AwakenDashArc(player.transform.position, dashDir);   // 몸 주위에 튀는 전기
+            }
             if (awakening && elapsed >= nextImage)
             {
                 nextImage += 0.025f;
@@ -2035,6 +2042,7 @@ public class MainWeaponController : MonoBehaviour
         slug.bossHits = Mathf.Max(1, s.awakenBossHits);
         slug.bossHitSparks = true;
         slug.onHit = FirstHit(HitGrade.Strong, false);       // 첫 적중만 강타 (기본 공격: 흔들림 없음)
+        slug.countsChainHit = true;                          // 기본 공격이므로 연쇄 번개 적중 수에 포함
         slug.sparkTrail = true;                              // 빛 입자 꼬리
         slug.gameObject.AddComponent<SlugTrailFx>();         // 금빛 궤적 + 바람결
         SpriteFx.Muzzle(MuzzlePoint(), aimDir, false);
@@ -3859,6 +3867,8 @@ public class MainWeaponController : MonoBehaviour
     {
         WeaponSynergyData d = WeaponSynergy.Data;
         SpriteFx.BeamCharge(player.transform, dir * 0.9f, d.beamChargeTime);   // 활 끝에 빛이 모임 (effect_3 빛 폭발이 커짐)
+        SpriteFx.AwakenBeamCharge(player.transform, dir * 0.9f, d.beamChargeTime);   // 조준 고리 + 빨려 드는 빛줄기
+        if (d.beamDim > 0f && d.beamChargeTime > 0f) SynergyAwakening.ScreenDim(d.beamDim, d.beamChargeTime, 0.35f);   // 쏘는 순간까지 어두워졌다가 밝아짐
         yield return new WaitForSeconds(d.beamChargeTime);
 
         Vector3 start = player.transform.position + dir * 0.9f;
@@ -3867,22 +3877,44 @@ public class MainWeaponController : MonoBehaviour
         beam.bossHits = d.beamHitCount;
         beam.bossIncrease = true;                            // 보스 다단히트 매 타에도 피해 증가 적용
         beam.bossHitSparks = true;                           // 다단히트마다 타격 불꽃
-        beam.onHit = FirstHit(HitGrade.Max);                 // 첫 적중만 극타
+        System.Action firstHit = FirstHit(HitGrade.Max);     // 첫 적중만 극타
+        float nextHitFx = 0f;
+        beam.onHit = () =>
+        {
+            firstHit();
+            if (beam == null || Time.time < nextHitFx) return;
+            nextHitFx = Time.time + 0.05f;                   // 한꺼번에 여럿을 뚫을 때 불꽃이 너무 겹치지 않게
+            SpriteFx.AwakenBeamHit(beam.transform.position + dir * d.beamLength * 0.4f, dir);
+        };
         beam.sparkTrail = true;                              // 빛 입자 꼬리
         beam.GetComponent<SpriteRenderer>().color = new Color(1f, 0.95f, 0.7f, 1f);
         SpriteFx.AttachArrowStreak(beam.transform, dir, d.beamLength);   // 화살 뒤로 뻗는 빛 줄기 (effect_2)
 
-        SpriteFx.StarBurst(start, 1.6f);
+        SpriteFx.AwakenBeamAura(beam.transform, dir);        // 화살을 감싸는 빛 + 겹바람
+        SpriteFx.AwakenBeamMuzzle(start, dir);               // 발사 섬광 + 수직 고리 + 뒤로 밀리는 바람
         SynergyAwakening.PlaySound(d.beamSound, AudioManager.Sfx.Weapon_Sniper);
 
         // 지나간 자리: 화살을 따라 늘어나는 속도선 줄기(effect_2) → beamAfterTime 동안 사라짐
-        StreakLine wake = SpriteFx.Streak(start, start, 0.9f, new Color(1f, 0.95f, 0.75f, 0.85f));
+        StreakLine wake = SpriteFx.Streak(start, start, d.beamWakeWidth, new Color(1f, 0.9f, 0.6f, 0.6f));   // 바깥 금빛
+        StreakLine core = SpriteFx.Streak(start, start, d.beamWakeCore, new Color(1f, 1f, 0.95f, 0.95f));      // 가운데 흰빛
+        Vector3 last = start;
+        float nextRing = d.beamRingGap;
+        int ring = 0;
         while (beam != null)
         {
-            wake.SetEnd(beam.transform.position);
+            last = beam.transform.position;
+            wake.SetEnd(last);
+            core.SetEnd(last);
+            while (Vector3.Distance(start, last) >= nextRing)
+            {
+                SpriteFx.AwakenBeamRing(start + dir * nextRing, dir, ring++);   // 뚫고 지나간 자리마다 고리
+                nextRing += d.beamRingGap;
+            }
             yield return null;
         }
         wake.Fade(d.beamAfterTime);
+        core.Fade(d.beamAfterTime * 0.6f);                   // 가운데가 먼저 꺼지고 금빛이 남음
+        SpriteFx.AwakenBeamGlints(start, last);
     }
 
     // 헤비보우건+쌍검 공명 「칼날 연사」: 칼날(검풍)을 사방으로 → 가장 가까운 몬스터에게 유도, stormPierce회 관통 후 소멸
@@ -3911,20 +3943,35 @@ public class MainWeaponController : MonoBehaviour
         SynergyAwakening.PlaySound(d.bladeStormSound, AudioManager.Sfx.Weapon_Melee);
     }
 
-    // 쌍검+활 「섬광 돌격」: 시작점~끝점을 잇는 번개 줄기 하나(effect_2) → slashDelay초 뒤 줄기 전체가 함께 터짐 (경로 위 적에게 1회)
+    // 쌍검+활 「섬광 돌격」: 시작점~끝점을 잇는 전기 줄기 → slashDelay초 뒤 경로를 따라 번개가 내리꽂힘 (경로 위 적에게 1회)
     private IEnumerator FlashDashExplode(Vector3 start, Vector3 end)
     {
         WeaponSynergyData d = WeaponSynergy.Data;
-        StreakLine line = SpriteFx.Streak(start, end, d.dashExplodeWidth, new Color(0.8f, 0.92f, 1f, 0.9f));
+        LightningBoltFx.Strike(start, end, d.dashExplodeWidth * 0.6f, 0.15f, d.dashBoltJag, d.dashBoltBranches, false, d.slashDelay);   // 경로를 따라 지직거리는 전기
         yield return new WaitForSeconds(d.slashDelay);
 
-        line.Burst(0.3f);                                    // 줄기 전체가 굵어지며 번쩍인 뒤 사라짐
-        SpriteFx.StarBurst(end, 2.2f);
+        StartCoroutine(FlashDashBolts(start, end));          // 경로를 따라 번개가 차례로 내리꽂힘 (그림만)
         if (SynergyAwakening.HitLine(start, end, d.dashExplodeWidth, d.dashExplodeDamage) > 0)
         {
             HitFeedback.Play(HitGrade.Max, end);             // 경로 폭발: 극타
         }
         SynergyAwakening.PlaySound(d.flashDashSound, AudioManager.Sfx.Weapon_Sniper);
+    }
+
+    // 섬광 돌격 폭발 그림: 출발점에서 도착점까지 번개가 차례로 내리꽂히고, 도착 지점에 굵은 번개
+    private IEnumerator FlashDashBolts(Vector3 start, Vector3 end)
+    {
+        WeaponSynergyData d = WeaponSynergy.Data;
+        float began = Time.time;
+        for (int i = 0; i < d.dashBoltCount; i++)
+        {
+            float k = (float)i / d.dashBoltCount;            // 도착 지점(1)은 굵은 번개 자리
+            while (Time.time < began + d.dashBoltTime * k) yield return null;
+            Vector3 offset = UnityEngine.Random.insideUnitCircle * d.dashExplodeWidth * 0.35f;
+            SpriteFx.AwakenDashBolt(Vector3.Lerp(start, end, k) + offset);
+        }
+        while (Time.time < began + d.dashBoltTime) yield return null;
+        SpriteFx.AwakenDashFinish(end);
     }
 
     // 쌍검 각성: 돌진 충전 (최대 dualDashCharge회, 쿨타임마다 1회 회복)

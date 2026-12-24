@@ -68,6 +68,7 @@ public class GimmickCatalog : ScriptableObject
     [Min(0.05f)] public float lightningWidth = 1.8f;             // 번개 줄기 두께 (월드)
     [Header("# 7-1. 연쇄 번개 완성 (마지막 단계): 벼락")]
     [Min(1)] public int thunderEvery = 3;                        // 연쇄 번개가 이만큼 발동할 때마다 벼락 1개
+    [Min(0f)] public float thunderCooldown = 0.5f;                 // 벼락 내부 쿨타임 (초). 이 동안 번개는 그대로, 채운 횟수는 벼락 1번만 보관
     [Min(0f)] public float thunderDamageMul = 3f;                // 메인무기 기준 피해 x 이 값
     [Min(0.1f)] public float thunderRadius = 1.5f;               // 떨어진 자리 피해 반경
     [Min(0.1f)] public float thunderWidthMul = 2.5f;             // 푸른 번개 줄기 두께 배율 (lightningWidth x 이 값)

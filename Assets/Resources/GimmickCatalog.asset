@@ -56,6 +56,7 @@ MonoBehaviour:
   lightningLifetime: 0.3
   lightningWidth: 1.8
   thunderEvery: 3
+  thunderCooldown: 0.5
   thunderDamageMul: 3
   thunderRadius: 1.5
   thunderWidthMul: 2.5

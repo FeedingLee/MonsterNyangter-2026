@@ -118,7 +118,8 @@
 - 일반 젬 합성 1+1(장착 중 제외), 슬롯 9칸(분야별 처음 1칸, 클리어마다 1칸), 보관함 '전체 해제'. 필살기 위력 젬은 `retired`, 대신 '보너스 선택 젬'(`bonusPickPerGem` 1, 아이콘 normal_gem_13).
 - 특수 젬: 증가 11종 균등 → 감소는 다른 능력치 중 균등, 옵션 범위 `specialUpOptions / specialDownOptions`. 획득 = 특수 합성(`specialCombineCount`개) / 결과 드롭, 구매 불가. 슬롯 `specialSlotCount` 3(처음 1칸 + 클리어마다 1칸), 같은 증가 옵션 중복 장착 불가. 재설정 `rerollCost` 10, 한 줄 잠금 x`lockCostMul` 2. 분해 1개당 `shardPerGem` 5(잠금·장착 중 불가). 무기·총알 크기 증가 옵션 15~25.
 - 특수 젬 목록(보관함·재설정·분해) 정렬: 증가 옵션 분야 공격 → 생존 → 유틸, 그 안에서 같은 증가 옵션끼리(`specialUpOptions` 순서), 효과 큰 순, 얻은 순. 저장 순서는 바꾸지 않음(보기만 정렬).
-- 특수 젬 옵션 표시(`OptionLine`): 밝은 바탕 위에 [▲▼][능력치 이름][값 오른쪽 맞춤], 나눔스퀘어라운드, 색 `upColor`·`downColor`. 목록 카드에는 젬 이름 줄이 없음(옵션 2줄만).
+- 특수 젬 옵션 표시(`OptionLine`): 따로 바탕을 깔지 않고 [▲▼][능력치 이름][값 오른쪽 맞춤], 나눔스퀘어라운드, 색 `upColor`·`downColor`. 목록 카드에는 젬 이름 줄이 없음(옵션 2줄만). 보관함 카드 = 스테이지 목록과 같은 밝은 판(`rowNormal`), 고르면 초록 판(`rowSelected`).
+- 특수 젬 목록 스크롤은 줄 단위로 멈춤(`ScrollRowSnap`): 보관함 4줄(간격 144), 재설정·분해의 보유 젬 3줄(142), 분해 목록 4줄(108)이 칸 높이에 딱 맞음. 칸 크기를 바꾸면 목록 높이·간격도 함께 맞춰야 줄이 잘리지 않음.
 - 젬 목록 스크롤 바: 목록 안쪽 오른쪽, 넘칠 때만 보임, 막대 끌기·바 클릭으로 이동, 목록 내용은 바 자리만큼 좁혀 젬 칸을 덮지 않음, 목록과 함께 켜지고 꺼짐(`GemCatalog.scrollBar*` 폭 18, 그림 비우면 slotDark·buttonBrown, 9분할 모서리를 폭에 맞춰 줄여 늘어나 보이지 않게). 보관함은 다시 들어오거나 탭을 바꾸면 맨 위부터.
 - 장착 효과 표시는 능력치마다 인게임과 같은 계산의 최종값 하나(`TitleMenu.NetEffect`), 감소가 섞이면 빨간 글자.
 
@@ -135,7 +136,8 @@
 - 전투 기믹 14종: 효과 `GimmickCards`, 매 프레임 처리 `GimmickRunner`, 수치·그림 `Resources/GimmickCatalog.asset`. 피해 기믹은 `ModifyHit`/`AfterHit`, 보스 피해는 기존 TakeDamage(1회 상한)를 거침. 메인무기 확정 후 보조무기 공격은 회피 반격·생명의 일격을 쓰지 않음.
 - 완성형 카드(`GimmickCards.CompletionCards`) = 처치 폭발·연쇄 번개. 마지막 단계(단계 배열 길이)에서 완성 효과가 켜지고, 그 단계를 고르는 카드는 수치 대신 완성 효과를 강조색으로, 보유 칸은 "완성"으로 표시. 완성하면 레벨업 창이 닫힌 뒤 시너지 팝업과 같은 모양의 팝업(`SynergyPopup.ShowCompletion`, 게임 멈춤). 「세탁 중!」이면 완성 효과도 멈춤.
 - 처치 폭발 5단계(확률 10/20/30/40/100%). 1~4단계 = 처치한 공격 피해 x`explodeDamageMul` 0.5, 연쇄 없음. 완성 「연쇄 폭발」 = 죽은 적 최대 체력 x`explodeHpRatio` 0.5(상한 `explodeDamageCap` 150, 피해 증가 미적용), 폭발로 죽은 적도 `explodeChainDelay` 0.06초 뒤 폭발(처음 폭발 뒤 최대 `explodeMaxChain` 5번). 폭발은 대기열로 한 프레임 `explodePerFrameMax` 8개까지, 폭발 그림은 모든 폭발 자리에 나옴(동시에 `explodeFxMax` 12개까지는 연기·파편 포함, 넘으면 불꽃 그림만), 소리 = 폭탄 통 폭발음 x`explodeSoundVolume` 0.4(최소 간격 0.05초). 연쇄 폭발의 처치는 흔들림·히트스톱 없음. 둥지·최종 보스·포탑·폭탄 통·각성 시너지 처치는 폭발하지 않음.
-- 연쇄 번개 완성 「벼락」 = 번개가 `thunderEvery` 3번 발동할 때마다 화면 안에서 현재 체력이 가장 높은 적(최종 보스·둥지 포함)에게 벼락 1개. 피해 = 메인무기 기준 피해 x`thunderDamageMul` 3(사냥 본능 합산, 보스는 1회 상한), 반경 `thunderRadius` 1.5. 연출 = 화면 위에서 내리꽂는 굵은 번개(`thunderBoltWidth` 6) + 땅 충격(`thunderImpactSize` 5.5) + 흔들림 `thunderShake` 0.22 + 번쩍임 `thunderFlash` 0.3 + 폭탄 통 폭발음 x`thunderSoundVolume` 0.7(`thunderSound`를 넣으면 그 소리). 화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음. 처치 폭발이 완성이면 번개·벼락 처치도 폭발하고, 폭발은 번개를 부르지 않음.
+- 연쇄 번개 적중 수(`GimmickCards.CountChainHit`): 총알·근접·범위 공격과 각성 헤비보우건 칼날 중량탄(`SynergyProjectile.countsChainHit`)만 셈. 관통 섬광·칼날 연사·섬광 돌격 폭발·천지 가르기는 세지 않음. 번개는 맞은 적이 아닌 `chainRadius` 4 안의 다른 적에게만 가므로, 적이 하나뿐이면 횟수가 차도 나가지 않음(벼락 횟수에는 포함).
+- 연쇄 번개 완성 「벼락」 = 번개가 `thunderEvery` 3번 발동할 때마다 화면 안에서 현재 체력이 가장 높은 적(최종 보스·둥지 포함)에게 벼락 1개. 내부 쿨타임 `thunderCooldown` 0.5초: 그동안 연쇄 번개는 그대로 나가고 벼락만 막힘, 조건을 채우면 1번만 보관했다가 쿨타임이 끝난 뒤 첫 번개 때 떨어짐. 피해 = 메인무기 기준 피해 x`thunderDamageMul` 3(사냥 본능 합산, 보스는 1회 상한), 반경 `thunderRadius` 1.5. 연출 = 화면 위에서 내리꽂는 굵은 번개(`thunderBoltWidth` 6) + 땅 충격(`thunderImpactSize` 5.5) + 흔들림 `thunderShake` 0.22 + 번쩍임 `thunderFlash` 0.3 + 폭탄 통 폭발음 x`thunderSoundVolume` 0.7(`thunderSound`를 넣으면 그 소리). 화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음. 처치 폭발이 완성이면 번개·벼락 처치도 폭발하고, 폭발은 번개를 부르지 않음.
 - 회피 반격 = 구르기 시작부터 `dodgeCounterWindow` 2초 동안 모든 적중 피해 +30/40/50%(합산). 다시 구르면 2초로 새로 채움. 발동 중 능력치 판의 공격력 값이 합산된 초록 글자로 바뀌고 효과 줄에 '회피 반격 +N% x.x초'가 나옴(표시만, 피해 계산과 별개).
 - 보호막은 `Player.TryBlockHit`(랜스 패링 다음)과 말벌 접촉에서 막고, 위기 탈출 무적은 `Player.IsInvincible`에 포함. 반격 본능은 무기 5종 우클릭 동작에서 발동.
 - 생명의 일격은 준비된 뒤 처음 적중한 판정 1개에만(관통 투사체면 그 1발이 맞힌 적 모두, 범위면 그 1회, 여러 발이면 처음 1발).
@@ -181,6 +183,10 @@
 - 헤비보우건 탄 이름은 화면·인스펙터 모두 '중량탄 / 경량탄'.
 - 랜스 패링 성공 `SpriteFx.Parry`: 별 폭발 + 퍼지는 고리 하나 + 양옆 불꽃 + 옅은 발밑 먼지 (방패 그림은 쓰지 않음).
 - 랜스 강철의 영역 충격파: 꽂힐 때 `SpriteFx.LanceImpact`(땅 터짐·금·충격 고리·먼지), 파장마다 `SpriteFx.LanceWave`(퍼지는 고리·가장자리 먼지·땅 금). 색은 `zoneWaveColor`.
+- 쌍검 각성 회전 베기 마무리(`SpriteFx.DualSpinBurst`): 충격 고리 + 칼바람 `awakenSpinBurst` 8개 + 바깥 둘레에서 칼바람과 함께 흩어지는 작은 반짝임 `awakenGlintCount` 5개(`awakenGlintSize` 0.55, `awakenGlintDrift` 0.6, `awakenGlintAlpha` 0.85). 캐릭터 위에는 그리지 않음.
+- 쌍검·활 각성 R 연출(`SpriteFxAwakenSkill.cs`, 그림만. 수치 = `WeaponSynergyData` '각성 R 스킬 연출'): 피해·판정·무적은 `MainWeaponController`에 있고 연출과 무관.
+  - 쌍검 「섬광 돌격」: 출발 때 발밑 고리 + 화면 곳곳에 푸른 번개 `lightningCount` 3줄기 → 돌진 중 몸 주위 전기 → 경로에 지직거리는 전기 → `slashDelay` 뒤 경로를 따라 하늘에서 번개 `dashBoltCount` 6줄기가 `dashBoltTime` 0.2초 동안 차례로 내리꽂힘 → 도착 지점 굵은 번개(`dashBoltFinish` 1.9배, 캐릭터 뒤). 번개 줄기 = `LightningBoltFx`. 검기·초승달·칼바람은 겹쳐 보여 어색하다는 사용자 의견으로 쓰지 않음.
+  - 활 「관통 섬광」: 활 끝 조준 고리와 빨려 드는 빛줄기 `beamChargeRays` 7개, 화면 어두워짐 `beamDim` 0.25 → 발사 섬광(`beamMuzzleSize` 4.6) → 빛에 싸인 화살(`beamAuraSize` 7) + `beamRingGap` 2.4마다 뚫고 간 고리 + 금빛·흰빛 두 겹 줄기(`beamWakeWidth` 2.2 / `beamWakeCore` 0.8) → 반짝임 `beamWakeGlints` 12개.
 
 ### 헤비보우건
 - 탄을 다 써도 자동으로 다른 탄으로 바뀌지 않는다(우클릭으로만 변경).
@@ -240,8 +246,8 @@
 - 캐릭터 이름: 미케루·치카부·도스도스·휘청휘청. 해금은 PlayerPrefs(UnlockGaza/UnlockBowa/UnlockWigller), 잠긴 캐릭터는 실루엣·이름·해금 조건만 보이고 [다음] 막힘. companyName은 AILEE(의도된 변경).
 - 스테이지는 1번 '깊은 숲 캠프거점'만 플레이 가능(대표 이미지 `Stage_Image_1.png`), 데이터 없는 항목은 비어 있음. 별점·평가 UI 없음.
 - 캐릭터 선택: 가운데 카드(`carouselCenter` -335,10) 뒤에 부드러운 초록 빛(`cardGlowColor`·`cardGlowSize` 26), 오른쪽 능력치 판 `infoCardPosition` (555,5)·`infoCardSize` 620x770(테두리와 겹치지 않음).
-- 스테이지 선택: 왼쪽 목록, 오른쪽 상세(대표 이미지, 주요 등장 몬스터 = `stages[].monsterIcons`, 클리어 보상 = `GemCatalog` 실제 보상 값), 아래 가운데 선택한 캐릭터 판. 권장 레벨·설명은 데이터가 비어 있으면 숨김.
-- 설정은 사운드 탭(배경음·효과음, 저장 키 BgmVolume/SfxVolume)과 그래픽 탭(화면 흔들림 세기 끄기/50%/100% 기본 100%, 화면 번쩍임 줄이기 켜기/끄기 기본 끄기, 저장 키 ScreenShakeScale/ReduceScreenFlash). [적용]해야 저장, [기본값] 50%/50%. 실제 배경음 볼륨 = 설정값 x `bgmOutputScale` 0.85(인게임) / `titleBgmOutputScale` 0.85(타이틀) x 곡별 `volume` x 밤 `nightBgmVolume`.
+- 스테이지 선택: 왼쪽 목록, 오른쪽 상세(대표 이미지, 주요 등장 몬스터 = `stages[].monsterIcons`, 클리어 보상 = `GemCatalog` 실제 보상 값, 개수·확률은 표기하지 않고 '일반 젬', '특수 젬'만), 아래 가운데 선택한 캐릭터 판. 목록 줄 = 작은 그림(잠긴 줄은 자물쇠) + 번호·이름. 대표 이미지와 작은 그림에는 나무 테두리(`woodPanel`에서 나무만, `stageFrameBorder`). 몬스터 칸 `stageIconSize` 96, 그림은 칸의 `stageIconFill` 0.62, 목록 끝 `bossIconCount` 1칸은 보스라 붉은 칸. 권장 레벨·설명은 데이터가 비어 있으면 숨김.
+- 설정은 사운드 탭(배경음·효과음, 저장 키 BgmVolume/SfxVolume)과 그래픽 탭(화면 흔들림 세기 끄기/50%/100% 기본 100%, 화면 번쩍임 줄이기 켜기/끄기 기본 끄기, 저장 키 ScreenShakeScale/ReduceScreenFlash). [적용]해야 저장, [기본값] 50%/50%. 실제 배경음 볼륨 = 설정값 x `bgmOutputScale` 0.45(인게임) / `titleBgmOutputScale` 0.45(타이틀) x 곡별 `volume` x 밤 `nightBgmVolume`.
 - 배경음 목록은 `Resources/BgmCatalog.asset`(전투 3곡·승리·패배·타이틀). 곡마다 실제 소리가 나는 구간 `start`~`end`(초, 0.05초 단위 음량 -45dB 기준)만 재생해 앞뒤 무음을 건너뜀. 곡을 바꾸면 `start`·`end`도 새로 재야 함. 전투(`AudioManager`) = 무작위, 같은 곡 연속 없음, `end`에 닿으면 바로 다음 곡(0.5초 대기 `BgmEndDelay`는 곡 중간에 멈춘 경우에만). 승리·패배(`PlayResultBgm`) = 전투곡을 끄고 전용 재생기 `resultBgmPlayer`(밤 먹먹한 필터·레벨업 필터 없음)로 한 번만, 끝나면 조용함. 예전 승리·패배 효과음 곡(Game_Win·Game_Lose)은 겹치지 않게 틀지 않음. 타이틀(`BGM_FadeIn`) = 실제 소리가 끝난 때부터 `titleLoopDelay` 3초 뒤 반복. Main 씬 캐릭터 선택 대기곡은 없앰(지금 흐름에서는 쓰지 않는 화면). `Main.unity`에 옛 `bgmClip`·`WaitingbgmClip` 줄이 남아 있으나 읽지 않으며 씬을 저장하면 사라짐.
 - 곡별 음량 `BgmCatalog` Track.volume: 체감 음량(LUFS)이 가장 작은 Battle_2(-13.4)에 맞춤 — Battle_1 0.88 / Battle_2 1 / Battle_3 0.83 / 승리 0.82 / 패배 0.84 / 타이틀 0.86. 곡을 바꾸면 LUFS를 다시 재서 고침.
 - 밤 배경음: 먹먹함 `nightBgmCutoff` 1300Hz, 음량 x`nightBgmVolume` 0.6(`DayNightCycle.UpdateBgmFilter`). 승리·패배 곡에는 적용 안 함.

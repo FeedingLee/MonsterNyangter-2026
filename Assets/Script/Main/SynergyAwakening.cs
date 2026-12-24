@@ -360,6 +360,7 @@ public class SynergyProjectile : MonoBehaviour
     public bool sparkTrail;                   // 빛 입자 꼬리
     public bool bossHitSparks;                // 보스 다단히트마다 타격 불꽃
     public bool bossIncrease;                 // 최종 보스에게도 피해 증가(GimmickCards.SynergyDamage) 적용. 쏘는 쪽이 켬 (DamageBoss 안에서 하면 경로 폭발처럼 이미 적용한 피해에 두 번 들어감)
+    public bool countsChainHit;               // 기본 공격 대신 나가는 탄: 연쇄 번개 적중 수에 포함 (다단히트도 한 번 닿으면 1회)
     private int hitCount;
     private float nextTrail;
     public System.Action onHit;               // 적중할 때마다 호출 (타격 등급: 첫 적중만 강타·극타)
@@ -502,7 +503,7 @@ public class SynergyProjectile : MonoBehaviour
             if (hitTargets.Add(enemy))
             {
                 enemy.TakeDamage(GimmickCards.SynergyDamage(damage, enemy.HuntKind));   // 피해 증가만
-                CountHit();
+                CountHit(enemy.transform.position);
             }
             return;
         }
@@ -512,7 +513,7 @@ public class SynergyProjectile : MonoBehaviour
             if (hitTargets.Add(miniBoss))
             {
                 miniBoss.TakeDamage(Mathf.Min(GimmickCards.SynergyDamage(damage, GimmickCards.TargetKind.MiniBoss), SynergyAwakening.BossHitCap));
-                CountHit();
+                CountHit(miniBoss.transform.position);
             }
             return;
         }
@@ -522,7 +523,7 @@ public class SynergyProjectile : MonoBehaviour
             if (nest.IsLive && hitTargets.Add(nest))
             {
                 nest.TakeDamage(GimmickCards.SynergyDamage(damage, GimmickCards.TargetKind.Mob));
-                CountHit();
+                CountHit(nest.transform.position);
             }
             return;
         }
@@ -540,12 +541,13 @@ public class SynergyProjectile : MonoBehaviour
             {
                 boss.StartCoroutine(MultiHit(boss, bossDamage, bossHits, bossHitInterval, bossHitSparks));
             }
-            CountHit();
+            CountHit(boss.transform.position);
         }
     }
 
-    private void CountHit()
+    private void CountHit(Vector3 target)
     {
+        if (countsChainHit) GimmickCards.CountChainHit(target);
         hitCount++;
         onHit?.Invoke();
         if (maxHits > 0 && hitCount >= maxHits)

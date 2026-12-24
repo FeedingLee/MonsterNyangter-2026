@@ -149,8 +149,8 @@ MonoBehaviour:
   soundTabIndex: 2
   startTabIndex: 2
   defaultBgmVolume: 0.5
-  bgmOutputScale: 0.85
-  titleBgmOutputScale: 0.85
+  bgmOutputScale: 0.45
+  titleBgmOutputScale: 0.45
   defaultSfxVolume: 0.5
   clickSound: {fileID: 8300000, guid: 4b294d59d2399014daa718b35c9de73b, type: 3}
   clickVolumeScale: 0.4
@@ -290,7 +290,7 @@ MonoBehaviour:
   stageImageSize: {x: 1102, y: 300}
   stageNameFontSize: 40
   stageBodyFontSize: 26
-  stageIconSize: {x: 92, y: 92}
+  stageIconSize: {x: 96, y: 96}
   stageBoxTint: {r: 1, g: 0.97, b: 0.92, a: 1}
   tabButtonSize: {x: 300, y: 88}
   tabFirstPosition: {x: -640, y: 230}

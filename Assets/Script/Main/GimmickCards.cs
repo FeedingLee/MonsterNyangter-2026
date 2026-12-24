@@ -118,6 +118,7 @@ public static class GimmickCards
     private static float counterInstinctEnd;
     private static float lastHitTakenTime;
     private static int chainHits;
+    private static float thunderReadyTime;        // 벼락 내부 쿨타임이 끝나는 때 (게임 시간)
     private static int thunderCount;              // 벼락까지 센 연쇄 번개 발동 수
     private static bool inGimmickDamage;          // 번개·폭발 피해 중 (다시 번개·폭발을 부르지 않게)
     private static bool lifeReady;
@@ -154,6 +155,7 @@ public static class GimmickCards
         lastHitTakenTime = Time.time;
         chainHits = 0;
         thunderCount = 0;
+        thunderReadyTime = 0f;
         blasts.Clear();
         blastFxEnds.Clear();
         announced.Clear();
@@ -324,6 +326,20 @@ public static class GimmickCards
         return AddIncrease(damage, extra) + bonus;
     }
 
+    // 연쇄 번개 적중 1회. 각성으로 탄이 바뀐 기본 공격(칼날 중량탄)도 직접 부름
+    public static void CountChainHit(Vector3 position)
+    {
+        int cl = Level(ItemData.ItemType.ChainLightning);
+        if (inGimmickDamage || cl <= 0)
+            return;
+        chainHits++;
+        if (chainHits >= Mathf.Max(1, Table(Cat.chainHitsPer, cl)))
+        {
+            chainHits = 0;
+            ChainLightning(position, Table(Cat.chainTargets, cl));
+        }
+    }
+
     // 피해가 들어간 뒤: 연쇄 번개 적중 수, 처치 폭발
     // maxHealth: 맞은 적의 최대 체력 (처치 폭발 완성 피해 기준. 처치 폭발이 없는 보스·둥지는 0)
     public static void AfterHit(Vector3 position, float damage, bool killed, float maxHealth)
@@ -333,17 +349,7 @@ public static class GimmickCards
         if (inGimmickDamage)
             return;
 
-        int cl = Level(ItemData.ItemType.ChainLightning);
-        if (cl > 0)
-        {
-            chainHits++;
-            int need = Mathf.Max(1, Table(Cat.chainHitsPer, cl));
-            if (chainHits >= need)
-            {
-                chainHits = 0;
-                ChainLightning(position, Table(Cat.chainTargets, cl));
-            }
-        }
+        CountChainHit(position);
 
         if (!killed)
             return;
@@ -489,11 +495,14 @@ public static class GimmickCards
         inGimmickDamage = false;
 
         // 완성: thunderEvery번 발동할 때마다 벼락 (화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음)
+        // 내부 쿨타임 중에는 떨어지지 않고 1번만 보관했다가, 끝난 뒤 첫 번개 때 떨어짐
         if (CompletionActive(ItemData.ItemType.ChainLightning))
         {
-            thunderCount++;
-            if (thunderCount >= Mathf.Max(1, Cat.thunderEvery) && Thunder())
+            int every = Mathf.Max(1, Cat.thunderEvery);
+            thunderCount = Mathf.Min(thunderCount + 1, every);
+            if (thunderCount >= every && Time.time >= thunderReadyTime && Thunder())
             {
+                thunderReadyTime = Time.time + Cat.thunderCooldown;
                 thunderCount = 0;
             }
         }

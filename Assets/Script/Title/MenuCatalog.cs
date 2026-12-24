@@ -76,6 +76,7 @@ public class MenuCatalog : ScriptableObject
         [TextArea(2, 4)] public string description;
         public string recommendedLevel;
         public Sprite[] monsterIcons;                            // 주요 등장 몬스터
+        [Min(0)] public int bossIconCount = 1;                   // 위 목록의 끝에서 이만큼은 보스 (붉은 칸)
         public Sprite[] rewardIcons;                             // 최초 클리어 보상
         [TextArea(1, 3)] public string rewardText;
     }
@@ -136,8 +137,8 @@ public class MenuCatalog : ScriptableObject
 
     [Header("# 사운드 (기본값 버튼이 되돌리는 값, 처음 실행할 때의 값)")]
     [Range(0f, 1f)] public float defaultBgmVolume = 0.5f;
-    [Min(0f)] public float bgmOutputScale = 0.85f;              // 실제 인게임 배경음 = 설정값 x 이 값 x 곡별 배율(BgmCatalog) (기본 50%일 때 0.425)
-    [Min(0f)] public float titleBgmOutputScale = 0.85f;         // 실제 타이틀 배경음 = 설정값 x 이 값 x 곡별 배율
+    [Min(0f)] public float bgmOutputScale = 0.45f;              // 실제 인게임 배경음 = 설정값 x 이 값 x 곡별 배율(BgmCatalog) (기본 50%일 때 0.225)
+    [Min(0f)] public float titleBgmOutputScale = 0.45f;         // 실제 타이틀 배경음 = 설정값 x 이 값 x 곡별 배율
     [Range(0f, 1f)] public float defaultSfxVolume = 0.5f;
     public AudioClip clickSound;                                 // 메뉴 버튼 소리. 비우면 타이틀의 기존 시작 버튼 소리
     [Min(0f)] public float clickVolumeScale = 0.4f;             // 버튼 소리 = 효과음 볼륨 x 이 값
@@ -299,7 +300,13 @@ public class MenuCatalog : ScriptableObject
     public Vector2 stageImageSize = new Vector2(1102f, 300f);
     [Min(1)] public int stageNameFontSize = 40;
     [Min(1)] public int stageBodyFontSize = 26;
-    public Vector2 stageIconSize = new Vector2(92f, 92f);
+    public Vector2 stageIconSize = new Vector2(96f, 96f);
+    [Range(0.2f, 1f)] public float stageIconFill = 0.62f;        // 칸 안에서 그림이 차지하는 비율 (칸 테두리와 겹치지 않게)
+    public Vector2 stageThumbSize = new Vector2(104f, 84f);      // 목록 줄 왼쪽 작은 그림
+    [Min(0f)] public float stageImageFrame = 11f;                // 대표 이미지 나무 테두리가 바깥으로 나오는 두께
+    [Min(0.1f)] public float stageFrameScale = 2.2f;             // 나무 테두리 도트 배율 (클수록 얇음)
+    public Vector4 stageFrameBorder = new Vector4(43f, 27f, 42f, 36f); // 나무 테두리에서 나무만 쓰는 두께 (왼쪽, 아래, 오른쪽, 위 px)
+    public Color stageBossSlotTint = new Color(1f, 0.62f, 0.55f, 1f); // 등장 몬스터 중 보스 칸 색
     public Color stageBoxTint = new Color(1f, 0.97f, 0.92f, 1f); // 등장 몬스터·클리어 보상 칸 색
 
     [Header("# 설정")]

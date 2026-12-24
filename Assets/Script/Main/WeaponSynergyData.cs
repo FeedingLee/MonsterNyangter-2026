@@ -75,6 +75,34 @@ public class WeaponSynergyData : ScriptableObject
     [Min(0.1f)] public float awakenSpinScale = 1.3f;                 // 쌍검 각성: 3타 회전베기 이펙트 크기 배율
     [Min(0.02f)] public float awakenSpinInterval = 0.06f;            // 쌍검 각성: 회전 중 칼바람이 나오는 간격
     [Min(0)] public int awakenSpinBurst = 8;                         // 쌍검 각성: 회전이 끝날 때 사방으로 퍼지는 칼바람 수 (그림만)
+    [Min(0)] public int awakenGlintCount = 5;                        // 쌍검 각성: 회전이 끝날 때 칼바람을 따라 흩어지는 작은 반짝임 수
+    [Min(0.05f)] public float awakenGlintSize = 0.55f;               // 반짝임 하나 크기 (월드)
+    [Min(0f)] public float awakenGlintDrift = 0.6f;                  // 바깥으로 흘러가는 속도 (이펙트 반지름 배율/초)
+    [Range(0f, 1f)] public float awakenGlintAlpha = 0.85f;           // 진하기
+    [Header("# 각성 R 스킬 연출 (그림만, 피해·판정과 무관)")]
+    [Min(0)] public int dashBoltCount = 6;                           // 쌍검 경로 폭발: 경로를 따라 차례로 내리꽂히는 번개 수 (도착 지점 큰 번개 별도)
+    [Min(0f)] public float dashBoltTime = 0.2f;                      // 첫 번개부터 도착 지점 큰 번개까지 걸리는 시간
+    [Min(0.05f)] public float dashBoltWidth = 0.6f;                  // 번개 굵기 (바깥 푸른 빛 기준, 월드)
+    [Min(0.05f)] public float dashBoltLife = 0.38f;                  // 번개 하나가 보이는 시간
+    [Min(0f)] public float dashBoltJag = 0.6f;                       // 꺾이는 폭 (월드)
+    [Min(0)] public int dashBoltBranches = 4;                        // 번개 하나의 곁가지 수
+    [Min(0.1f)] public float dashBoltImpact = 2.6f;                  // 번개가 떨어진 자리 섬광 크기
+    [Min(1f)] public float dashBoltFinish = 1.9f;                    // 도착 지점 큰 번개의 굵기·섬광 배율
+    [Min(0.05f)] public float skyBoltWidth = 0.34f;                  // 돌진하는 순간 화면 곳곳에 치는 번개 굵기 (수 = lightningCount)
+    [Min(0.01f)] public float dashArcInterval = 0.04f;               // 돌진 중 몸 주위에 튀는 전기 간격 (초)
+    [Min(0.1f)] public float dashArcSize = 1.7f;                     // 튀는 전기 크기
+    [Min(0.1f)] public float beamAimSize = 2.4f;                     // 활 빛 모으기: 활 끝 조준 고리 크기
+    [Min(0)] public int beamChargeRays = 7;                          // 활 빛 모으기: 활 끝으로 빨려 드는 빛줄기 수
+    [Range(0f, 1f)] public float beamDim = 0.25f;                    // 활 빛 모으기: 화면이 어두워지는 정도 (0 = 없음)
+    [Min(0.1f)] public float beamMuzzleSize = 4.6f;                  // 활 발사 순간 섬광 크기
+    [Min(0.1f)] public float beamAuraSize = 7f;                      // 거대 화살을 감싸는 빛 길이
+    [Min(0.2f)] public float beamRingGap = 2.4f;                     // 지나간 자리에 고리가 생기는 간격 (월드)
+    [Min(0.1f)] public float beamRingSize = 2.8f;                    // 고리 크기
+    [Min(0.05f)] public float beamWakeWidth = 2.2f;                  // 빛줄기 바깥 금빛 두께
+    [Min(0.05f)] public float beamWakeCore = 0.8f;                  // 빛줄기 가운데 흰빛 두께
+    [Min(0)] public int beamWakeGlints = 12;                         // 빛줄기가 사라질 때 남는 반짝임 수
+
+    [Header("# 무기 이펙트 (헤비보우건·대검·랜스)")]
     [Min(0.1f)] public float heavyShockSize = 3.2f;                  // 헤비보우건 각성: 중량탄 발밑 충격파 폭
     [Min(0.1f)] public float heavyShockRapidSize = 2.3f;             // 헤비보우건 각성: 연사 발밑 충격파 폭
     [Min(0f)] public float heavyShockRapidInterval = 0.18f;          // 헤비보우건 각성: 연사 충격파 최소 간격

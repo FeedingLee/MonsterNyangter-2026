@@ -186,7 +186,7 @@ public static class MenuAssetSetup
         // 메뉴 버튼 소리 = 기존 타이틀 시작 버튼 소리 (Select)
         // 바뀐 기본 수치 (에셋에 예전 값이 남아 있을 때)
         cat.defaultBgmVolume = 0.5f;
-        cat.bgmOutputScale = 0.85f;
+        cat.bgmOutputScale = 0.45f;
         cat.screenFrameTint = Color.white;
         cat.frameScale = 1f;
         cat.goldFrameWidth = 2f;
