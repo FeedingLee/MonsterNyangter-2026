@@ -1323,7 +1323,7 @@ public class MainWeaponController : MonoBehaviour
             case 1:
                 return "좌클릭 : 화살 발사\n우클릭 : 부채꼴 발사 (최대 " + Settings.bow.fanMaxCharge + "회)\n" + key + " : 화살비 (좌클릭으로 위치 지정)";
             case 2:
-                return "좌클릭 : 장착한 탄 발사\n우클릭 : 탄 변경 (중량탄 ↔ 연사탄)\n" + key + " : 정밀 저격 ( 은신하여 적을 저격 )";
+                return "좌클릭 : 장착한 탄 발사\n우클릭 : 탄 변경 (중량탄 ↔ 경량탄)\n" + key + " : 정밀 저격 ( 은신하여 적을 저격 )";
             case 3:
                 return "좌클릭 : 내려찍기 → 후리기\n우클릭 : 반짝일 때 올려치기\n" + key + "(꾹) : 모아 베기 (최대 3단계, 떼면 발동)";
             case 4:
@@ -3838,7 +3838,7 @@ public class MainWeaponController : MonoBehaviour
         if (boss != null && boss.isActiveAndEnabled && SynergyAwakening.OnScreen(boss.transform.position, 2f))
         {
             SpriteFx.StarBurst(boss.transform.position, 5f);
-            SynergyAwakening.DamageBoss(boss, d.cleaveBossDamage * 2f);   // 한 대 (2연타 없음)
+            SynergyAwakening.DamageBoss(boss, GimmickCards.SynergyDamage(d.cleaveBossDamage * 2f, GimmickCards.TargetKind.Boss));   // 한 대 (2연타 없음), 피해 증가만
         }
         HitFeedback.Muted = false;
     }
@@ -3862,6 +3862,7 @@ public class MainWeaponController : MonoBehaviour
         SynergyProjectile beam = SynergyProjectile.Spawn("Piercing Flash", arrowSprite, start, dir * d.beamSpeed,
             d.beamLength, -90f, d.beamHitDamage, 0, hitLayer, playerSprite);   // 화살 그림은 위를 향함
         beam.bossHits = d.beamHitCount;
+        beam.bossIncrease = true;                            // 보스 다단히트 매 타에도 피해 증가 적용
         beam.bossHitSparks = true;                           // 다단히트마다 타격 불꽃
         beam.onHit = FirstHit(HitGrade.Max);                 // 첫 적중만 극타
         beam.sparkTrail = true;                              // 빛 입자 꼬리
@@ -3898,6 +3899,7 @@ public class MainWeaponController : MonoBehaviour
             SynergyProjectile blade = SynergyProjectile.Spawn("Storm Blade", wind != null ? wind : bladeSprite, player.transform.position + (Vector3)(dir * 0.8f), dir * d.stormBladeSpeed,
                 1.6f, wind != null ? 0f : -90f, d.stormBladeDamage, 0, hitLayer, playerSprite);   // 검풍은 오른쪽, 칼날 그림은 위를 향함
             blade.homing = true;
+            blade.bossIncrease = true;                       // 보스에게도 피해 증가 적용
             blade.turnSpeed = d.stormTurnSpeed;
             blade.onHit = first;
             blade.maxHits = d.stormPierce + 1;               // 유도 대상 포함 최대 pierce+1마리 (보스는 1자루당 1회)

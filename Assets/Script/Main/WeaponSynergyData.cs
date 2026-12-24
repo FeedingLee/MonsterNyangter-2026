@@ -141,7 +141,7 @@ public class WeaponSynergyData : ScriptableObject
             resonanceName = "대검 공명", resonanceDesc = "패링에 성공하면 보조 대검이 한 바퀴 돈다",
             awakeningName = "대검 해방", awakeningDesc = "창을 던진 뒤 영역이 끝날 때까지 대검으로 싸운다" },
         new Entry { main = ItemData.ItemType.SniperHBG, partner = ItemData.ItemType.DualBlades,
-            resonanceName = "칼날 연사", resonanceDesc = "연사탄 {칼날발수}발마다 칼날 {칼날수}개가 적을 추격",
+            resonanceName = "칼날 연사", resonanceDesc = "경량탄 {칼날발수}발마다 칼날 {칼날수}개가 적을 추격",
             awakeningName = "칼날 중량탄", awakeningDesc = "중량탄이 화면 끝에서 {튕김}번까지 튕기며 적을 관통" },
         new Entry { main = ItemData.ItemType.DualBlades, partner = ItemData.ItemType.HuntingBow,
             resonanceName = "추격의 깃털", resonanceDesc = "베기마다 날카로운 검풍 발사",

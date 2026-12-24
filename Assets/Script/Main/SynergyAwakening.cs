@@ -359,6 +359,7 @@ public class SynergyProjectile : MonoBehaviour
     public float turnSpeed = 540f;
     public bool sparkTrail;                   // 빛 입자 꼬리
     public bool bossHitSparks;                // 보스 다단히트마다 타격 불꽃
+    public bool bossIncrease;                 // 최종 보스에게도 피해 증가(GimmickCards.SynergyDamage) 적용. 쏘는 쪽이 켬 (DamageBoss 안에서 하면 경로 폭발처럼 이미 적용한 피해에 두 번 들어감)
     private int hitCount;
     private float nextTrail;
     public System.Action onHit;               // 적중할 때마다 호출 (타격 등급: 첫 적중만 강타·극타)
@@ -530,13 +531,14 @@ public class SynergyProjectile : MonoBehaviour
         if (boss != null && !bossHitDone)                    // 보스는 투사체 1개당 1번만 (다단히트는 그 안에서)
         {
             bossHitDone = true;
+            float bossDamage = bossIncrease ? GimmickCards.SynergyDamage(damage, GimmickCards.TargetKind.Boss) : damage;   // 피해 증가만 (다단히트는 매 타 이 값)
             if (bossHits <= 1)
             {
-                SynergyAwakening.DamageBoss(boss, damage);
+                SynergyAwakening.DamageBoss(boss, bossDamage);
             }
             else
             {
-                boss.StartCoroutine(MultiHit(boss, damage, bossHits, bossHitInterval, bossHitSparks));
+                boss.StartCoroutine(MultiHit(boss, bossDamage, bossHits, bossHitInterval, bossHitSparks));
             }
             CountHit();
         }
