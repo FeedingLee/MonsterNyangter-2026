@@ -39,3 +39,6 @@ mono_crash.*
 
 # 플레이 녹화 영상 (Gemini 검토용, 공유하지 않음)
 /Recordings/
+
+# Claude Code 훅·이름 목록 (개인정보와 PC 경로가 있어 올리지 않음)
+.claude/
