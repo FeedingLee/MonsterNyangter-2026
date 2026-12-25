@@ -180,6 +180,8 @@ public class MenuCatalog : ScriptableObject
     [Min(0.01f)] public float panelFadeTime = 0.22f;
     public float panelSlide = 24f;                               // 새 화면이 아래에서 올라오는 거리
     [Min(0.01f)] public float launchFadeTime = 0.9f;             // 출발할 때 어두워지는 시간
+    public bool preloadStage = true;                             // 타이틀에 있는 동안 스테이지 씬을 미리 불러옴
+    [Min(0f)] public float preloadDelay = 1f;                    // 타이틀이 뜬 뒤 미리 불러오기를 시작할 때까지
     [Min(0.01f)] public float mainFadeInTime = 0.7f;             // Main 씬에서 밝아지는 시간
     [Min(0.01f)] public float cardPunchTime = 0.18f;
     [Min(1f)] public float cardPunchScale = 1.06f;

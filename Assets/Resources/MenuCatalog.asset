@@ -179,6 +179,8 @@ MonoBehaviour:
   panelFadeTime: 0.22
   panelSlide: 24
   launchFadeTime: 0.9
+  preloadStage: 1
+  preloadDelay: 1
   mainFadeInTime: 0.7
   cardPunchTime: 0.18
   cardPunchScale: 1.06

@@ -876,6 +876,7 @@ MonoBehaviour:
   fxGlowCut: 60
   effectFps: 16
   effectEdgeFeather: 6
+  fxWarmupBudget: 4
   explosionFrames:
   - serializedVersion: 2
     x: 20

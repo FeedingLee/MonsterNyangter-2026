@@ -64,6 +64,7 @@ public partial class TitleMenu : MonoBehaviour
         }
         backdrop.alpha = 0f;
         current = mainPanel;
+        StartCoroutine(PreloadRoutine());
 
         // 인게임에서 그만두기로 돌아왔으면 캐릭터 선택 화면(마지막 캐릭터)부터
         if (GameLaunch.ConsumeOpenCharacterSelect())
@@ -271,6 +272,38 @@ public partial class TitleMenu : MonoBehaviour
         busy = false;
     }
 
+    // 타이틀에 있는 동안 스테이지 씬과 이펙트 그림을 뒤에서 준비 (출발하면 바로 넘어가게)
+    // 미리 불러온 씬은 취소할 수 없으므로, 고를 수 있는 스테이지가 모두 같은 씬일 때만
+    private AsyncOperation preload;
+    private string preloadScene;
+    public static bool PreloadReady { get; private set; }    // 확인용
+
+    private IEnumerator PreloadRoutine()
+    {
+        PreloadReady = false;
+        yield return new WaitForSecondsRealtime(cat.preloadDelay);
+        if (launching) yield break;
+        string scene = null;
+        bool same = cat.preloadStage;
+        foreach (MenuCatalog.StageEntry s in cat.stages)
+        {
+            if (!s.playable) continue;
+            string name = string.IsNullOrEmpty(s.sceneName) ? "Main" : s.sceneName;
+            if (scene != null && scene != name) same = false;
+            scene = name;
+        }
+        if (same && scene != null)
+        {
+            Application.backgroundLoadingPriority = ThreadPriority.Low;   // 메뉴가 끊기지 않게 조금씩
+            preloadScene = scene;
+            preload = SceneManager.LoadSceneAsync(scene);
+            preload.allowSceneActivation = false;
+            while (preload.progress < 0.9f) yield return null;
+        }
+        PreloadReady = true;
+        yield return SpriteFx.Warmup();
+    }
+
     // 출발: 선택 전달 → 화면·배경음이 서서히 꺼진 뒤 스테이지 씬 불러오기
     private IEnumerator LaunchRoutine(int playerId, int stageIndex, string sceneName)
     {
@@ -292,7 +325,9 @@ public partial class TitleMenu : MonoBehaviour
         }
         loadingText.gameObject.SetActive(true);
 
-        AsyncOperation op = SceneManager.LoadSceneAsync(sceneName);
+        Application.backgroundLoadingPriority = ThreadPriority.High;
+        AsyncOperation op = preload != null && preloadScene == sceneName ? preload : SceneManager.LoadSceneAsync(sceneName);
+        op.allowSceneActivation = true;
         while (op != null && !op.isDone)
         {
             yield return null;

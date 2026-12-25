@@ -702,6 +702,7 @@ public class RunConfig : ScriptableObject
     [Range(0, 190)] public int fxGlowCut = 60;                                 // 별 폭발·불길 시트: 불투명하게 칠해진 어두운 빛무리를 이 밝기부터 서서히 보이게
     [Min(1f)] public float effectFps = 16f;
     [Min(0f)] public float effectEdgeFeather = 6f;                              // 잘라 쓴 이펙트 가장자리를 서서히 투명하게 (픽셀, 0이면 끔). 네모 경계 방지
+    [Min(0.5f)] public float fxWarmupBudget = 4f;                 // 이펙트 그림을 미리 자를 때 한 프레임에 쓰는 시간 (ms)
     public Rect[] explosionFrames =                                            // 시트1: 불꽃 → 폭발 → 연기 (폭탄 통)
     {
         new Rect(20f, 869f, 68f, 60f), new Rect(116f, 847f, 118f, 104f), new Rect(263f, 819f, 172f, 160f),

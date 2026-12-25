@@ -223,14 +223,30 @@ public static partial class SpriteFx
         Color32[] src = ReadSheet(tex);
         if (src == null)
             return null;
-        int W = tex.width, H = tex.height, cols = GridDef[(int)f, 2], rows = GridDef[(int)f, 3];
+        done = Analyze(src, tex.width, tex.height, f, SheetModes(tex));
+        frameMaps[tex] = done;
+        return done;
+    }
+
+    // 줄마다 배경 처리 방식 (설정·텍스처를 읽으므로 메인 스레드에서 미리)
+    private static int[] SheetModes(Texture2D tex)
+    {
+        LoadCuts();
+        int[] modes = new int[tex.height];
+        for (int y = 0; y < modes.Length; y++) modes[y] = SheetMode(tex, y);
+        return modes;
+    }
+
+    // 픽셀 배열만으로 계산 (유니티 오브젝트를 건드리지 않아 다른 스레드에서도 부를 수 있음)
+    private static FrameMap Analyze(Color32[] src, int W, int H, Fx f, int[] modes)
+    {
+        int cols = GridDef[(int)f, 2], rows = GridDef[(int)f, 3];
         float cw = (float)W / cols, ch = (float)H / rows;
 
-        LoadCuts();
         byte[] alpha = new byte[W * H];
         for (int y = 0; y < H; y++)
         {
-            int mode = SheetMode(tex, y);
+            int mode = modes[y];
             for (int x = 0; x < W; x++) alpha[y * W + x] = KeyPixel(src[y * W + x], mode).a;
         }
 
@@ -383,9 +399,7 @@ public static partial class SpriteFx
             }
         }
 
-        done = new FrameMap { owner = owner, box = box };
-        frameMaps[tex] = done;
-        return done;
+        return new FrameMap { owner = owner, box = box };
     }
 
     private static void Grow(int i, byte id, byte[] owner, byte[] alpha, List<int> next)
@@ -997,23 +1011,44 @@ public static partial class SpriteFx
 
     private static Sprite S(Rect[] rects) => rects != null && rowSheet.TryGetValue(rects, out Fx f) ? SheetOf(f) : null;
 
-    // 게임 시작 때 한 줄씩 나눠 미리 잘라 둠 (전투 중 처음 쓰는 순간 끊기지 않게). 한 번 만들면 씬을 다시 열어도 유지
+    // 미리 잘라 둠 (전투 중 처음 쓰는 순간 끊기지 않게). 타이틀에서 시작하고, 덜 끝났으면 게임 시작 때 이어서 함
+    // 시트 분석은 다른 스레드에서, 자르기는 한 프레임에 fxWarmupBudget(ms)만큼씩. 한 번 만들면 씬을 다시 열어도 유지
+    public static bool WarmupDone { get; private set; }      // 확인용
     public static System.Collections.IEnumerator Warmup()
     {
         if (Config == null) yield break;
+        float began = Time.realtimeSinceStartup;
         foreach (Rect[] rects in new List<Rect[]>(rowSheet.Keys))
         {
             if (refitCache.ContainsKey(rects)) continue;
             Sprite sheet = S(rects);
             if (sheet == null) continue;
-            if (!frameMaps.ContainsKey(sheet.texture))
+            Texture2D tex = sheet.texture;
+            if (!frameMaps.ContainsKey(tex))
             {
-                MapOf(sheet.texture, rowSheet[rects]);
+                Color32[] src = ReadSheet(tex);
                 yield return null;
+                if (src != null && !frameMaps.ContainsKey(tex))
+                {
+                    int[] modes = SheetModes(tex);
+                    int w = tex.width, h = tex.height;
+                    Fx f = rowSheet[rects];
+                    System.Threading.Tasks.Task<FrameMap> task = System.Threading.Tasks.Task.Run(() => Analyze(src, w, h, f, modes));
+                    while (!task.IsCompleted) yield return null;
+                    if (task.IsFaulted) Debug.LogException(task.Exception);
+                    else if (!frameMaps.ContainsKey(tex)) frameMaps[tex] = task.Result;   // 그사이 게임에서 먼저 만들었으면 그것을 씀
+                }
+                began = Time.realtimeSinceStartup;
             }
-            Crop(sheet, rects);
-            yield return null;
+            foreach (Rect r in Refit(sheet, rects))
+            {
+                Crop(sheet, r);
+                if ((Time.realtimeSinceStartup - began) * 1000f < Config.fxWarmupBudget) continue;
+                yield return null;
+                began = Time.realtimeSinceStartup;
+            }
         }
+        WarmupDone = true;
     }
 
     private static readonly Dictionary<string, Rect[]> namedRows = new Dictionary<string, Rect[]>();
