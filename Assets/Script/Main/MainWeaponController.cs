@@ -1796,6 +1796,7 @@ public class MainWeaponController : MonoBehaviour
     private IEnumerator ArrowRain(Vector3 center)
     {
         BowMainSettings s = Settings.bow;
+        StopClock clock = TimeStop.World;                    // 하늘로 떠난 화살: 시간 정지 중에는 떨어지다 멈춤
 
         SpriteRenderer area = CreateVisual("Arrow Rain", rangeSprite, null, 4);
         area.transform.position = center;
@@ -1809,10 +1810,10 @@ public class MainWeaponController : MonoBehaviour
         else AudioManager.instance.PlaySfx(AudioManager.Sfx.Weapon_Range);
         area.enabled = true;
         Color areaColor = RangeColor(s.rainAreaColor);
-        float waitEnd = Time.time + s.rainDelay;
-        while (Time.time < waitEnd)
+        float waitEnd = clock.time + s.rainDelay;
+        while (clock.time < waitEnd)
         {
-            float k = 1f - (waitEnd - Time.time) / Mathf.Max(0.01f, s.rainDelay);
+            float k = 1f - (waitEnd - clock.time) / Mathf.Max(0.01f, s.rainDelay);
             area.color = new Color(areaColor.r, areaColor.g, areaColor.b, areaColor.a * Mathf.Lerp(0.5f, 0.8f, k));
             yield return null;
         }
@@ -1820,17 +1821,17 @@ public class MainWeaponController : MonoBehaviour
 
         // 실제 범위: 옅은 원 바탕 + 가장자리에서 흙먼지 구름이 계속 피어오름 (화살과 흙먼지는 이 안에서만)
         for (int i = 0; i < 6; i++) SpriteFx.RainEdgeDust(center, s.rainRadius);
-        float nextDust = Time.time + s.rainDustInterval;
+        float nextDust = clock.time + s.rainDustInterval;
 
 
-        float endTime = Time.time + s.rainDuration;
-        float nextTick = Time.time;
+        float endTime = clock.time + s.rainDuration;
+        float nextTick = clock.time;
         float arrowBudget = 0f;
         bool struck = false;                                 // 첫 적중만 강타
 
-        while (Time.time < endTime)
+        while (clock.time < endTime)
         {
-            if (Time.time >= nextTick)
+            if (clock.time >= nextTick && clock.scale > 0f)
             {
                 // 틱마다 범위 안에 있는 모든 적에게 직접 피해 (충돌 이벤트에 의존하지 않아 머무는 동안 계속 맞음)
                 int hits = CombatUtil.DamageInCircle(center, s.rainRadius, MainDamage * s.rainTickDamageMultiplier * ExtraCards.WeaponSkillScale, true, false, GimmickCatalog.Instance.knockBowRain);
@@ -1842,13 +1843,13 @@ public class MainWeaponController : MonoBehaviour
                 nextTick += s.rainTickInterval;
             }
 
-            if (Time.time >= nextDust)
+            if (clock.time >= nextDust)
             {
                 nextDust += s.rainDustInterval;
                 SpriteFx.RainEdgeDust(center, s.rainRadius);
             }
 
-            arrowBudget += s.rainArrowsPerSecond * Time.deltaTime;
+            arrowBudget += s.rainArrowsPerSecond * clock.deltaTime;
             while (arrowBudget >= 1f)
             {
                 arrowBudget -= 1f;
@@ -1888,7 +1889,7 @@ public class MainWeaponController : MonoBehaviour
         float t = 0f;
         while (t < fallTime)
         {
-            t += Time.deltaTime;
+            t += TimeStop.World.deltaTime;
             float k = Mathf.Clamp01(t / fallTime);
             arrow.transform.position = Vector3.Lerp(start, target, k * k);   // 점점 빨라짐
             arrow.color = new Color(1f, 1f, 1f, Mathf.Clamp01(k * 3f));
@@ -1903,7 +1904,7 @@ public class MainWeaponController : MonoBehaviour
         t = 0f;
         while (t < stay)
         {
-            t += Time.deltaTime;
+            t += TimeStop.World.deltaTime;
             arrow.color = new Color(1f, 1f, 1f, 1f - Mathf.Clamp01(t / stay));
             yield return null;
         }
@@ -2799,7 +2800,7 @@ public class MainWeaponController : MonoBehaviour
         bullet.Init(damage, -100, Vector3.zero);    // 적을 관통
 
         rigid.linearVelocity = dir * s.waveSpeed;
-        Destroy(go, s.waveLifetime);
+        ClockParticles.Attach(go, TimeStop.World, s.waveLifetime);   // 날아가는 시간 (시간 정지 중에는 세지 않음)
 
     }
 
@@ -3013,7 +3014,7 @@ public class MainWeaponController : MonoBehaviour
         {
             EndGuard();                                      // parryWindow 안에 아무것도 막지 못함 = 헛방어
         }
-        if (gsHeld && Time.time >= gsHeldUntil)
+        if (gsHeld && TimeStop.World.time >= gsHeldUntil)
         {
             EndLiberation();                                 // 영역이 끝나면 대검을 넣고 창을 다시 듦
         }
@@ -3336,7 +3337,7 @@ public class MainWeaponController : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < time)
         {
-            elapsed += Time.deltaTime;
+            elapsed += TimeStop.World.deltaTime;               // 던진 창: 시간 정지 중에는 공중에 멈춤
             float p = Mathf.Clamp01(elapsed / time);
             t.rotation = Quaternion.Slerp(from, to, Mathf.Clamp01(p * 4f));   // 창 그림은 위를 향함
             t.position = start + flight * (Settings.lance.throwDistance * p * p + p);
@@ -3364,11 +3365,12 @@ public class MainWeaponController : MonoBehaviour
         area.sortingOrder = s.zoneSortingOrder;
         SetWorldDiameter(area, radius * 2f);
 
-        float impactTime = Time.time + s.dropDelay;
+        StopClock clock = TimeStop.World;                    // 하늘로 떠난 창: 시간 정지 중에는 떨어지다 멈추고, 영역 시간도 멈춤
+        float impactTime = clock.time + s.dropDelay;
         float fallStart = impactTime - Mathf.Min(s.spearFallTime, s.dropDelay);
-        while (Time.time < fallStart)
+        while (clock.time < fallStart)
         {
-            area.color = new Color(c.r, c.g, c.b, c.a * (0.55f + 0.3f * Mathf.Sin(Time.time * 9f)));   // 옅게 깜빡임
+            area.color = new Color(c.r, c.g, c.b, c.a * (0.55f + 0.3f * Mathf.Sin(clock.time * 9f)));   // 옅게 깜빡임
             yield return null;
         }
 
@@ -3385,9 +3387,9 @@ public class MainWeaponController : MonoBehaviour
             spear.transform.localScale = Vector3.one * (length / Mathf.Max(0.01f, spearSprite.bounds.size.y));
             spear.transform.position = planted + Vector3.up * s.spearFallHeight;
         }
-        while (Time.time < impactTime)
+        while (clock.time < impactTime)
         {
-            float p = 1f - (impactTime - Time.time) / Mathf.Max(0.01f, impactTime - fallStart);
+            float p = 1f - (impactTime - clock.time) / Mathf.Max(0.01f, impactTime - fallStart);
             if (spear != null) spear.transform.position = planted + Vector3.up * (s.spearFallHeight * (1f - p * p));
             area.color = new Color(c.r, c.g, c.b, c.a * 0.85f);
             yield return null;
@@ -3418,12 +3420,12 @@ public class MainWeaponController : MonoBehaviour
 
         // 영역 유지 + 파장
         float wave = baseDamage * s.waveDamageMultiplier * damageMul;
-        float start = Time.time;
+        float start = clock.time;
         int waves = Mathf.FloorToInt(s.zoneDuration / s.waveInterval + 0.001f);
         int fired = 0;
-        while (Time.time < start + s.zoneDuration || fired < waves)
+        while (clock.time < start + s.zoneDuration || fired < waves)
         {
-            if (fired < waves && Time.time >= start + s.waveInterval * (fired + 1))
+            if (fired < waves && clock.time >= start + s.waveInterval * (fired + 1))
             {
                 fired++;
                 CombatUtil.DamageInCircleSplit(center, radius, wave, wave, GimmickCatalog.Instance.knockLanceZone);
@@ -3432,7 +3434,7 @@ public class MainWeaponController : MonoBehaviour
                 StartCoroutine(FlashCircle(center, radius * 2f, s.zoneWaveColor, 0.4f));
                 RunUI.PlayOr(s.waveSound, AudioManager.Sfx.Weapon_GreatSword);
             }
-            area.color = new Color(c.r, c.g, c.b, c.a * (0.85f + 0.15f * Mathf.Sin(Time.time * 4f)));
+            area.color = new Color(c.r, c.g, c.b, c.a * (0.85f + 0.15f * Mathf.Sin(clock.time * 4f)));
             yield return null;
         }
 
@@ -3441,7 +3443,7 @@ public class MainWeaponController : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < fade)
         {
-            elapsed += Time.deltaTime;
+            elapsed += clock.deltaTime;
             float a = 1f - Mathf.Clamp01(elapsed / fade);
             area.color = new Color(c.r, c.g, c.b, c.a * a);
             if (spear != null) spear.color = new Color(1f, 1f, 1f, a);
@@ -3489,7 +3491,7 @@ public class MainWeaponController : MonoBehaviour
 
     private void BeginLiberation(float duration)
     {
-        gsHeldUntil = Mathf.Max(gsHeldUntil, Time.time + duration);
+        gsHeldUntil = Mathf.Max(gsHeldUntil, TimeStop.World.time + duration);   // 영역과 같은 시계 (시간 정지 중에는 둘 다 멈춤)
         if (gsHeld)
             return;
 

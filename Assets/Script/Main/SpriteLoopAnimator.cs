@@ -25,7 +25,7 @@ public class SpriteLoopAnimator : MonoBehaviour
     {
         if (frames == null || frames.Length == 0)
             return;
-        time += useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+        time += useUnscaledTime ? Time.unscaledDeltaTime : TimeStop.World.deltaTime;   // 배경: 시간 정지 중에는 멈춤
         float cycle = frames.Length / fps + loopDelay;
         float t = Mathf.Repeat(time, cycle);
         int index = Mathf.Min(frames.Length - 1, Mathf.FloorToInt(t * fps));

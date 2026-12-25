@@ -20,7 +20,7 @@ public class SwordWindFx : MonoBehaviour
 
     private void Update()
     {
-        time += Time.deltaTime;
+        time += TimeStop.World.deltaTime;                      // 시간 정지로 멈춰 있는 동안에는 사거리·잔상도 멈춤
         if (time >= life)
         {
             Destroy(gameObject);

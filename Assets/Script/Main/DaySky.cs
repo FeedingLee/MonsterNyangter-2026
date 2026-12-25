@@ -123,7 +123,7 @@ public class DaySky : MonoBehaviour
         float alpha = config.cloudAlpha * day * (1f - dusk * 0.5f);
         foreach (SpriteRenderer sr in clouds)
         {
-            Vector2 p = (Vector2)sr.transform.position + wind * config.cloudSpeed * Time.deltaTime;
+            Vector2 p = (Vector2)sr.transform.position + wind * config.cloudSpeed * TimeStop.World.deltaTime;
             if ((p - c).sqrMagnitude > range * range)
             {
                 Vector2 side = new Vector2(-wind.y, wind.x);

@@ -46,7 +46,7 @@ public class BossWarnLine : MonoBehaviour
 
     private void Update()
     {
-        time += Time.deltaTime;
+        time += TimeStop.Boss.deltaTime;
         if (duration > 0f && time >= duration) { Destroy(gameObject); return; }
         Layout();
     }

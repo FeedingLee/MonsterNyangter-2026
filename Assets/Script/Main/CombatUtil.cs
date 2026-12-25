@@ -63,6 +63,7 @@ public static class CombatUtil
                     HitFeedback.Muted = wasMuted || quietKill;
                     enemy.TakeDamage(d, knockChance);
                     HitFeedback.Muted = wasMuted;
+                    TimeStop.TagKill(onKill);
                     if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive, enemy.maxHealth, enemy);
                     if (onKill != null && wasAlive && !enemy.IsAlive) onKill(enemy.transform.position, enemy.maxHealth);
                 }
@@ -93,6 +94,7 @@ public static class CombatUtil
                     HitFeedback.Muted = wasMuted || quietKill;
                     miniBoss.TakeDamage(d, knockChance);
                     HitFeedback.Muted = wasMuted;
+                    TimeStop.TagKill(onKill);
                     if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(miniBoss.transform.position, d, !miniBoss.IsLive, miniBoss.MaxHealth);
                     if (onKill != null && wasAlive && !miniBoss.IsLive) onKill(miniBoss.transform.position, miniBoss.MaxHealth);
                 }

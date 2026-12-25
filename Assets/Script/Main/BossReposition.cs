@@ -64,7 +64,7 @@ public class BossReposition : MonoBehaviour
         // 낙하가 시작되면 쿨타임이나 공격 상태와 관계없이 선정된 위치까지 반드시 내려감
         if (isDescending)
         {
-            Vector2 nextPos = Vector2.MoveTowards(bossRigid.position, landingPos, fallingSpeed * Time.fixedDeltaTime);
+            Vector2 nextPos = Vector2.MoveTowards(bossRigid.position, landingPos, fallingSpeed * TimeStop.Boss.fixedDeltaTime);
             bossRigid.MovePosition(nextPos);
 
             if (nextPos == landingPos)
@@ -75,7 +75,7 @@ public class BossReposition : MonoBehaviour
         }
 
         // Reposition 쿨타임 계산
-        time += Time.deltaTime;
+        time += TimeStop.Boss.deltaTime;
         if (time < WaitReposition)
         {
             //Debug.Log("time: " + time);
@@ -109,7 +109,7 @@ public class BossReposition : MonoBehaviour
     {
         // 점프 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
-        SpriteFx.GroundBurst(bossTransform.position + new Vector3(0f, -2f, 0f), 8f);   // 뛰어오르는 자리 땅 튀김 (크게)
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst(bossTransform.position + new Vector3(0f, -2f, 0f), 8f);   // 뛰어오르는 자리 땅 튀김 (크게)
 
         // 하강중에는 충돌 판정을 줄임
         gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(1.2f, 1.2f);
@@ -143,7 +143,7 @@ public class BossReposition : MonoBehaviour
         bossTransform.position += new Vector3(0, 5000, 0);
 
         // 하늘에서 떨어지는 시간 대기
-        yield return new WaitForSeconds(fallingWaitTime - 0.5f);
+        yield return TimeStop.Boss.Wait(fallingWaitTime - 0.5f);
 
         // 그림자 추적 종료
         bossShadow.GetComponent<BossShadow>().IsTraceTarget = false;
@@ -154,7 +154,7 @@ public class BossReposition : MonoBehaviour
         else bossShadow.transform.position = landingPos;
 
         // 그림자 추적 종료 후 0.5초 뒤 하강 시작
-        yield return new WaitForSeconds(0.5f);
+        yield return TimeStop.Boss.Wait(0.5f);
 
         // Boss 위치 그림자 위로 설정
         bossTransform.position = bossShadow.transform.position + new Vector3(0, 50, 0);
@@ -192,7 +192,7 @@ public class BossReposition : MonoBehaviour
     private IEnumerator WaitAnim(float waitTime)
     {
         // 착지 애니메이션이 재생중인 동안 대기
-        yield return new WaitForSeconds(waitTime);
+        yield return TimeStop.Boss.Wait(waitTime);
 
         // 보스 이동 제한 해제
         isBossMove = true;
@@ -241,10 +241,10 @@ public class BossReposition : MonoBehaviour
         // 보스 착지 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
         Vector3 feet = (Vector3)landingPos + Vector3.down * landingFxDrop;        // 착지 위치는 몸 가운데라 발 높이로 내림
-        SpriteFx.LandingRing(feet, 12f);                                         // 착지 흙먼지 고리
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.LandingRing(feet, 12f);                                         // 착지 흙먼지 고리
         CameraShake.Play(0.35f, 0.45f);                                          // 착지: 강하게
-        SpriteFx.RockBurst(feet + new Vector3(-3f, 0.6f, 0f), 3f);               // 튀는 파편
-        SpriteFx.RockBurst(feet + new Vector3(3f, 0.6f, 0f), 3f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.RockBurst(feet + new Vector3(-3f, 0.6f, 0f), 3f);               // 튀는 파편
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.RockBurst(feet + new Vector3(3f, 0.6f, 0f), 3f);
 
         // 착지 애니메이션 재생
         anim.SetTrigger("isBossRanding");

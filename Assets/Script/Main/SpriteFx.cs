@@ -1325,6 +1325,7 @@ public static partial class SpriteFx
 
     public static void HitSpark(Vector3 position, float sizeScale = 1f)
     {
+        if (TimeStop.MuteHits) return;                        // 시간 정지가 풀릴 때 쌓인 타격은 대상마다 한 번만
         if (Time.time - sparkWindowStart >= 0.25f)
         {
             sparkWindowStart = Time.time;

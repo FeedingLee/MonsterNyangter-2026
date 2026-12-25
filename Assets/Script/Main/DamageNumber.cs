@@ -35,6 +35,7 @@ public class DamageNumber : MonoBehaviour
     private float idleTime;
     private float fadeElapsed;
     private bool isFading;
+    private bool big;                                    // 시간 정지가 풀리며 한꺼번에 들어간 피해 (합계 하나를 크게)
 
     // true이면 데미지 숫자를 표시하지 않음 (보스 처치로 클리어가 확정된 뒤)
     public static bool Suppressed { get; set; }
@@ -57,9 +58,16 @@ public class DamageNumber : MonoBehaviour
         if (Suppressed)
             return;
 
-        if (!activeNumbers.TryGetValue(target, out DamageNumber number) || number == null)
+        bool big = TimeStop.Applying;
+        if (activeNumbers.TryGetValue(target, out DamageNumber number) && number != null && number.big != big)
+        {
+            number.BeginFade();                          // 평소 숫자와 합계 숫자는 합치지 않음
+            number = null;
+        }
+        if (number == null)
         {
             number = Spawn();
+            number.big = big;
             number.Begin(target);
             activeNumbers[target] = number;
         }
@@ -101,7 +109,7 @@ public class DamageNumber : MonoBehaviour
         {
             text.font = fontAsset;
         }
-        text.fontSize = settings.fontSize;
+        text.fontSize = settings.fontSize * (big ? GimmickCatalog.Instance.timeStopNumberScale : 1f);
         text.color = settings.color;
         text.alpha = 1f;
         ApplyOutline();

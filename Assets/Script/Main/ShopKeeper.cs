@@ -74,7 +74,7 @@ public class ShopKeeper : MonoBehaviour
         GameManager gm = GameManager.instance;
         if (gm == null) return;
         bool day = DayNightCycle.ShopAvailable;
-        float dt = Time.deltaTime;
+        float dt = TimeStop.World.deltaTime;                  // 시간 정지 중에는 멈춤
 
         switch (state)
         {

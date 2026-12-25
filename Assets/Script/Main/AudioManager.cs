@@ -233,7 +233,7 @@ public class AudioManager : MonoBehaviour
         foreach (AudioSource s in sfxPlayers) if (s != null) s.volume = sfxVolume * SfxDuck;
     }
 
-    // 배경음 크기 = 설정 음량 x 곡별 배율 x (전투 배경음만) 밤 배율
+    // 배경음 크기 = 설정 음량 x 곡별 배율 x (전투 배경음만) 밤 배율 x 시간 정지 배율
     public void ApplyBgmVolume()
     {
         BgmCatalog catalog = BgmCatalog.Instance;
@@ -286,6 +286,7 @@ public class AudioManager : MonoBehaviour
 
     public void PlaySfx(Sfx sfx)
     {
+        if (TimeStop.MuteHits && sfx == Sfx.Enemy_Hit) return;   // 시간 정지가 풀릴 때 쌓인 타격은 대상마다 한 번만
         for (int index = 0; index < sfxPlayers.Length; index++)
         {
             int loopIndex = (index + channelIndex) % sfxPlayers.Length;

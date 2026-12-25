@@ -63,9 +63,9 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         BossWarnLine aim = BossWarnLine.Create(Origin(boss), dir, laserLength, laserWarnWidth, 0f, boss.GetComponent<SpriteRenderer>());
 
         // 조준하는 동안: 몸을 낮춘 자세 → 방향이 고정되면 코가 빛나는 자세 + 입 앞으로 빛이 모임 + 발밑 먼지 (가만히 서 있기만 하면 멍해 보임)
-        SpriteFx.BeamCharge(boss.transform, (Vector3)laserMouthOffset, laserAimTime + laserLockTime);
-        SpriteFx.BossStepDust(boss.transform.position + new Vector3(-1.2f, -2.5f, 0f), 1.3f, false);
-        SpriteFx.BossStepDust(boss.transform.position + new Vector3(1.2f, -2.5f, 0f), 1.3f, true);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BeamCharge(boss.transform, (Vector3)laserMouthOffset, laserAimTime + laserLockTime);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.transform.position + new Vector3(-1.2f, -2.5f, 0f), 1.3f, false);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.transform.position + new Vector3(1.2f, -2.5f, 0f), 1.3f, true);
         float t = 0f;
         while (t < laserAimTime && boss.isBossLive && aim != null)
         {
@@ -74,7 +74,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
             else { boss.ShowPose(laserAimPoseFrame); boss.LeanTo(-dir * laserDrawBack * Mathf.Clamp01((t - laserAimTime + laserDrawTime) / Mathf.Max(0.01f, laserDrawTime))); }
             dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
             aim.Set(Origin(boss), dir, laserLength);
-            t += Time.deltaTime;
+            t += TimeStop.Boss.deltaTime;
             yield return null;
         }
 
@@ -88,7 +88,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
             boss.LeanTo(-dir * laserDrawBack);
             aim.Set(origin, dir, laserLength);
             aim.gameObject.SetActive(Mathf.FloorToInt(t * lockBlinkRate * 2f) % 2 == 0);
-            t += Time.deltaTime;
+            t += TimeStop.Boss.deltaTime;
             yield return null;
         }
         bool cleared = aim == null;   // 포효 등으로 지워졌으면 발사하지 않음
@@ -106,7 +106,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
             for (int i = 0; i < laserShotCount && boss.isBossLive; i++)
             {
                 StartCoroutine(Shot(art, origin, dir, boss));
-                SpriteFx.BossStepDust(boss.transform.position + new Vector3(i % 2 == 0 ? -1.3f : 1.3f, -2.5f, 0f), 1.1f, i % 2 == 1);   // 쏠 때마다 반동 먼지
+                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.transform.position + new Vector3(i % 2 == 0 ? -1.3f : 1.3f, -2.5f, 0f), 1.1f, i % 2 == 1);   // 쏠 때마다 반동 먼지
                 t = 0f;
                 while (t < laserShotInterval && boss.isBossLive)
                 {
@@ -117,11 +117,11 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
                     if (want.sqrMagnitude > 0.0001f && laserFireTurnSpeed > 0f)
                     {
                         float cur = Mathf.Atan2(dir.y, dir.x) * Mathf.Rad2Deg;
-                        float next = Mathf.MoveTowardsAngle(cur, Mathf.Atan2(want.y, want.x) * Mathf.Rad2Deg, laserFireTurnSpeed * Time.deltaTime);
+                        float next = Mathf.MoveTowardsAngle(cur, Mathf.Atan2(want.y, want.x) * Mathf.Rad2Deg, laserFireTurnSpeed * TimeStop.Boss.deltaTime);
                         LastFireTurn += Mathf.Abs(Mathf.DeltaAngle(cur, next));
                         dir = new Vector2(Mathf.Cos(next * Mathf.Deg2Rad), Mathf.Sin(next * Mathf.Deg2Rad));
                     }
-                    t += Time.deltaTime; yield return null;
+                    t += TimeStop.Boss.deltaTime; yield return null;
                 }
             }
             while (shotsAlive > 0 && boss.isBossLive) yield return null;
@@ -141,7 +141,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
                 hit = true; LastHitCount++;
             }
             MaxAngleChangeAfterLock = Mathf.Max(MaxAngleChangeAfterLock, Mathf.Abs(Mathf.DeltaAngle(LockedAngle, LineAngle(beam))));
-            t += Time.deltaTime;
+            t += TimeStop.Boss.deltaTime;
             yield return null;
         }
         Remove(beam);
@@ -170,13 +170,13 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         bool hadArt = go != null;
         while (d < laserLength && boss.isBossLive && (!hadArt || go != null))   // 포효 등으로 지워지면 멈춤
         {
-            float step = laserShotSpeed * Time.deltaTime;
+            float step = laserShotSpeed * TimeStop.Boss.deltaTime;
             Vector2 a = origin + dir * d, b = origin + dir * Mathf.Min(laserLength, d + step);
             if (!shotHit && DistanceToSegment(BossFireTrailPattern.PlayerPoint(), a, b) <= laserWidth * 0.5f && BossPattern.HitPlayer(laserDamage))
             {
                 shotHit = true; LastHitCount++;
             }
-            d += step; time += Time.deltaTime;
+            d += step; time += TimeStop.Boss.deltaTime;
             if (go != null)
             {
                 go.transform.position = b;

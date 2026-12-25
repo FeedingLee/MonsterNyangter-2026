@@ -69,10 +69,10 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         float rise = Mathf.Clamp01(elapsed / roarPoseTime);
         if (rise < 1f || roarLoopFps <= 0f) boss.ShowPose(5f); // 귀를 세운 포효 자세로
         else boss.LoopPose(4, 5, roarLoopFps);                 // 포효하는 동안 머리를 내밀었다 드는 두 그림을 천천히 왕복
-        wave += Time.deltaTime;
+        wave += TimeStop.Boss.deltaTime;
         if (wave < roarWaveInterval) return;
         wave = 0f;
-        SpriteFx.BossRoarWave(boss.transform.position + new Vector3(0f, -2.5f, 0f), roarWaveSize);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossRoarWave(boss.transform.position + new Vector3(0f, -2.5f, 0f), roarWaveSize);
         if (roarWaveShake > 0f) CameraShake.Play(roarWaveShake, 0.1f);
     }
 
@@ -93,10 +93,10 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         boss.GetComponent<Animator>().SetTrigger("BossFire");
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
         CameraShake.Play(0.2f, 0.4f);
-        SpriteFx.BossDustBurst(boss.transform.position + new Vector3(0f, -2.5f, 0f), 1.2f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(boss.transform.position + new Vector3(0f, -2.5f, 0f), 1.2f);
 
         float t = 0f, wave = roarWaveInterval;                // 첫 파동은 바로
-        while (t < roarInputGrace && boss.isBossLive) { t += Time.deltaTime; RoarPose(boss, t, ref wave); yield return null; }
+        while (t < roarInputGrace && boss.isBossLive) { t += TimeStop.Boss.deltaTime; RoarPose(boss, t, ref wave); yield return null; }
         float graceUsed = t;
 
         command.Clear();
@@ -126,7 +126,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
                 }
             }
             if (wrongFail) break;
-            t += Time.deltaTime;
+            t += TimeStop.Boss.deltaTime;
             RoarPose(boss, graceUsed + t, ref wave);
             UpdateUI(player, 1f - t / roarTimeLimit);
             yield return null;
@@ -160,7 +160,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
     private bool Shockwave(BossPattern boss, Player player)
     {
         CameraShake.Play(0.25f, 0.3f);
-        SpriteFx.BossDustBurst(BossFireTrailPattern.PlayerPoint(), 1f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(BossFireTrailPattern.PlayerPoint(), 1f);
         if (GameManager.instance.health <= 0f || player.IsInvincible) return false;
         GameManager.instance.health -= roarDamage * MainWeaponController.DamageTakenScale;
         player.PlayHitSound();

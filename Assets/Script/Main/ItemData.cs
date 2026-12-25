@@ -16,7 +16,8 @@ public class ItemData : ScriptableObject
         // 전투 기믹 카드 (GimmickCards, 수치는 Resources/GimmickCatalog)
         DodgeCounter, CounterInstinct, Focus, ChainLightning, KillExplosion, HuntInstinct,
         TwinWeapon, Shield, FrostStep, Escape, LifeStrike,
-        Launch, Rewind                                          // 날려 보내기, 되감기 (Knockback·Escape 카드는 미사용: 이 둘로 바뀜)
+        Launch, Rewind,                                         // 날려 보내기, 되감기 (Knockback·Escape 카드는 미사용: 이 둘로 바뀜)
+        TimeStop                                                // 시간 정지
     }
     
     [Header("Main Info")]

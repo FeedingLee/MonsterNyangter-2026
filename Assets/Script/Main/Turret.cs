@@ -51,7 +51,7 @@ public class Turret : MonoBehaviour
         sleepRenderer.transform.localScale = Vector3.one * type.scale;
         popStart = Time.time;
         transform.localScale = Vector3.zero;                 // 등장 연출: 0 → 1
-        nextFire = Time.time + 0.5f;
+        nextFire = TimeStop.Mob.time + 0.5f;
     }
 
     private static SpriteRenderer NewRenderer(string name, Transform parent, Sprite sprite, string layer, int order)
@@ -74,7 +74,7 @@ public class Turret : MonoBehaviour
         headRenderer.enabled = on;
         sleepRenderer.enabled = !on;
         attackStart = -1f;
-        nextFire = Time.time + 0.5f;
+        nextFire = TimeStop.Mob.time + 0.5f;
     }
 
     private void Update()
@@ -97,9 +97,9 @@ public class Turret : MonoBehaviour
         }
         Animate();
 
-        if (target != null && Time.time >= nextFire)
+        if (target != null && TimeStop.Mob.time >= nextFire)
         {
-            nextFire = Time.time + type.interval;
+            nextFire = TimeStop.Mob.time + type.interval;
             Fire(target);
         }
     }
@@ -146,7 +146,7 @@ public class Turret : MonoBehaviour
         int i;
         if (attackStart >= 0f && type.attack != null && type.attack.Length > 0)
         {
-            i = Mathf.FloorToInt((Time.time - attackStart) * cfg.attackFps);
+            i = Mathf.FloorToInt((TimeStop.Mob.time - attackStart) * cfg.attackFps);
             if (i >= type.attack.Length) { attackStart = -1f; Animate(); return; }
             frames = type.attack;
         }
@@ -154,7 +154,7 @@ public class Turret : MonoBehaviour
         {
             frames = type.idle;
             // 대기: 기본은 첫 장에 멈춤 (두 장을 번갈아 보이면 생물처럼 꾸물거림)
-            i = cfg.idleAnimate && frames != null && frames.Length > 0 ? Mathf.FloorToInt(Time.time * cfg.idleFps) % frames.Length : 0;
+            i = cfg.idleAnimate && frames != null && frames.Length > 0 ? Mathf.FloorToInt(TimeStop.Mob.time * cfg.idleFps) % frames.Length : 0;
         }
         if (frames != null && frames.Length > 0 && frames[i] != null) headRenderer.sprite = frames[i];
     }
@@ -163,7 +163,7 @@ public class Turret : MonoBehaviour
 
     private void Fire(Enemy target)
     {
-        attackStart = Time.time;
+        attackStart = TimeStop.Mob.time;
         if (type.fireSound != null && AudioManager.instance != null) AudioManager.instance.PlayClip(type.fireSound);
         Vector2 dir = ((Vector2)target.transform.position - (Vector2)head.position).normalized;
         Vector2 muzzle = (Vector2)head.position + (type.rotates ? dir * type.muzzleDistance * type.scale / 0.6f : Vector2.up * 0.4f);

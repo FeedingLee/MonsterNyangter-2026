@@ -88,7 +88,7 @@ public class LaunchedEnemy : MonoBehaviour
     private void Update()
     {
         GameManager gm = GameManager.instance;
-        if (gm == null || !gm.isLive)                        // 레벨업·상점·일시정지 중에는 멈춤
+        if (gm == null || !gm.isLive || TimeStop.World.scale <= 0f)   // 레벨업·상점·일시정지, 시간 정지 중에는 멈춤
             return;
         if (GimmickCards.Level(ItemData.ItemType.Launch) <= 0)
         {
@@ -98,7 +98,7 @@ public class LaunchedEnemy : MonoBehaviour
 
         GimmickCatalog c = GimmickCatalog.Instance;
         Vector2 from = transform.position;
-        float step = Mathf.Min(c.launchSpeed * Time.deltaTime, remaining);
+        float step = Mathf.Min(c.launchSpeed * TimeStop.World.deltaTime, remaining);
         bool blocked = Blocked(from, ref step);
 
         // 이번 프레임에 지나간 길의 적을 가까운 순서로
@@ -117,7 +117,7 @@ public class LaunchedEnemy : MonoBehaviour
         }
 
         transform.position = from + direction * step;
-        transform.Rotate(0f, 0f, spin * Time.deltaTime);
+        transform.Rotate(0f, 0f, spin * TimeStop.World.deltaTime);
         remaining -= step;
         if (blocked || remaining <= 0.0001f) Finish();
     }

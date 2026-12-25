@@ -27,7 +27,7 @@ public class BossShadow : MonoBehaviour
         {
             // 그림자 이동 로직
             Vector2 dirVec = Decoy.GetBossTarget(targetRigid.position) - rig.position;
-            Vector2 nextVec = dirVec.normalized * speed * Time.fixedDeltaTime;
+            Vector2 nextVec = dirVec.normalized * speed * TimeStop.Boss.fixedDeltaTime;
             rig.MovePosition(rig.position + nextVec);
         }
     }

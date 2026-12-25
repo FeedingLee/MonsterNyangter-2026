@@ -33,7 +33,7 @@ public class GimmickCatalog : ScriptableObject
         ItemData.ItemType.ChainLightning, ItemData.ItemType.KillExplosion, ItemData.ItemType.HuntInstinct,
         ItemData.ItemType.TwinWeapon, ItemData.ItemType.Shield, ItemData.ItemType.FrostStep,
         ItemData.ItemType.Escape, ItemData.ItemType.LifeStrike,
-        ItemData.ItemType.Launch, ItemData.ItemType.Rewind,
+        ItemData.ItemType.Launch, ItemData.ItemType.Rewind, ItemData.ItemType.TimeStop,
     };
 
     [Header("# 레벨업 선택 규칙")]
@@ -44,7 +44,7 @@ public class GimmickCatalog : ScriptableObject
     [Min(1)] public int gimmickSlotLimit = 4;                     // 한 판에 가질 수 있는 기믹 카드 종류 수
 
     [Header("# 기믹 아이콘 (C 항목 번호 순서, Ingame_Levelup_icon)")]
-    public Sprite[] icons = new Sprite[16];                       // 15 날려 보내기 = 밀어내기 그림, 16 되감기 = 위기 탈출 그림
+    public Sprite[] icons = new Sprite[17];                       // 15 날려 보내기 = 밀어내기 그림, 16 되감기 = 위기 탈출 그림, 17 시간 정지 = 되감기 시계판 (임시)
 
     [Header("# 4. 회피 반격: 구르기 시작부터 일정 시간 동안 모든 적중 피해 증가")]
     public float[] dodgeCounterBonus = { 0.3f, 0.4f, 0.5f };
@@ -186,6 +186,45 @@ public class GimmickCatalog : ScriptableObject
     public Color rewindTextColor = new Color(0.75f, 0.92f, 1f, 1f);
     [Min(0.1f)] public float rewindTextTime = 1f;               // 글자가 떠 있는 시간
     public float rewindTextHeight = 1.5f;                       // 캐릭터 위 높이
+
+    [Header("# 17. 시간 정지: 적의 시간을 멈추고 멈춘 적에게 준 피해는 풀릴 때 한꺼번에 (마지막 단계 = 완성, 보관 슬롯을 차지하고 직접 사용)")]
+    public string timeStopName = "시간 정지";                    // 카드 이름
+    public string timeStopCompleteName = "시간의 주인";          // 완성 팝업·카드에 나오는 완성 효과 이름
+    [Min(1f)] public float timeStopInterval = 30f;              // 완성 전: 저절로 발동하는 간격 (풀린 순간부터 셈, 쿨타임 감소 영향 없음)
+    public float[] timeStopDuration = { 1f, 1.5f, 2f, 2.5f, 4f };   // 단계별 정지 시간
+    [Min(0f)] public float timeStopCooldown = 30f;              // 완성: 다시 쓰기까지 (풀린 순간부터 셈, 쿨타임 감소 영향 없음)
+    [Min(0f)] public float timeStopWarnTime = 3f;               // 저절로 발동하기 전 머리 위 예고 시간
+    [Range(0f, 1f)] public float timeStopBossSpeed = 0.5f;      // 중간보스·밤 대장·최종 보스가 느려지는 배율
+    [Range(0f, 1f)] public float timeStopFinalSlowRatio = 0.4f;   // 최종 보스가 느린 구간 (정지 시간의 앞부분, 그 뒤는 제 속도)
+    public Vector2 timeStopShotDistance = new Vector2(1.6f, 3f);   // 정지 중 쏜 투사체가 나아가다 멈추는 거리 (최소, 최대. 이미 날던 것은 그 자리에서 멈춤)
+    [Min(0.1f)] public float timeStopShotEase = 14f;            // 그 거리에서 멈추는 빠르기 (클수록 급하게 섬)
+    [Min(0.01f)] public float timeStopBgmStopTime = 0.3f;       // 배경음이 늘어지며 멈추는 시간
+    [Min(0.01f)] public float timeStopBgmResumeTime = 0.35f;    // 멈춘 자리부터 다시 제 속도가 되는 시간
+    [Header("  시간 정지 화면 (TimeStopScreen)")]
+    public Shader timeStopShader;                               // 화면 전체 효과 (Time_Stop_Screen)
+    [Min(0.05f)] public float timeStopWaveTime = 0.45f;         // 파동이 플레이어에서 화면 끝까지 퍼지는 시간
+    [Min(0f)] public float timeStopWaveGap = 0.16f;             // 파동이 지나간 뒤 색이 뒤집힌 채로 있는 시간 (그 뒤 회색)
+    [Min(0.05f)] public float timeStopWaveOutTime = 0.35f;      // 풀릴 때: 파동이 퍼지며 원래 색으로 돌아오는 시간
+    [Min(0.05f)] public float timeStopWaveWidth = 1.1f;         // 파동 고리의 두께 (월드)
+    [Min(0f)] public float timeStopWaveBend = 0.8f;             // 고리에서 화면이 휘는 정도 (월드)
+    [Min(0f)] public float timeStopWaveFringe = 0.5f;           // 고리에서 색이 갈라지는 정도
+    public Color timeStopWaveColor = new Color(0.75f, 0.7f, 1f, 0.6f);     // 고리의 빛 (투명도 = 세기)
+    public Color timeStopBandColor = new Color(0.62f, 0.5f, 1f, 0.55f);    // 색이 뒤집힌 띠에 섞는 색 (투명도 = 섞는 정도)
+    public Color timeStopLightColor = new Color(0.92f, 0.95f, 1f, 1f);     // 멈춘 세상의 밝은 곳
+    public Color timeStopShadowColor = new Color(0.05f, 0.05f, 0.11f, 1f); // 멈춘 세상의 어두운 곳
+    [Min(0f)] public float timeStopContrast = 1.15f;            // 멈춘 세상의 명암
+    [Range(0f, 1f)] public float timeStopVignette = 0.45f;      // 화면 가장자리 어두움
+    [Min(0f)] public float timeStopDialRadius = 2.6f;           // 플레이어 둘레 시계 눈금의 반지름 (월드). 남은 시간만큼 켜져 있음
+    [Range(0f, 1f)] public float timeStopDialAlpha = 0.6f;      // 눈금 진하기 (0 = 끔)
+    [Min(0.01f)] public float timeStopBossColorTime = 0.3f;     // 최종 보스가 제 속도로 돌아올 때 몸 색이 돌아오는 시간
+    public bool timeStopPlayerColor = false;                    // 켜면 플레이어도 정지 중 원래 색
+    [Min(0f)] public float timeStopShake = 0.07f;               // 시작할 때 화면 흔들림
+    [Min(1f)] public float timeStopNumberScale = 1.8f;          // 풀릴 때 나오는 합계 피해 숫자 크기 배율
+    [Min(0f)] public float timeStopWarnBlink = 9f;              // 예고 아이콘이 깜빡이는 빠르기
+    public AudioClip timeStopSfx;                               // 시작 소리
+    [Range(0f, 1f)] public float timeStopSfxVolume = 0.7f;
+    public AudioClip timeStopEndSfx;                            // 풀리는 소리
+    [Range(0f, 1f)] public float timeStopEndSfxVolume = 0.7f;
 
     [Header("# 넉백 (적중 시 확률로 발동, 거리 = knockbackBaseDist)")]
     [Min(0f)] public float knockbackBaseDist = 1f;

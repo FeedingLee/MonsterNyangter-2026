@@ -18,6 +18,8 @@
 - 중간급 패턴 임시 연출 — 삭제 조건: 포효·레이저 전용 그림이 생기면 (기획서 6장 에셋).
   - 포효 준비 자세 = `BossFire` 애니 트리거 + 외침 `Anj_DashYelling` + `CameraShake.Play(0.2, 0.4)` + `SpriteFx.BossDustBurst`, 실패 충격파 = `BossDustBurst`(플레이어 발밑) + 흔들림 (`BossRoarPattern`). 키 칸은 키 그림이 없어 `RunConfig.slotSprite` 양피지 칸 + 글자, 게이지는 기지 체력 바 그림.
   - 레이저 조준선·빔은 `LineRenderer` 단색 선(`BossLaserPattern.NewLine`). 레이저 발사 지점 `laserOriginOffset` (0,-1)은 입 위치 가값.
+- 시간 정지 카드 임시 소리 — 교체 조건: 전용 효과음이 생기면 `GimmickCatalog.asset`에서 바꿔 넣기. (아이콘은 전용 그림 `Time_Stop_Icon`으로 바꿈)
+  - 카드·보관 슬롯·머리 위 아이콘 = 되감기 시계 그림 `Rewind_Clock.png`(`icons` 17번째 칸), 시작·해제 소리 = `[MHS] Rewind`·`[MHS] Rewind_End`(`timeStopSfx`·`timeStopEndSfx`).
 - 안 쓰는 코드 — 삭제 조건: 다음 밤 웨이브 작업 때 정리.
   - `NightDefense.BossScheduleText`(대장 예정 시점 텍스트)는 화면 표시가 지워져 쓰는 곳이 없는 속성으로 남아 있다.
 
@@ -135,10 +137,15 @@
 - 선택 규칙(`LevelUp.Next`): 17의 배수 = 소모품만 → 5의 배수 = 무기만 → 짝수 = 무기 1장 보장 + 무작위 / 홀수 = 모두 무작위. 무작위 칸은 `consumableSlotRate`(0.15)로 소모품, 아니면 무기·기믹. 낼 카드가 없으면 소모품.
 - 기믹 칸 제한: 한 판에 `gimmickSlotLimit` 4종까지(무기·소모품 제외). 4종을 가지면 이미 가진 기믹만 나오고, 모두 최대면 무기·소모품으로 채움. 보너스 선택·리롤도 같음(`LevelUp.Next`에서 거름). 버리기·교체 없음. 화면 칸 4개(`gimmickSlotCount`·`gimmickColumns`). 테스트 모드 '전투 기믹 카드 올리기'는 제한 없음(화면에는 앞 4개만).
 - 선택지에서 뺀 카드(데이터 유지, `LevelUp.IsRemoved`): 공격력·쿨타임·스태미나·이동속도 증가, 무기 강화, 무기 숙련.
-- 전투 기믹 14종: 효과 `GimmickCards`, 매 프레임 처리 `GimmickRunner`, 수치·그림 `Resources/GimmickCatalog.asset`. 피해 기믹은 `ModifyHit`/`AfterHit`, 보스 피해는 기존 TakeDamage(1회 상한)를 거침. 메인무기 확정 후 보조무기 공격은 회피 반격·생명의 일격을 쓰지 않음. 밀어내기·위기 탈출은 뺐음(카드를 만들지 않음, id·필드는 자리 번호 때문에 남김. `escapeBlinkSpeed`만 되감기 무적 깜빡임에 씀).
+- 전투 기믹 15종: 효과 `GimmickCards`, 매 프레임 처리 `GimmickRunner`, 수치·그림 `Resources/GimmickCatalog.asset`. 피해 기믹은 `ModifyHit`/`AfterHit`, 보스 피해는 기존 TakeDamage(1회 상한)를 거침. 메인무기 확정 후 보조무기 공격은 회피 반격·생명의 일격을 쓰지 않음. 밀어내기·위기 탈출은 뺐음(카드를 만들지 않음, id·필드는 자리 번호 때문에 남김. `escapeBlinkSpeed`만 되감기 무적 깜빡임에 씀).
 - 날려 보내기 3단계(`LaunchedEnemy`): 플레이어 공격으로 죽은 일반·엘리트·밤 몬스터의 그림 복사본이 플레이어 반대쪽으로 돌며 `launchDistance` 3/4/5 날아가 `launchHits` 1/2/3마리를 맞힘. 속도 `launchSpeed` 18, 판정 반경 `launchHitRadius` 0.6, 피해 = 메인무기 기본 피해 x`launchDamageMul` 1 x 캐릭터 공격력(피해 증가 적용), 넉백은 날아온 방향. 동시에 `launchMaxActive` 10개까지. 대장·중간보스는 날아가지 않고, 맞으면 피해만. 맵 벽·텐트 울타리 앞에서 멈춤. 번개·폭발·날아온 적에 죽은 적은 날아가지 않음. 각성 헤비보우건 칼날 중량탄 처치는 날아감(`SynergyProjectile.countsChainHit`).
 - 되감기 1단계(`RewindCard`, 아이콘 `Rewind_Icon` = 상점 회중시계 + 파란 화살표 고리, 256px·밉맵): `Player.Die`에서 가로채 `rewindSeconds` 3초 전 위치·체력(최소 최대 체력 x`rewindMinHealthRatio` 0.3)으로. 위치와 체력만 되돌리고 나머지 상태·몬스터는 그대로. `rewindSampleInterval` 0.1초마다 기록, 낮밤 전환·한 번에 `rewindBreakDistance` 8 넘는 이동이면 비움. `rewindFreezeTime` 0.15초 멈칫 → `rewindPlayTime` 0.65초 동안 기록을 거꾸로 이동(조작 불가 `Player.ControlLocked`·무적·몸 충돌 끔, timeScale은 그대로) → 머리 위 "되감기!" + 무적 `rewindInvincibleTime` 1초. 연출: 화면 회색 + 휨·색 번짐·가장자리 어두움(`ScreenGray`), 거꾸로 도는 도트 시계와 되짚어 갈 길의 고양이 발자국(`RewindFx`, 그림 `Rewind_Clock`·`Rewind_MinuteHand`·`Rewind_HourHand`·`Rewind_Paw`, 발자국 `rewindPawSize` 0.8·`rewindPawSpacing` 0.85·`rewindPawSide` 0.22, 시계 가운데는 캐릭터가 보이게 비움), 잔상, 도착 고리(`SpriteFx.RewindArrive`). 소리: `[MHS] Rewind`(되감는 동안)·`[MHS] Rewind_End`(도착), 배경음은 `rewindBgmStopTime` 0.12초에 걸쳐 늘어지며 멈췄다가 도착하면 멈춘 자리부터 `rewindBgmResumeTime` 0.45초에 걸쳐 돌아옴(`AudioManager.HoldBgm`·`ReleaseBgm`). 쓰면 카드가 사라져 칸이 비고 그 판에는 다시 안 나옴. 「세탁 중!」·기지 함락·포기하기에는 발동하지 않음. 레벨업 창 등이 열린 순간에 죽으면 닫힌 뒤 발동. 욕심쟁이의 가방·집중은 피격으로 셈.
-- 완성형 카드(`GimmickCards.CompletionCards`) = 처치 폭발·연쇄 번개. 마지막 단계(단계 배열 길이)에서 완성 효과가 켜지고, 그 단계를 고르는 카드는 수치 대신 완성 효과를 강조색으로, 보유 칸은 "완성"으로 표시. 완성하면 레벨업 창이 닫힌 뒤 시너지 팝업과 같은 모양의 팝업(`SynergyPopup.ShowCompletion`, 게임 멈춤). 「세탁 중!」이면 완성 효과도 멈춤.
+- 시간 정지 5단계(`TimeStop`, 수치 `GimmickCatalog` '17. 시간 정지'): 1~4단계 = `timeStopInterval` 30초마다 저절로 발동, 정지 `timeStopDuration` 1/1.5/2/2.5초. 얻은 순간부터 세고 단계가 올라도 이어서 셈, `timeStopWarnTime` 3초 전부터 머리 위 아이콘 깜빡임 + 3·2·1. 완성 「시간의 주인」 = 보관 슬롯(Q·클릭)으로 직접 사용, 정지 4초, 쿨타임 `timeStopCooldown` 30초(풀린 순간부터, 쿨타임 감소 영향 없음), 완성 즉시 사용 가능. 완성하면 슬롯을 판 끝까지 차지: 들어 있던 소모품은 사라지고 보관형 4종은 선택지에 안 나옴. 「세탁 중!」이면 발동 안 함(자동 발동은 그 회를 건너뛰고 다시 30초).
+- 시간 정지의 시간 관리: `Time.timeScale`은 그대로 두고, 적 쪽 스크립트가 `TimeStop`의 시계(`StopClock`: time·deltaTime·fixedDeltaTime·Wait)를 읽음. `Mob` = 일반·엘리트·둥지·모든 생성·게임 시계·낮밤·포탑과 투사체 → 완전히 멈춤 / `MiniBoss` = 중간보스·밤 대장 → 정지 내내 `timeStopBossSpeed` 0.5배 / `Boss` = 최종 보스와 투사체·장판·불길·레이저·포효 제한시간 → 앞 `timeStopFinalSlowRatio` 40%만 0.5배, 이후 제 속도 / `World`(= `Mob`) = 배경(나뭇잎·모닥불·구름·상점 주인·바닥 코인)과 플레이어 몸을 떠난 공격. 정지를 쓰지 않은 판에서는 Unity Time 값과 `WaitForSeconds`를 그대로 씀. **적 쪽 코드를 새로 쓸 때는 `Time.*`·`WaitForSeconds` 대신 해당 시계를, 적의 이펙트는 `using (new TimeStop.FxScope(시계))` 안에서 만들 것.** 멈춘 몬스터는 접촉 피해가 없고 플레이어가 밀 수 없음(`Enemy.Stopped`), 마비·화상 시간도 함께 멈춤.
+- 시간 정지 중 플레이어 공격: 몸에 붙은 것(칼·창·방패·위성 무기)은 그대로 움직이고, 몸을 떠난 것은 멈춤(`ShotHold`). 이미 날던 것은 그 자리, 정지 중 쏜 것은 `timeStopShotDistance` 1.6~3만큼 나아가다 멈추고, 풀리면 원래 속도로 날아감. 검기·검풍·화살비·던진 창과 강철 영역·폭탄 통·두꺼비·미끼도 멈춤. 번개·조준 사격처럼 날아가지 않는 즉시 공격과 경험치·코인 줍기는 그대로. **새 투사체·설치물은 `TimeStop.World` 시계(속도로 나는 것은 `ShotHold`)를 쓸 것.** 멈춘 공격도 충돌은 켜져 있어 보스가 걸어와 닿으면 바로 맞음.
+- 시간 정지 중 피해: 중간보스·밤 대장·최종 보스는 움직이므로 바로 피해를 입음(`TimeStop.NotStored`, 넉백은 없음, 최종 보스 상한 그대로). 멈춘 대상(일반·엘리트·둥지)은 각 `TakeDamage` 입구에서 `TimeStop.Store`로 타격을 쌓고(증가·번개 적중 수는 맞힌 순간 기준), 풀리는 순간 맞은 순서대로 같은 `TakeDamage`에 하나씩 넣음. 체력이 0이 되면 남은 타격은 버리고 처치 효과는 1번. 넉백·히트스톱 없음, 피해 숫자는 대상마다 합계 1개(`timeStopNumberScale` 1.8배), 흔들림은 1번. 풀에서 다시 나온 몬스터는 `Enemy.LifeSerial`로 구분. 되감기가 터지면 쌓인 피해를 넣고 정지를 푼 뒤 되감음(`ReleaseNow`), 플레이어 사망·게임 종료·다시 시작·최종 보스 등장은 피해를 버리고 바로 풂(`Cancel`). 정지 중 미룬 일(중간보스 소환, 재배치)은 `OnRelease`로 풀릴 때 함.
+- 시간 정지 연출(`TimeStopScreen` + 셰이더 `TimeStopScreen.shader`, 수치 `timeStopWave*`·`timeStopDial*` 등): 플레이어에서 파동이 퍼지며(0.45초) 색이 뒤집힌 보라 화면 → 회색 화면, 플레이어 둘레에 남은 시간만큼 밝은 시계 고리. 풀릴 때 파동이 퍼지며 원래 색(0.35초). 최종 보스가 제 속도로 돌아오면 보스 몸만 원래 색으로 돌아옴(`timeStopBossColorTime` 0.3초, 보스 투사체·장판은 회색). 플레이어는 회색(`timeStopPlayerColor`를 켜면 원래 색), 화면 UI는 원래 색. 배경음은 테이프가 늘어지듯 멈췄다가 풀리면 이어서 재생(`timeStopBgmStopTime` 0.3초·`timeStopBgmResumeTime` 0.35초, 되감기와 같은 `HoldBgm`).
+- 완성형 카드(`GimmickCards.CompletionCards`) = 처치 폭발·연쇄 번개·시간 정지. 마지막 단계(단계 배열 길이)에서 완성 효과가 켜지고, 그 단계를 고르는 카드는 수치 대신 완성 효과를 강조색으로, 보유 칸은 "완성"으로 표시. 완성하면 레벨업 창이 닫힌 뒤 시너지 팝업과 같은 모양의 팝업(`SynergyPopup.ShowCompletion`, 게임 멈춤). 「세탁 중!」이면 완성 효과도 멈춤.
 - 처치 폭발 5단계(확률 10/20/30/40/100%). 1~4단계 = 처치한 공격 피해 x`explodeDamageMul` 0.5, 연쇄 없음. 완성 「연쇄 폭발」 = 죽은 적 최대 체력 x`explodeHpRatio` 0.5(상한 `explodeDamageCap` 150, 피해 증가 미적용), 폭발로 죽은 적도 `explodeChainDelay` 0.06초 뒤 폭발(처음 폭발 뒤 최대 `explodeMaxChain` 5번). 폭발은 대기열로 한 프레임 `explodePerFrameMax` 8개까지, 폭발 그림은 모든 폭발 자리에 나옴(동시에 `explodeFxMax` 12개까지는 연기·파편 포함, 넘으면 불꽃 그림만), 소리 = 폭탄 통 폭발음 x`explodeSoundVolume` 0.4(최소 간격 0.05초). 연쇄 폭발의 처치는 흔들림·히트스톱 없음. 둥지·최종 보스·포탑·폭탄 통·각성 시너지 처치는 폭발하지 않음.
 - 연쇄 번개 적중 수(`GimmickCards.CountChainHit`): 총알·근접·범위 공격과 각성 헤비보우건 칼날 중량탄(`SynergyProjectile.countsChainHit`)만 셈. 관통 섬광·칼날 연사·섬광 돌격 폭발·천지 가르기는 세지 않음. 번개는 맞은 적이 아닌 `chainRadius` 4 안의 다른 적에게만 가므로, 적이 하나뿐이면 횟수가 차도 나가지 않음(벼락 횟수에는 포함).
 - 연쇄 번개 완성 「벼락」 = 번개가 `thunderEvery` 3번 발동할 때마다 화면 안에서 현재 체력이 가장 높은 적(최종 보스·둥지 포함)에게 벼락 1개. 내부 쿨타임 `thunderCooldown` 0.5초: 그동안 연쇄 번개는 그대로 나가고 벼락만 막힘, 조건을 채우면 1번만 보관했다가 쿨타임이 끝난 뒤 첫 번개 때 떨어짐. 피해 = 메인무기 기준 피해 x`thunderDamageMul` 3(사냥 본능 합산, 보스는 1회 상한), 반경 `thunderRadius` 1.5. 연출 = 화면 위에서 내리꽂는 굵은 번개(`thunderBoltWidth` 6) + 땅 충격(`thunderImpactSize` 5.5) + 흔들림 `thunderShake` 0.22 + 번쩍임 `thunderFlash` 0.3 + 폭탄 통 폭발음 x`thunderSoundVolume` 0.7(`thunderSound`를 넣으면 그 소리). 화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음. 처치 폭발이 완성이면 번개·벼락 처치도 폭발하고, 폭발은 번개를 부르지 않음.
@@ -148,7 +155,7 @@
 - 레벨업 화면 `LevelUpView`(1920x1080 새 캔버스), 기존 판넬·카드는 투명하게 남아 클릭 처리용. 짝 무기 카드는 오른쪽 위 메인 무기 아이콘 + 금빛 반짝임. 설명·단계 글자만 나눔스퀘어라운드 EB. 카드 `cardSize` 300x430·`cardY` -260, 기믹 칸 `gimmickBoxPosition` y 84. 설명은 모두 20px(4줄까지), 괄호 안내 `cardNoteFontSize` 17, 설명 폭 `cardDescWidth` 0.84. 소모품 카드 아래 칸은 '즉시 사용' 또는 '보관 [Q]'(`ExtraCards.IsKept`).
 - 카드 문구 수치: 대검·랜스 공격력은 실제로 맞는 피해(`criticalDamage`), 연사 간격은 소수 둘째 자리, 쌍검 개수는 쌍둥이 무기 포함. 회피 반격·생명의 일격은 메인무기를 얻은 뒤 메인무기 공격에만 붙는다고 표시.
 - 메인무기 안내 창 `mainWeaponPanelWidth` 780·`mainWeaponPanelPaddingY` 34·`mainWeaponPanelScale` 0.8.
-- 활성 기믹 표시 `GimmickBuffBar`(한계 돌파·되감기·생명의 일격·집중·회피 반격·반격 본능, 회피 반격만 남은 초를 숫자로 표시), 우클릭 쿨타임 표시 위 또는 `buffHeadOffsetY`.
+- 활성 기믹 표시 `GimmickBuffBar`(한계 돌파·되감기·생명의 일격·집중·회피 반격·반격 본능, 시간 정지 예고. 회피 반격과 시간 정지 예고만 숫자 표시), 우클릭 쿨타임 표시 위 또는 `buffHeadOffsetY`.
 
 ### 피해 규칙·넉백
 - 피해 증가(공격력 능력치·한계 돌파·음식·집중·회피 반격·사냥 본능)는 합산 후 한 번 곱: 기본 x (1 + 합). 필살기 버프·테스트 배율·보조무기 피해 배율은 따로 곱. 생명의 일격 추가 피해에는 증가 없음.
@@ -304,6 +311,7 @@
   - '레벨업 발동': 레벨업 창을 바로 엶
   - '이 레벨로 레벨업': 입력한 레벨의 선택 규칙(17의 배수·5의 배수·짝수·홀수)으로 레벨업
   - '전투 기믹 카드 올리기': 기믹 카드를 골라 1단계씩 올림
+  - '시간 정지 즉시 발동': 지금 단계의 시간만큼 정지(카드가 없으면 완성 시간 4초)
   - '전투 기믹 카드 초기화': 가진 기믹 카드를 모두 0단계로 되돌리고 진행 중 효과를 지움
   - '리롤 횟수 무한', '레벨업 불가 (경험치로 레벨업 안 함)' 토글
 - 메인무기·시너지

@@ -3,6 +3,7 @@ using UnityEngine.UI;
 
 // 설치형 소모 아이템 (폭탄 통, 마비 두꺼비)
 // 플레이어 위치에 설치 → 남은 시간을 숫자로 띄우고 깜빡이다가 터짐. 바닥에 효과 범위를 흐리게 표시한다.
+// 시간 정지 중에는 남은 시간도 멈춤 (플레이어 몸을 떠난 것)
 // 폭탄 통: 범위 안의 적에게 큰 피해 (보스 포함, 보스 1회 피해 상한 무시). 플레이어는 피해 없음
 // 마비 두꺼비: 범위 안의 적/보스 이동 불가 (보스는 원거리 패턴은 계속 사용)
 public class TimedDevice : MonoBehaviour
@@ -90,7 +91,7 @@ public class TimedDevice : MonoBehaviour
         timer.transform.localScale = Vector3.one * (radius * 2f * k);        // 테두리에 닿으면 터짐
         rim.color = new Color(line.r, line.g, line.b, c.rangeRimAlpha * Mathf.Lerp(0.6f, 1f, blink));
         dash.color = new Color(line.r, line.g, line.b, c.rangeRimAlpha * 0.7f);
-        dash.transform.Rotate(0f, 0f, -c.rangeDashSpin * Time.deltaTime);
+        dash.transform.Rotate(0f, 0f, -c.rangeDashSpin * TimeStop.World.deltaTime);
     }
 
     private void OnDestroy()
@@ -106,17 +107,17 @@ public class TimedDevice : MonoBehaviour
         GameManager gm = GameManager.instance;
         if (gm.isLive)
         {
-            remain -= Time.deltaTime;
+            remain -= TimeStop.World.deltaTime;
         }
 
         // 남은 시간이 줄수록 빠르게 깜빡임
         float speed = Mathf.Lerp(3f, 14f, 1f - Mathf.Clamp01(remain / delay));
-        bool bright = Mathf.Repeat(Time.time * speed, 1f) < 0.5f;
+        bool bright = Mathf.Repeat(TimeStop.World.time * speed, 1f) < 0.5f;
         Color flash = kind == Kind.Bomb ? new Color(1f, 0.45f, 0.35f, 1f) : new Color(0.55f, 0.85f, 1f, 1f);
         body.color = bright ? flash : baseColor;
 
         // 범위 원: 본체 깜빡임과 같은 빠르기로 은은하게 깜빡임 (남은 시간이 줄수록 빨라짐)
-        float wave = 0.5f + 0.5f * Mathf.Cos(Mathf.Repeat(Time.time * speed, 1f) * Mathf.PI * 2f);
+        float wave = 0.5f + 0.5f * Mathf.Cos(Mathf.Repeat(TimeStop.World.time * speed, 1f) * Mathf.PI * 2f);
         float blink = Mathf.Lerp(RunConfig.Instance.rangeBlinkMin, 1f, wave);
         UpdateRange(blink);
 

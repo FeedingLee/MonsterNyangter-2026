@@ -35,7 +35,7 @@ public class CampGate : MonoBehaviour
         if (!animating) return;
         Sprite[] f = Frames(open);
         if (f == null || f.Length == 0) { animating = false; return; }
-        time += Time.deltaTime;
+        time += TimeStop.World.deltaTime;                     // 시간 정지 중에는 여닫다 멈춤
         int i = Mathf.FloorToInt(time * rc.gateFps);
         if (i >= f.Length) { i = f.Length - 1; animating = false; }
         sr.sprite = f[i];

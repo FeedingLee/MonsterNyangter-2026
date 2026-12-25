@@ -66,7 +66,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
                 // 3차: 더 크게 포효
                 AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
                 CameraShake.Play(0.25f, 0.4f);
-                SpriteFx.BossDustBurst(rb.position + new Vector2(0f, -2.5f), 1.5f);
+                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(rb.position + new Vector2(0f, -2.5f), 1.5f);
             }
             // 예고: 돌진 준비 자세 + 케스킹 돌진과 같은 화살표 줄이 플레이어를 따라 돌다가 출발 순간 고정
             anim.SetBool("isBossDash", false);
@@ -80,7 +80,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
                 if (Airborne()) { aborted = true; break; }   // 돌진 준비 중 재배치 점프가 시작되면 패턴 중단
                 boss.ShowDashReady(wt, pause + lockWait);   // 땅을 긁다가 출발 직전 귀를 세움
                 if (wt >= pause) break;
-                wt += Time.deltaTime;
+                wt += TimeStop.Boss.deltaTime;
                 yield return null;
             } while (boss.isBossLive);
             // 2번째부터: 방향 확정 → 고정 화살표로 lockWait 동안 대기 (확정 경로를 보고 피할 수 있게)
@@ -89,7 +89,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             {
                 if (Airborne()) { aborted = true; break; }
                 boss.ShowDashReady(pause + wt, pause + lockWait);
-                wt += Time.deltaTime;
+                wt += TimeStop.Boss.deltaTime;
                 yield return null;
             }
             if (warn != null) warn.Stop();
@@ -100,7 +100,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             anim.SetBool("isBossDashReady", false);
             anim.SetBool("isBossDash", true);
             AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Dash);
-            SpriteFx.GroundBurst((Vector3)start + new Vector3(0f, -2.5f, 0f), enrage ? 8f : 6f);
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst((Vector3)start + new Vector3(0f, -2.5f, 0f), enrage ? 8f : 6f);
             CameraShake.Play(enrage ? 0.2f : 0.12f, 0.2f);
             bool hit = false;
             float moved = 0f, limit = Mathf.Min(Vector2.Distance(start, end), rushDistance), elapsed = 0f;   // 1회 돌진 거리는 rushDistance를 넘지 않음
@@ -108,8 +108,8 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             Vector2 prev = start;
             while (moved < limit && elapsed < maxTime && boss.isBossLive && !Airborne())
             {
-                float step = speed * Time.deltaTime;
-                elapsed += Time.deltaTime;
+                float step = speed * TimeStop.Boss.deltaTime;
+                elapsed += TimeStop.Boss.deltaTime;
                 Vector2 next = Vector2.MoveTowards(prev, end, step);
                 rb.MovePosition(next);
                 moved += Vector2.Distance(prev, next);
@@ -120,7 +120,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             }
             if (Airborne()) { aborted = true; break; }   // 돌진 중 재배치 점프가 시작되면 이 자리에서 중단 (흔적 없음)
             rb.linearVelocity = Vector2.zero;
-            SpriteFx.BossStepDust((Vector3)prev + new Vector3(0f, -2.5f, 0f), 1.4f, false);   // 멈춘 자리 흙먼지
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust((Vector3)prev + new Vector3(0f, -2.5f, 0f), 1.4f, false);   // 멈춘 자리 흙먼지
             if (enrage && boss.isBossLive)
             {
                 // 광폭 돌진 화염 흔적: 지나간 궤적에 FireWall_1 불길 (돌진 1회 = 1줄)
@@ -147,7 +147,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
     private void LateUpdate()
     {
         if (!glowing || glowTarget == null) return;
-        float k = 0.5f + 0.5f * Mathf.Sin(Time.time * rushGlowPulse);
+        float k = 0.5f + 0.5f * Mathf.Sin(TimeStop.Boss.time * rushGlowPulse);
         glowTarget.color = Color.Lerp(Color.white, rushGlowColor, 0.5f + 0.5f * k);
     }
 
@@ -170,9 +170,9 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
     private IEnumerator TrailLife(GameObject go, Vector2 a, Vector2 b)
     {
         float t = 0f, dot = 0f;
-        while (t < rushTrailTime && go != null) { t += Time.deltaTime; dot += Time.deltaTime; if (dot >= rushTrailDotInterval) { dot = 0f; if (DistanceToSegment(BossFireTrailPattern.PlayerPoint(), a, b) <= rushTrailWidth * .5f) BossPattern.HitPlayer(rushTrailDotDamage); } yield return null; }
+        while (t < rushTrailTime && go != null) { t += TimeStop.Boss.deltaTime; dot += TimeStop.Boss.deltaTime; if (dot >= rushTrailDotInterval) { dot = 0f; if (DistanceToSegment(BossFireTrailPattern.PlayerPoint(), a, b) <= rushTrailWidth * .5f) BossPattern.HitPlayer(rushTrailDotDamage); } yield return null; }
         if (go != null) { trails.Remove(go); Destroy(go); }
     }
     private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b) { return Vector2.Distance(p, a + Mathf.Clamp01(Vector2.Dot(p - a, b - a) / Mathf.Max(.0001f, (b - a).sqrMagnitude)) * (b - a)); }
-    private static IEnumerator Wait(float time, BossPattern boss) { float t = 0f; while (t < time && boss.isBossLive) { t += Time.deltaTime; yield return null; } }
+    private static IEnumerator Wait(float time, BossPattern boss) { float t = 0f; while (t < time && boss.isBossLive) { t += TimeStop.Boss.deltaTime; yield return null; } }
 }

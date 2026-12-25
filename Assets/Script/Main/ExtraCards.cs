@@ -10,8 +10,9 @@ public static class ExtraCards
     private static readonly Dictionary<ItemData.ItemType, Item> cards = new Dictionary<ItemData.ItemType, Item>();
     private static float foodEndTime;
 
-    // 보관 슬롯에 들어 있는 카드 (없으면 null)
-    public static ItemData.ItemType? Stored { get; private set; }
+    // 보관 슬롯에 들어 있는 카드 (없으면 null). 「시간 정지」를 완성하면 판이 끝날 때까지 그 카드가 차지
+    public static ItemData.ItemType? Stored => TimeStop.Complete ? ItemData.ItemType.TimeStop : kept;
+    private static ItemData.ItemType? kept;                 // 보관한 소모품
     private static Item storedItem;                         // 보관한 카드 (아이콘·이름 표시용)
 
     private static RunConfig Config => RunConfig.Instance;
@@ -31,7 +32,7 @@ public static class ExtraCards
     public static Item[] CreateCards(Item[] existing)
     {
         cards.Clear();
-        Stored = null;
+        kept = null;
         foodEndTime = 0f;
         GimmickCards.ResetRun();
 
@@ -66,7 +67,7 @@ public static class ExtraCards
 
         // 전투 기믹 카드 (아이콘은 Ingame_Levelup_icon, C 항목 번호 순서)
         // 이름이 null인 자리는 미사용 카드(위기 탈출)라 만들지 않음 → 선택지·테스트 모드에도 안 나옴
-        string[] names = { "회피 반격", "반격 본능", "집중", "연쇄 번개", "처치 폭발", "사냥 본능", "쌍둥이 무기", "보호막", "냉기 발자국", null, "생명의 일격", "날려 보내기", "되감기" };
+        string[] names = { "회피 반격", "반격 본능", "집중", "연쇄 번개", "처치 폭발", "사냥 본능", "쌍둥이 무기", "보호막", "냉기 발자국", null, "생명의 일격", "날려 보내기", "되감기", GimmickCatalog.Instance.timeStopName };
         for (int i = 0; i < names.Length; i++)
         {
             ItemData.ItemType type = ItemData.ItemType.DodgeCounter + i;
@@ -220,6 +221,8 @@ public static class ExtraCards
     public static bool CanOffer(Item item)
     {
         ItemData.ItemType type = item.data.itemType;
+        if (IsKept(type) && TimeStop.Complete)
+            return false;                                       // 「시간 정지」가 보관 슬롯을 차지하면 보관형 소모품은 안 나옴
         if (type == ItemData.ItemType.Super_Magnet && Config.superNetStorable && Stored == type)
             return false;                                       // 슈퍼 그물망을 이미 보관 중이면 안 나옴
         if (!IsExtra(type))
@@ -329,8 +332,16 @@ public static class ExtraCards
     // 보관 슬롯에 넣기 (이미 있으면 교체)
     public static void Store(Item item)
     {
-        Stored = item.data.itemType;
+        if (TimeStop.Complete) return;                      // 슬롯을 「시간 정지」가 차지함
+        kept = item.data.itemType;
         storedItem = item;
+    }
+
+    // 들어 있던 소모품을 버림 (「시간 정지」 완성)
+    public static void DropKept()
+    {
+        kept = null;
+        storedItem = null;
     }
 
     // ---------------------------------------------------------------
@@ -375,6 +386,9 @@ public static class ExtraCards
         if (Stored == null || gm == null || !gm.isLive)
             return false;
 
+        if (Stored == ItemData.ItemType.TimeStop)
+            return TimeStop.TryUse();                       // 슬롯에 그대로 남음 (쿨타임)
+
         RunConfig c = Config;
         Vector3 position = gm.player.transform.position;
         switch (Stored.Value)
@@ -396,7 +410,7 @@ public static class ExtraCards
                 break;
         }
 
-        Stored = null;
+        kept = null;
         return true;
     }
 

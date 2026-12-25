@@ -63,7 +63,8 @@ public class BossFxArt : MonoBehaviour
         float top = body != null ? body.bounds.max.y - target.position.y : 1f;
         float size = boss ? stunSizeBoss : stunSizePlayer;
         float height = boss && body != null ? top - body.bounds.size.y * stunBossHeadDrop : top + stunOffsetPlayer;
-        return DizzyStars.Create(target, new Vector3(0f, height, 0f), size, stunStarCount, size * stunStarSize, stunOrbitFlatten, stunOrbitSpeed, stunStarColor);
+        using (new TimeStop.FxScope(boss ? TimeStop.Boss : TimeStop.Normal))
+            return DizzyStars.Create(target, new Vector3(0f, height, 0f), size, stunStarCount, size * stunStarSize, stunOrbitFlatten, stunOrbitSpeed, stunStarColor);
     }
 }
 
@@ -73,6 +74,7 @@ public class DizzyStars : MonoBehaviour
     private readonly List<SpriteFxAnimator> stars = new List<SpriteFxAnimator>();
     private readonly List<SpriteRenderer> renderers = new List<SpriteRenderer>();
     private float radius, flatten, speed, angle;
+    private StopClock clock = TimeStop.Normal;             // 보스 머리 위 별은 보스와 함께 느려짐
     private Color color;
 
     public static DizzyStars Create(Transform target, Vector3 offset, float width, int count, float starSize, float flatten, float speed, Color color)
@@ -83,6 +85,7 @@ public class DizzyStars : MonoBehaviour
         root.transform.SetParent(target, false);
         root.transform.position = target.position + offset;
         DizzyStars d = root.AddComponent<DizzyStars>();
+        d.clock = TimeStop.FxClock;
         d.radius = width * 0.5f;
         d.flatten = flatten;
         d.speed = speed;
@@ -110,7 +113,7 @@ public class DizzyStars : MonoBehaviour
     // SpriteFxAnimator(Update)가 크기·색을 정한 뒤에 자리·크기·진하기를 덮어씀
     private void LateUpdate()
     {
-        angle += speed * Time.deltaTime;
+        angle += speed * clock.deltaTime;
         for (int i = 0; i < stars.Count; i++)
         {
             if (stars[i] == null) continue;
@@ -186,6 +189,7 @@ public class BossLandingMark : MonoBehaviour
         Sprite sprite = UiCircleSprite.Range;
         SpriteFxAnimator disc = SpriteFx.Loop(new[] { sprite }, shadow, Vector3.zero, diameter, 1f, -1f, SpriteFx.Ground, color);
         if (disc == null) return null;
+        TimeStop.Follow(disc.gameObject, TimeStop.Boss);
         disc.steady = true;
         disc.stretchY = flatten;
         disc.gameObject.name = "BossLanding_Warning";
@@ -193,6 +197,7 @@ public class BossLandingMark : MonoBehaviour
         if (closing != null)
         {
             closing.steady = true;
+            TimeStop.Follow(closing.gameObject, TimeStop.Boss);
             BossLandingMark mark = closing.gameObject.AddComponent<BossLandingMark>();
             mark.ring = closing.GetComponent<SpriteRenderer>();
             mark.period = Mathf.Max(0.1f, period);
@@ -204,7 +209,7 @@ public class BossLandingMark : MonoBehaviour
     // SpriteFxAnimator(Update)가 크기·색을 정한 뒤에 덮어씀
     private void LateUpdate()
     {
-        float k = Mathf.Repeat(Time.time, period) / period;
+        float k = Mathf.Repeat(TimeStop.Boss.time, period) / period;
         transform.localScale *= Mathf.Lerp(1.9f, 1f, k * k);
         ring.color = new Color(color.r, color.g, color.b, color.a * Mathf.Lerp(0.05f, 1f, k));
     }

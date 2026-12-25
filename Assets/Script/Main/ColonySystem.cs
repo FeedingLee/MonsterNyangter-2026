@@ -72,7 +72,7 @@ public class ColonySystem : MonoBehaviour
     {
         DayNightCycle dn = DayNightCycle.Instance;
         if (gm != null && gm.isLive && dn != null && !MorningChoice.IsOpen && dn.CurrentPhase == DayNightCycle.Phase.Day
-            && generatedDay != dn.DayCount && dn.DayCount >= rc.colonyFirstDay && dn.DayCount <= rc.colonyLastDay && !gm.isBossSpawn)
+            && generatedDay != dn.DayCount && dn.DayCount >= rc.colonyFirstDay && dn.DayCount <= rc.colonyLastDay && !gm.isBossSpawn && !TimeStop.Active)
         {
             generatedDay = dn.DayCount;
             BrokenToday = 0;

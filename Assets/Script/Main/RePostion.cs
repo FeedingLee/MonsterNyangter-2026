@@ -18,6 +18,18 @@ public class RePostion : MonoBehaviour
         if (!collision.CompareTag("Area"))
             return;
 
+        // 시간 정지로 멈춘 몬스터: 풀릴 때도 여전히 범위 밖이면 그때 옮김
+        if (TryGetComponent(out Enemy stopped) && stopped.Stopped)
+        {
+            int serial = stopped.LifeSerial;
+            TimeStop.OnRelease(() =>
+            {
+                if (stopped != null && stopped.IsAlive && stopped.LifeSerial == serial && collision != null && !collision.OverlapPoint(stopped.transform.position))
+                    OnTriggerExit2D(collision);
+            });
+            return;
+        }
+
         // 플레이어의 위치 받아와서 저장하기
         Vector3 playerPos = GameManager.instance.player.transform.position;
         Vector3 myPos = transform.position;

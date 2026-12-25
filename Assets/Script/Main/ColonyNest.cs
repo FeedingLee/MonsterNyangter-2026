@@ -135,7 +135,7 @@ public class ColonyNest : MonoBehaviour
         {
             if (rc.colonyNestFps > 0f)                       // 0이면 첫 프레임 고정 (꿈틀거림 없음)
             {
-                frameTime += Time.deltaTime * rc.colonyNestFps;
+                frameTime += TimeStop.Mob.deltaTime * rc.colonyNestFps;
                 body.sprite = frames[(int)frameTime % frames.Length];
             }
             body.color = Color.white;                        // 피격 표시는 흰 플래시 (HitFeedback)
@@ -161,6 +161,8 @@ public class ColonyNest : MonoBehaviour
     {
         if (!IsLive || damage <= 0f)
             return;
+        if (TimeStop.Store(this, 0, damage))
+            return;                                          // 시간 정지: 피해를 쌓아 두고 풀릴 때 넣음
         health -= damage;
         DamageNumber.Add(body, damage);
         SpriteFx.HitSpark(transform.position + Vector3.up * 0.5f);
@@ -239,7 +241,7 @@ public class ColonyNest : MonoBehaviour
         Vector3 baseScale = transform.localScale;
         while (t < dur)
         {
-            t += Time.deltaTime;
+            t += TimeStop.Mob.deltaTime;
             float pulse = 0.5f + 0.5f * Mathf.Sin(t * 14f);
             body.color = Color.Lerp(Color.white, rc.colonyFailColor, 0.5f + 0.5f * pulse);
             transform.localScale = baseScale * (1f + 0.05f * pulse);
@@ -255,7 +257,7 @@ public class ColonyNest : MonoBehaviour
         time = Mathf.Max(0.01f, time);
         while (t < time)
         {
-            t += Time.deltaTime;
+            t += TimeStop.Mob.deltaTime;
             body.color = new Color(tint.r, tint.g, tint.b, 1f - t / time);
             yield return null;
         }

@@ -50,7 +50,7 @@ public class RewardBox : MonoBehaviour
 
     private void Update()
     {
-        time += Time.deltaTime;
+        time += opened ? Time.deltaTime : TimeStop.World.deltaTime;   // 닫힌 상자의 반짝임은 시간 정지 중 멈춤 (여는 것은 그대로)
         GameManager gm = GameManager.instance;
         if (gm == null)
             return;

@@ -103,6 +103,32 @@ public class Bullet : MonoBehaviour
     private void OnDisable()
     {
         ClearSize();
+        held = false;
+    }
+
+    // 시간 정지: 날아가는 투사체만 공중에 멈췄다가 풀리면 원래 속도로 (몸에 붙은 무기는 속도가 0이라 해당 없음)
+    private ShotHold hold;
+    private double firedAt;
+    private bool held;
+    private Vector2 flight;                                  // 멈추기 전 속도
+    public bool Held => held;                                // 확인용
+
+    private void FixedUpdate()
+    {
+        if (!TimeStop.Active)
+        {
+            if (held) rigid.linearVelocity = flight;
+            held = false;
+            return;
+        }
+        if (!held)
+        {
+            if (rigid == null || rigid.linearVelocity.sqrMagnitude < 0.01f)
+                return;
+            flight = rigid.linearVelocity;
+            held = true;
+        }
+        rigid.linearVelocity = flight * hold.Rate(firedAt, flight.magnitude, Time.fixedDeltaTime);
     }
 
     Rigidbody2D rigid;
@@ -138,6 +164,8 @@ public class Bullet : MonoBehaviour
     public void Init(float damage, int per, Vector3 dir)
     {
         ShotId = ++shotCounter;
+        firedAt = Time.timeAsDouble;
+        held = false;
         this.damage = damage;
         this.per = per;
         hitTargets.Clear();

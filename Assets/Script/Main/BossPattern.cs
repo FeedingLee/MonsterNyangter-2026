@@ -152,7 +152,7 @@ public class BossPattern : MonoBehaviour
     {
         if (isBossLive && seconds > 0f)
         {
-            stunEndTime = Mathf.Max(stunEndTime, Time.time + seconds);
+            stunEndTime = Mathf.Max(stunEndTime, TimeStop.Boss.time + seconds);
         }
     }
 
@@ -176,10 +176,11 @@ public class BossPattern : MonoBehaviour
         anim.SetBool("isBossDash", false);
         anim.SetBool("isBossDashReady", false);
         anim.SetBool("isBossTired", false);
-        anim.speed = 1f;
+        dashVelocity = Vector2.zero;
+        SetAnimSpeed(1f);
         stepApplied = false;
         slamClock = -1f; slamLand = null; roarWalkStamp = -10; lean = Vector2.zero;
-        nextBlink = Time.time + 2f;
+        nextBlink = TimeStop.Boss.time + 2f;
         HitFeedback.RegisterBoss(spriter);                   // 보스는 피격 플래시·찌그러짐을 약하게
 
         // 이미 나와 있는 잡몹과 충돌하지 않도록 설정 (이후 스폰되는 잡몹은 Enemy.OnEnable에서 처리)
@@ -221,12 +222,12 @@ public class BossPattern : MonoBehaviour
         }
 
         // 마비 두꺼비: 이동만 멈춤 (원거리 패턴은 계속)
-        if (Time.time < stunEndTime)
+        if (TimeStop.Boss.time < stunEndTime)
             return;
 
         // 보스 이동 로직
         Vector2 dirVec = TargetPosition - BossRigid.position;   // 큰 몬스터라 텐트 울타리는 그냥 지나감 (CampZone이 충돌을 꺼 줌)
-        Vector2 nextVec = dirVec.normalized * BossSpeed * Time.fixedDeltaTime;
+        Vector2 nextVec = dirVec.normalized * BossSpeed * TimeStop.Boss.fixedDeltaTime;
         if (PlayerPinned(dirVec.normalized, nextVec.magnitude))
         {
             BossRigid.linearVelocity = Vector2.zero;                  // 벽에 막힌 플레이어를 더 밀면 벽 밖으로 밀려남
@@ -264,7 +265,7 @@ public class BossPattern : MonoBehaviour
             if (breathing) { yield return StartCoroutine(Breather()); continue; }
             // 패턴 간격 (지정 실행이 들어오면 대기를 끊고 바로 실행)
             float wait = patternInterval * (phase == 2 ? enrageIntervalMul : 1f), waited = 0f;
-            while (waited < wait && manualIndex < 0 && !breathing) { waited += Time.deltaTime; yield return null; }
+            while (waited < wait && manualIndex < 0 && !breathing) { waited += TimeStop.Boss.deltaTime; yield return null; }
             if (breathing) continue;                         // 테스트 모드 '보스 숨고르기 시작': 간격 대기 중이면 바로 숨고르기
             if (manualIndex >= 0)
             {
@@ -340,8 +341,8 @@ public class BossPattern : MonoBehaviour
         breatherFrame = Time.frameCount;
         while (isBossLive && t < (phase == 2 ? enrageBreatherMaxTime : breatherMaxTime) && breatherDamage < (phase == 2 ? enrageBreatherBreakDamage : breatherBreakDamage))
         {
-            t += Time.deltaTime; huff += Time.deltaTime; breatherFrame = Time.frameCount;
-            if (huff >= breathInterval) { SpriteFx.BossBreath(MouthPoint(), breathSize); huff = 0f; }   // 입에서 나오는 김
+            t += TimeStop.Boss.deltaTime; huff += TimeStop.Boss.deltaTime; breatherFrame = Time.frameCount;
+            if (huff >= breathInterval) { using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossBreath(MouthPoint(), breathSize); huff = 0f; }   // 입에서 나오는 김
             yield return null;
         }
         eyesClosed = false;
@@ -354,7 +355,7 @@ public class BossPattern : MonoBehaviour
             float s = 0f;
             while (s < shakeDuration && isBossLive)
             {
-                s += Time.deltaTime;
+                s += TimeStop.Boss.deltaTime;
                 float side = Mathf.Sin(s / Mathf.Max(0.01f, shakeDuration) * Mathf.PI * 6f) * shakeWidth;
                 transform.position = basePos + new Vector3(side, 0f, 0f);
                 yield return null;
@@ -392,7 +393,7 @@ public class BossPattern : MonoBehaviour
             if (breathApplied) { HitFeedback.ClearBreath(spriter); breathApplied = false; breathClock = 0f; }
             return;
         }
-        breathClock += Time.deltaTime * (breathing ? tiredBreathScale : 1f);
+        breathClock += TimeStop.Boss.deltaTime * (breathing ? tiredBreathScale : 1f);
         float phase = Mathf.Repeat(breathClock / Mathf.Max(0.2f, stillBreathPeriod), 1f);
         float inhale = 0.4f, exhaleEnd = 1f - Mathf.Clamp(breathRestRate, 0f, 0.5f);
         float k = phase < inhale ? Mathf.SmoothStep(0f, 1f, phase / inhale)
@@ -409,12 +410,12 @@ public class BossPattern : MonoBehaviour
     private bool Blinking()
     {
         if (!StillFrameShown || blinkTime <= 0f) return false;
-        if (Time.time >= nextBlink)
+        if (TimeStop.Boss.time >= nextBlink)
         {
-            blinkEnd = Time.time + blinkTime;
-            nextBlink = Time.time + Random.Range(Mathf.Min(blinkInterval.x, blinkInterval.y), Mathf.Max(blinkInterval.x, blinkInterval.y));
+            blinkEnd = TimeStop.Boss.time + blinkTime;
+            nextBlink = TimeStop.Boss.time + Random.Range(Mathf.Min(blinkInterval.x, blinkInterval.y), Mathf.Max(blinkInterval.x, blinkInterval.y));
         }
-        return Time.time < blinkEnd;
+        return TimeStop.Boss.time < blinkEnd;
     }
 
     // 패턴 자세: 준비 그림 6장(0 머리 낮춤 → 1·2 머리를 들며 기울임 → 3 코가 빛남 → 4·5 귀를 세움)을 실제 애니메이션처럼 넘김.
@@ -469,19 +470,19 @@ public class BossPattern : MonoBehaviour
                 // 지금 그림이 구간 밖이면 먼저 구간 시작까지 이동한 뒤 왕복
                 if (!posing || poseValue < loopFrom - 0.5f || poseValue > loopTo + 0.5f)
                 {
-                    poseValue = Mathf.MoveTowards(posing ? poseValue : 0f, loopFrom, poseFps * Time.deltaTime);
+                    poseValue = Mathf.MoveTowards(posing ? poseValue : 0f, loopFrom, poseFps * TimeStop.Boss.deltaTime);
                     loopClock = 0f;
                 }
                 else
                 {
-                    loopClock += loopFps * Time.deltaTime;
+                    loopClock += loopFps * TimeStop.Boss.deltaTime;
                     int span = Mathf.Max(1, loopTo - loopFrom), step = Mathf.FloorToInt(loopClock) % (span * 2);
                     poseValue = loopFrom + (step <= span ? step : span * 2 - step);
                 }
             }
             else
             {
-                poseValue = Mathf.MoveTowards(posing ? poseValue : 0f, poseTarget, poseFps * Time.deltaTime);
+                poseValue = Mathf.MoveTowards(posing ? poseValue : 0f, poseTarget, poseFps * TimeStop.Boss.deltaTime);
             }
             posing = true;
         }
@@ -496,7 +497,7 @@ public class BossPattern : MonoBehaviour
                 foreach (string prefix in stillFramePrefixes) if (!string.IsNullOrEmpty(prefix) && now.StartsWith(prefix)) standing = true;
             string first = f[0] != null ? f[0].name : "";
             bool readyClip = first.Length > 2 && now.StartsWith(first.Substring(0, first.Length - 2));
-            if (standing) poseValue = Mathf.MoveTowards(poseValue, 0f, poseFps * Time.deltaTime);
+            if (standing) poseValue = Mathf.MoveTowards(poseValue, 0f, poseFps * TimeStop.Boss.deltaTime);
             if ((!standing && !readyClip) || (standing && poseValue <= 0.01f)) { posing = false; loopClock = 0f; }
         }
         if (!posing) return;
@@ -505,7 +506,7 @@ public class BossPattern : MonoBehaviour
         // 귀를 다 세운 뒤에는 포효한 채 천천히 발을 옮기는 그림으로 이어감 (입은 계속 벌린 채라 여닫지 않음)
         if (Time.frameCount - roarWalkStamp <= 1 && poseValue >= 4.99f && fxArt.roarWalkFrames != null && fxArt.roarWalkFrames.Length > 0)
         {
-            roarWalkClock += roarWalkFps * Time.deltaTime;
+            roarWalkClock += roarWalkFps * TimeStop.Boss.deltaTime;
             Sprite w = fxArt.roarWalkFrames[Mathf.FloorToInt(roarWalkClock) % fxArt.roarWalkFrames.Length];
             if (w != null) s = w;
         }
@@ -556,7 +557,7 @@ public class BossPattern : MonoBehaviour
     {
         BossReposition repo = reposition != null ? reposition : reposition = GetComponent<BossReposition>();
         bool off = !isBossLive || breathing || IsBossDashing || (repo != null && repo.IsBossFalling);
-        lean = off ? Vector2.zero : Vector2.Lerp(lean, Time.frameCount - leanStamp <= 1 ? leanTarget : Vector2.zero, 1f - Mathf.Exp(-leanSpeed * Time.deltaTime));
+        lean = off ? Vector2.zero : Vector2.Lerp(lean, Time.frameCount - leanStamp <= 1 ? leanTarget : Vector2.zero, 1f - Mathf.Exp(-leanSpeed * TimeStop.Boss.deltaTime));
         if (lean.sqrMagnitude < 0.00001f) lean = Vector2.zero;
         if (off) { slamming = false; slamLand = null; }
 
@@ -565,7 +566,7 @@ public class BossPattern : MonoBehaviour
         Sprite first = fxArt != null && fxArt.dashReadyFrames != null && fxArt.dashReadyFrames.Length > 0 ? fxArt.dashReadyFrames[0] : null;
         if (slamming && fxArt != null && fxArt.slamFrame != null && first != null)
         {
-            slamClock -= Time.deltaTime;
+            slamClock -= TimeStop.Boss.deltaTime;
             if (slamClock <= 0f && slamLand != null)
             {
                 System.Action land = slamLand; slamLand = null; SlamCount++;
@@ -628,8 +629,25 @@ public class BossPattern : MonoBehaviour
 
     private void ApplyStepSpeed()
     {
-        if (Stepping) { anim.speed = stepAnimSpeed; stepApplied = true; }
-        else if (stepApplied) { anim.speed = 1f; stepApplied = false; }
+        if (Stepping) { SetAnimSpeed(stepAnimSpeed); stepApplied = true; }
+        else if (stepApplied) { SetAnimSpeed(1f); stepApplied = false; }
+    }
+
+    // 시간 정지로 느려진 배율(TimeStop.Boss)을 곱한 애니메이션·돌진 속도
+    private float animSpeed = 1f;
+    private Vector2 dashVelocity;                            // 원래 돌진 속도 (돌진 중이 아니면 0)
+
+    private void SetAnimSpeed(float value)
+    {
+        animSpeed = value;
+        anim.speed = value * TimeStop.Boss.scale;
+    }
+
+    // 느려지기 시작하거나 제 속도로 돌아온 순간 (TimeStop)
+    public void RefreshStop()
+    {
+        SetAnimSpeed(animSpeed);
+        if (IsBossDashing && dashVelocity != Vector2.zero) BossRigid.linearVelocity = dashVelocity * TimeStop.Boss.scale;
     }
 
     private void HoldStillFrame()
@@ -640,8 +658,8 @@ public class BossPattern : MonoBehaviour
         if (bodyTexture == null) bodyTexture = cur.texture;
         if (cur.texture == bodyTexture) seenFrames[cur.name] = cur;   // 애니메이터가 고른 원본 그림만 기억 (눈 감은 그림은 이름이 같아 제외)
         Vector2 pos = transform.position;
-        if ((pos - lastSeenPos).sqrMagnitude > 0.000001f) { lastSeenPos = pos; lastMoveTime = Time.time; }
-        if (!isBossLive || Stepping || Time.time - lastMoveTime < stillFrameDelay || stillFramePrefixes == null) return;
+        if ((pos - lastSeenPos).sqrMagnitude > 0.000001f) { lastSeenPos = pos; lastMoveTime = TimeStop.Boss.time; }
+        if (!isBossLive || Stepping || TimeStop.Boss.time - lastMoveTime < stillFrameDelay || stillFramePrefixes == null) return;
         foreach (string prefix in stillFramePrefixes)
         {
             if (string.IsNullOrEmpty(prefix) || !cur.name.StartsWith(prefix)) continue;
@@ -702,27 +720,27 @@ public class BossPattern : MonoBehaviour
         if (bladeWindup > 0f)
         {
             anim.SetTrigger("BossFire");
-            SpriteFx.BossBladeCharge(transform, new Vector3(0f, -2.5f, 0f) + (Vector3)(aim * 1.2f), bladeWindup);
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossBladeCharge(transform, new Vector3(0f, -2.5f, 0f) + (Vector3)(aim * 1.2f), bladeWindup);
             float w = 0f;
-            while (w < bladeWindup && isBossLive) { w += Time.deltaTime; yield return null; }
+            while (w < bladeWindup && isBossLive) { w += TimeStop.Boss.deltaTime; yield return null; }
             aim = (TargetPosition - BossRigid.position).normalized;
         }
-        float previousShot = Time.time;
+        float previousShot = TimeStop.Boss.time;
         for (int i = 0; i < count && isBossLive; i++)
         {
-            yield return new WaitForSeconds(interval);
-            float elapsed = Time.time - previousShot;
+            yield return TimeStop.Boss.Wait(interval);
+            float elapsed = TimeStop.Boss.time - previousShot;
             Vector2 targetDirection = (TargetPosition - BossRigid.position).normalized;
             float turn = Mathf.Clamp(Vector2.SignedAngle(aim, targetDirection), -bladeTurnSpeedMax * elapsed, bladeTurnSpeedMax * elapsed);
             aim = (Quaternion.AngleAxis(turn, Vector3.forward) * aim).normalized;
             Fires(aim);
-            previousShot = Time.time;
+            previousShot = TimeStop.Boss.time;
         }
     }
     public IEnumerator DashPattern()
     {
-        gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(2f, 4f); BossRigid.linearVelocity = Vector2.zero; BossRigid.constraints = RigidbodyConstraints2D.FreezeAll;
-        IsBossDashing = true; isBossAttacking = true; anim.SetBool("isBossDashReady", true); AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling); SpriteFx.BossWarning(transform, BossDashDelay);
+        gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(2f, 4f); BossRigid.linearVelocity = Vector2.zero; dashVelocity = Vector2.zero; BossRigid.constraints = RigidbodyConstraints2D.FreezeAll;
+        IsBossDashing = true; isBossAttacking = true; anim.SetBool("isBossDashReady", true); AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling); using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossWarning(transform, BossDashDelay);
         // 예고: 케스킹 돌진과 같은 화살표 줄이 예고 동안 플레이어 쪽을 따라감 (돌진 방향은 예고가 끝날 때 정함)
         BossWarnLine warn = BossWarnLine.Create(BossRigid.position, Vector2.right, DashSpeed * dashTime, dashWarnWidth, BossDashDelay, spriter);
         float t = 0f, dust = dashReadyDustInterval * 0.5f;
@@ -731,19 +749,19 @@ public class BossPattern : MonoBehaviour
         {
             if (warn != null) warn.Set(BossRigid.position, (TargetPosition - BossRigid.position), DashSpeed * dashTime);
             ShowDashReady(t, BossDashDelay);                    // 땅을 긁다가 출발 직전 귀를 세움
-            dust += Time.deltaTime;
+            dust += TimeStop.Boss.deltaTime;
             if (dashReadyDustInterval > 0f && dust >= dashReadyDustInterval)
             {
                 dust = 0f;
-                SpriteFx.BossStepDust(transform.position + new Vector3(foot % 2 == 0 ? -1.2f : 1.2f, -2.5f, 0f), 1.3f, foot % 2 == 1);   // 발밑에서 번갈아 이는 먼지
+                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(transform.position + new Vector3(foot % 2 == 0 ? -1.2f : 1.2f, -2.5f, 0f), 1.3f, foot % 2 == 1);   // 발밑에서 번갈아 이는 먼지
                 foot++;
             }
-            t += Time.deltaTime;
+            t += TimeStop.Boss.deltaTime;
             yield return null;
         }
         if (warn != null) warn.Stop();
         if (!isBossLive) yield break;
-        BossDash(); yield return new WaitForSeconds(dashTime); if (IsBossDashing) BossStop();
+        BossDash(); yield return TimeStop.Boss.Wait(dashTime); if (IsBossDashing) BossStop();
         BossReposition repo = GetComponent<BossReposition>();
         if (repo != null) repo.HoldAfterDash();   // 돌진으로 멀어져도 바로 도약하지 않게
     }
@@ -823,7 +841,7 @@ public class BossPattern : MonoBehaviour
     // 보스 사망 모션 후 n초동안 대기, 이후 보스 오브젝트 비활성화
     private IEnumerator BossDeadsec(float time)
     {
-        yield return new WaitForSeconds(time);
+        yield return TimeStop.Boss.Wait(time);
         Dead();
     }
 
@@ -835,7 +853,7 @@ public class BossPattern : MonoBehaviour
 
         // 보스 돌 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Rock);
-        SpriteFx.RockBurst(transform.position + new Vector3(0f, -2.5f, 0f), 3f); // 발사 지점 돌 파편
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.RockBurst(transform.position + new Vector3(0f, -2.5f, 0f), 3f); // 발사 지점 돌 파편
         CameraShake.Play(0.08f, 0.12f);                                        // 화염 발사: 약하게
 
         anim.SetTrigger("BossFire");
@@ -870,7 +888,7 @@ public class BossPattern : MonoBehaviour
 
         // 발사체 발사 방향 계산
         dir.Normalize();
-        SpriteFx.BossSlash(transform.position + new Vector3(0f, -2.5f, 0f) + (Vector3)(dir * 1.2f), dir);   // 칼날 궤적
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossSlash(transform.position + new Vector3(0f, -2.5f, 0f) + (Vector3)(dir * 1.2f), dir);   // 칼날 궤적
 
         // 발사체 생성 및 초기화
         Transform blade = SpawnFireActor(OBossBulletDamage, 2, new Vector3(0, -2.5f, 0), dir, OFireSpeed, false);
@@ -881,10 +899,9 @@ public class BossPattern : MonoBehaviour
     private IEnumerator BladeTrail(Transform bullet)
     {
         SpriteRenderer r = bullet.GetComponentInChildren<SpriteRenderer>();
-        float end = Time.time + bladeTrailTime;
-        WaitForSeconds wait = new WaitForSeconds(bladeGhostInterval);
+        float end = TimeStop.Boss.time + bladeTrailTime;
         yield return null;                                   // 애니메이터가 칼날 그림으로 바꾼 뒤부터
-        while (r != null && bullet.gameObject.activeInHierarchy && Time.time < end)
+        while (r != null && bullet.gameObject.activeInHierarchy && TimeStop.Boss.time < end)
         {
             GameObject ghost = new GameObject("Blade Ghost");
             ghost.transform.SetPositionAndRotation(r.transform.position, r.transform.rotation);
@@ -898,7 +915,7 @@ public class BossPattern : MonoBehaviour
             copy.sortingOrder = r.sortingOrder - 1;
             copy.color = bladeGhostColor;
             ghost.AddComponent<FadeAndDestroy>().life = bladeGhostLife;
-            yield return wait;
+            yield return TimeStop.Boss.Wait(bladeGhostInterval);
         }
     }
 
@@ -935,7 +952,7 @@ public class BossPattern : MonoBehaviour
 
         // 보스 대쉬중 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Dash);
-        SpriteFx.GroundBurst(transform.position + new Vector3(0f, -2.5f, 0f), 7f);   // 출발 지점 땅 튀김 (크게)
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst(transform.position + new Vector3(0f, -2.5f, 0f), 7f);   // 출발 지점 땅 튀김 (크게)
         CameraShake.Play(0.15f, 0.25f);                                              // 돌진 출발: 중간
         // 돌진 시작시 플레이어 외 다른 오브젝트와의 충돌을 막기위해 isTrigger 활성화
         gameObject.GetComponent<CapsuleCollider2D>().isTrigger = true;
@@ -953,7 +970,8 @@ public class BossPattern : MonoBehaviour
 
         // 돌진
         BossRigid.constraints = defaultConstraints;
-        BossRigid.linearVelocity = nextVec * DashSpeed;
+        dashVelocity = nextVec * DashSpeed;
+        BossRigid.linearVelocity = dashVelocity * TimeStop.Boss.scale;
     }
 
     public void BossStop()
@@ -965,6 +983,7 @@ public class BossPattern : MonoBehaviour
             gameObject.GetComponent<CapsuleCollider2D>().isTrigger = false;
 
             BossRigid.linearVelocity = Vector3.zero;
+            dashVelocity = Vector2.zero;
             isBossAttacking = false;
             IsBossDashing = false;
             anim.SetBool("isBossDash", false);
@@ -1006,6 +1025,7 @@ public class BossPattern : MonoBehaviour
     {
         if (!isBossLive)
             return;
+        TimeStop.NotStored();                                // 시간 정지 중에도 움직이므로 바로 입음
 
         {
             // 플레이어의 무기 데미지가 최대 데미지보다 높을경우 최대 데미지까지만 피해를 입음
@@ -1039,7 +1059,7 @@ public class BossPattern : MonoBehaviour
                 {
                     phase = 2;
                     phaseRoarPending = true;
-                    enrageAura = SpriteFx.EliteAura(transform, auraColor, auraScale, auraOffsetY);   // 발밑 붉은 오라
+                    using (new TimeStop.FxScope(TimeStop.Boss)) enrageAura = SpriteFx.EliteAura(transform, auraColor, auraScale, auraOffsetY);   // 발밑 붉은 오라
                     if (enrageAura != null && enrageAura.TryGetComponent(out SpriteRenderer auraRenderer))
                     {
                         // 보스 몸 바로 뒤에 그림 (다리를 덮지 않게)

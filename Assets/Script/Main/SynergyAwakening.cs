@@ -368,6 +368,9 @@ public class SynergyProjectile : MonoBehaviour
     private Rigidbody2D rigid;
     private readonly HashSet<Object> hitTargets = new HashSet<Object>();
     private float life;
+    private ShotHold hold;                    // 시간 정지 중에는 공중에 멈춤
+    private double firedAt;
+    public bool Held { get; private set; }    // 확인용: 공중에 멈춰 있음
 
     public static SynergyProjectile Spawn(string name, Sprite sprite, Vector3 position, Vector2 velocity, float worldLength,
         float spriteAngle, float damage, int bounces, int layer, SpriteRenderer sortingSource)
@@ -404,6 +407,7 @@ public class SynergyProjectile : MonoBehaviour
         p.bounces = bounces;
         p.spriteAngle = spriteAngle;
         p.rigid = rigid;
+        p.firedAt = Time.timeAsDouble;
         p.FaceVelocity();
         return p;
     }
@@ -442,7 +446,7 @@ public class SynergyProjectile : MonoBehaviour
 
     private void Update()
     {
-        if (sparkTrail && Time.time >= nextTrail)
+        if (sparkTrail && !Held && Time.time >= nextTrail)
         {
             nextTrail = Time.time + 0.03f;
             SpriteFx.TrailSpark(transform.position - (Vector3)(velocity.normalized * 0.8f));
@@ -451,7 +455,11 @@ public class SynergyProjectile : MonoBehaviour
 
     private void FixedUpdate()
     {
-        life += Time.fixedDeltaTime;
+        float dt = Time.fixedDeltaTime * hold.Rate(firedAt, velocity.magnitude, Time.fixedDeltaTime);
+        Held = dt <= 0f;
+        if (Held)
+            return;
+        life += dt;
         if (homing && life > 0.12f)                          // 처음 잠깐 사방으로 퍼진 뒤 유도
         {
             Transform target = FindTarget();
@@ -459,12 +467,12 @@ public class SynergyProjectile : MonoBehaviour
             {
                 Vector2 want = ((Vector2)(target.position - transform.position)).normalized;
                 float speed = velocity.magnitude;
-                Vector2 dir = Vector3.RotateTowards(velocity.normalized, want, turnSpeed * Mathf.Deg2Rad * Time.fixedDeltaTime, 0f);
+                Vector2 dir = Vector3.RotateTowards(velocity.normalized, want, turnSpeed * Mathf.Deg2Rad * dt, 0f);
                 velocity = dir * speed;
                 FaceVelocity();
             }
         }
-        Vector2 next = rigid.position + velocity * Time.fixedDeltaTime;
+        Vector2 next = rigid.position + velocity * dt;
 
         Rect screen = SynergyAwakening.ScreenRect();
         bool outX = (next.x < screen.xMin && velocity.x < 0f) || (next.x > screen.xMax && velocity.x > 0f);
@@ -477,7 +485,7 @@ public class SynergyProjectile : MonoBehaviour
                 if (outX) velocity.x = -velocity.x;
                 if (outY) velocity.y = -velocity.y;
                 FaceVelocity();
-                next = rigid.position + velocity * Time.fixedDeltaTime;
+                next = rigid.position + velocity * dt;
             }
             else if (!SynergyAwakening.OnScreen(next, 2f))
             {
@@ -504,6 +512,7 @@ public class SynergyProjectile : MonoBehaviour
             {
                 bool wasAlive = enemy.IsAlive;
                 enemy.TakeDamage(GimmickCards.SynergyDamage(damage, enemy.HuntKind));   // 피해 증가만
+                if (countsChainHit) TimeStop.Tag(TimeStop.After.LaunchOnly);
                 if (countsChainHit && wasAlive && !enemy.IsAlive) LaunchedEnemy.TryLaunch(enemy);   // 기본 공격으로 나가는 탄(칼날 중량탄)만 날려 보내기
                 CountHit(enemy.transform.position);
             }

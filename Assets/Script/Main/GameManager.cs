@@ -88,7 +88,7 @@ public class GameManager : MonoBehaviour
 
         if (!DayNightCycle.TimerPaused)                      // 귀환 준비 동안은 전체 타이머 정지
         {
-            gameTime += Time.deltaTime;
+            gameTime += TimeStop.Mob.deltaTime;                    // 시간 정지 동안 멈춤
         }
 
         if (gameTime > maxGameTime && !isBossSpawn)
@@ -149,6 +149,7 @@ public class GameManager : MonoBehaviour
     
     public void GameOver()
     {
+        TimeStop.Cancel();                                   // 정지 중이었으면 쌓인 피해를 버리고 바로 풀기
         LaunchedEnemy.ClearAll();                            // 날아가던 적 그림 정리
         StartCoroutine(GameOverRoutine());
     }
@@ -187,6 +188,7 @@ public class GameManager : MonoBehaviour
 
     public void GameVictory()
     {
+        TimeStop.Cancel();                                   // 정지 중이었으면 쌓인 피해를 버리고 바로 풀기
         LaunchedEnemy.ClearAll();                            // 날아가던 적 그림 정리
         RewindCard.Stop();                                   // 되감는 중이었으면 끝냄 (회색 화면이 남지 않게)
         StartCoroutine(GameVictoryRoutine());

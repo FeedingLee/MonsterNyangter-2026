@@ -18,7 +18,7 @@ public class Decoy : MonoBehaviour
     // 보스가 향할 위치 (미끼의 보스 적용 시간 안에서만 미끼)
     public static Vector2 GetBossTarget(Vector2 playerPosition)
     {
-        if (current != null && Time.time < current.bossEndTime)
+        if (current != null && TimeStop.Boss.time < current.bossEndTime)
             return current.transform.position;
         return HeavyStealth.Active ? HeavyStealth.LastSeen : playerPosition;   // 헤비보우건 은신: 마지막으로 본 위치
     }
@@ -31,15 +31,15 @@ public class Decoy : MonoBehaviour
             Destroy(current.gameObject);
         }
 
-        endTime = Time.time + duration;
-        if (aura == null) aura = SpriteFx.DecoyAura(transform);     // 지속시간 동안 주위에 나뭇잎·반짝임
-        bossEndTime = Time.time + duration * bossRatio;
+        endTime = TimeStop.World.time + duration;                  // 시간 정지 중에는 남은 시간도 멈춤 (보스 적용 시간은 보스의 시계로)
+        if (aura == null) using (new TimeStop.FxScope(TimeStop.World)) aura = SpriteFx.DecoyAura(transform);     // 지속시간 동안 주위에 나뭇잎·반짝임
+        bossEndTime = TimeStop.Boss.time + duration * bossRatio;
         current = this;
     }
 
     private void Update()
     {
-        if (Time.time >= endTime)
+        if (TimeStop.World.time >= endTime)
         {
             Destroy(gameObject);
         }

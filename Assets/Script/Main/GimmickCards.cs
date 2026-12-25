@@ -37,6 +37,7 @@ public static class GimmickCards
             case ItemData.ItemType.Escape: return Mathf.Max(1, c.escapeMaxLevel);
             case ItemData.ItemType.LifeStrike: return Mathf.Min(c.lifeKillsPer.Length, c.lifeStrikeRatio.Length);
             case ItemData.ItemType.Launch: return Mathf.Min(c.launchDistance.Length, c.launchHits.Length);
+            case ItemData.ItemType.TimeStop: return Mathf.Max(1, c.timeStopDuration.Length);
             default: return 1;
         }
     }
@@ -45,17 +46,34 @@ public static class GimmickCards
     public static bool IsNewGimmick(ItemData.ItemType type) => type >= ItemData.ItemType.DodgeCounter;
 
     // 완성형 카드: 마지막 단계에서 규칙이 바뀌는 카드
-    public static readonly ItemData.ItemType[] CompletionCards = { ItemData.ItemType.ChainLightning, ItemData.ItemType.KillExplosion };
+    public static readonly ItemData.ItemType[] CompletionCards = { ItemData.ItemType.ChainLightning, ItemData.ItemType.KillExplosion, ItemData.ItemType.TimeStop };
     public static bool IsCompletionCard(ItemData.ItemType type) => System.Array.IndexOf(CompletionCards, type) >= 0;
 
     // 완성 효과가 지금 켜져 있는지 (마지막 단계 = 단계 배열 길이. 세탁 중!이면 Level이 0이라 꺼짐)
     public static bool CompletionActive(ItemData.ItemType type) => IsCompletionCard(type) && Level(type) >= MaxLevel(type);
 
-    public static string CompletionName(ItemData.ItemType type) => type == ItemData.ItemType.ChainLightning ? "벼락" : "연쇄 폭발";
+    public static string CompletionName(ItemData.ItemType type)
+    {
+        switch (type)
+        {
+            case ItemData.ItemType.ChainLightning: return "벼락";
+            case ItemData.ItemType.TimeStop: return Cat.timeStopCompleteName;
+            default: return "연쇄 폭발";
+        }
+    }
 
-    public static string CompletionText(ItemData.ItemType type) => type == ItemData.ItemType.ChainLightning
-        ? "연쇄 번개 " + Mathf.Max(1, Cat.thunderEvery) + "번마다\n체력이 가장 높은 적에게 벼락"
-        : "처치하면 반드시 폭발,\n폭발로 죽은 적도 연달아 폭발";
+    public static string CompletionText(ItemData.ItemType type)
+    {
+        switch (type)
+        {
+            case ItemData.ItemType.ChainLightning:
+                return "연쇄 번개 " + Mathf.Max(1, Cat.thunderEvery) + "번마다\n체력이 가장 높은 적에게 벼락";
+            case ItemData.ItemType.TimeStop:
+                return "[" + RunConfig.Instance.useItemKey + "] 키로 직접 시간을 멈춥니다\n정지 " + Table(Cat.timeStopDuration, MaxLevel(type)).ToString("0.#") + "초, 쿨타임 " + Cat.timeStopCooldown.ToString("0.#") + "초\n대신 보관 소모품을 못 씁니다";
+            default:
+                return "처치하면 반드시 폭발,\n폭발로 죽은 적도 연달아 폭발";
+        }
+    }
 
     // 이번 판에 완성 팝업을 아직 안 띄운 완성 카드 하나 (없으면 false)
     private static readonly HashSet<ItemData.ItemType> announced = new HashSet<ItemData.ItemType>();
@@ -174,6 +192,7 @@ public static class GimmickCards
         slowed.Clear();
         LaunchedEnemy.ClearAll();
         RewindCard.ResetRun();
+        TimeStop.ResetRun();
         GimmickRunner.Ensure();
     }
 
@@ -351,12 +370,34 @@ public static class GimmickCards
         if (inGimmickDamage)
             return;
 
+        TimeStop.Tag(TimeStop.After.Player, damage - lifeBonus);   // 시간 정지로 쌓은 타격이면, 풀릴 때 이 타격으로 쓰러진 경우의 처치 효과
         CountChainHit(position);
 
         if (!killed)
             return;
         LaunchedEnemy.TryLaunch(mob);
         KillBlast(position, damage - lifeBonus, maxHealth);
+    }
+
+    // 시간 정지가 풀리며 쌓인 타격으로 쓰러진 적의 처치 효과 (맞힌 순간에 정해 둔 종류대로 한 번)
+    public static void AfterStoredKill(TimeStop.After after, Vector3 position, float damage, float maxHealth, Enemy mob)
+    {
+        switch (after)
+        {
+            case TimeStop.After.Player:
+                LaunchedEnemy.TryLaunch(mob);
+                KillBlast(position, damage, maxHealth);
+                break;
+            case TimeStop.After.Launched:
+                KillBlast(position, damage, maxHealth);
+                break;
+            case TimeStop.After.Lightning:
+                if (CompletionActive(ItemData.ItemType.KillExplosion)) AddChainBlast(position, maxHealth, 0);
+                break;
+            case TimeStop.After.LaunchOnly:
+                LaunchedEnemy.TryLaunch(mob);
+                break;
+        }
     }
 
     // 처치 폭발 판정 1회 (플레이어 공격·날아온 적에 맞아 죽은 적)
@@ -391,8 +432,18 @@ public static class GimmickCards
     private static readonly List<Blast> blasts = new List<Blast>();
     private static readonly List<float> blastFxEnds = new List<float>();   // 보이는 폭발 이펙트가 끝나는 시각
     private static float lastBlastSound = -99f;
-    private static int blastDepth;
-    private static readonly System.Action<Vector3, float> onBlastKill = (position, maxHealth) => AddChainBlast(position, maxHealth, blastDepth + 1);
+
+    // 폭발로 죽은 적의 다음 폭발. 연쇄 번호마다 따로 (시간 정지로 쌓아 둔 폭발 피해도 자기 번호를 기억하게)
+    private static readonly List<System.Action<Vector3, float>> blastKills = new List<System.Action<Vector3, float>>();
+    private static System.Action<Vector3, float> OnBlastKill(int depth)
+    {
+        while (blastKills.Count <= depth)
+        {
+            int next = blastKills.Count + 1;
+            blastKills.Add((position, maxHealth) => AddChainBlast(position, maxHealth, next));
+        }
+        return blastKills[depth];
+    }
 
     // 확인용: 이번 판에 터진 폭발 수, 벼락 수
     public static int BlastCount { get; private set; }
@@ -454,8 +505,7 @@ public static class GimmickCards
             AudioManager.instance.PlayClip(RunConfig.Instance.bombSound, c.explodeSoundVolume);
         }
         inGimmickDamage = true;
-        blastDepth = b.depth;
-        CombatUtil.DamageInCircle(b.position, c.explodeRadius, b.damage, false, false, c.knockExplosion, b.chain ? onBlastKill : null, b.depth > 0);
+        CombatUtil.DamageInCircle(b.position, c.explodeRadius, b.damage, false, false, c.knockExplosion, b.chain ? OnBlastKill(b.depth) : null, b.depth > 0);
         inGimmickDamage = false;
     }
 
@@ -524,11 +574,13 @@ public static class GimmickCards
         if (target is Enemy e)
         {
             e.TakeDamage(AddIncrease(damage, HuntBonus(e.HuntKind)));
+            TimeStop.Tag(TimeStop.After.Lightning);
             if (!e.IsAlive && CompletionActive(ItemData.ItemType.KillExplosion)) AddChainBlast(position, e.maxHealth, 0);
         }
         else if (target is MiniBoss m)
         {
             m.TakeDamage(AddIncrease(damage, HuntBonus(TargetKind.MiniBoss)));
+            TimeStop.Tag(TimeStop.After.Lightning);
             if (!m.IsLive && CompletionActive(ItemData.ItemType.KillExplosion)) AddChainBlast(position, m.MaxHealth, 0);
         }
         else if (target is ColonyNest n) n.TakeDamage(damage);
@@ -549,12 +601,14 @@ public static class GimmickCards
         {
             damage = AddIncrease(damage, HuntBonus(e.HuntKind));
             e.TakeDamage(damage, 1f, direction);
+            TimeStop.Tag(TimeStop.After.Launched, damage);
             if (!e.IsAlive) KillBlast(position, damage, e.maxHealth);
         }
         else if (target is MiniBoss m)
         {
             damage = AddIncrease(damage, HuntBonus(TargetKind.MiniBoss));
             m.TakeDamage(damage);
+            TimeStop.Tag(TimeStop.After.Launched, damage);
             if (!m.IsLive) KillBlast(position, damage, m.MaxHealth);
         }
         else if (target is ColonyNest n) n.TakeDamage(damage);

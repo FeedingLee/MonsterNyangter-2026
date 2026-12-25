@@ -30,7 +30,7 @@ public class Spawner : MonoBehaviour
             return;
 
         // 타이머의 시간에 맞춰 소환
-        timer += Time.deltaTime;
+        timer += TimeStop.Mob.deltaTime;
         level = CurrentLevel;                                // 일차 기준 (경과 시간 기준이면 2일 차 낮 중간에 3일 차 몬스터가 나옴)
 
         // 스폰데이터의 레벨에 따라 소환

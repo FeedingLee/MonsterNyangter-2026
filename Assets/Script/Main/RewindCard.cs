@@ -80,6 +80,7 @@ public class RewindCard : MonoBehaviour
 
     private void Begin(GameManager gm, Player target)
     {
+        TimeStop.ReleaseNow();                               // 시간 정지 중이었으면 쌓인 피해를 넣고 풀기
         GimmickCatalog c = GimmickCatalog.Instance;
         player = target;
         Trim();

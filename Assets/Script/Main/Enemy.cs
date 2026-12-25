@@ -35,7 +35,46 @@ public class Enemy : MonoBehaviour
         float ratio = maxHealth > 0f ? health / maxHealth : 1f;
         maxHealth *= 1f + rate;
         health = maxHealth * ratio;
-        rallyFx = SpriteFx.RallyMark(transform);
+        using (new TimeStop.FxScope(Clock)) rallyFx = SpriteFx.RallyMark(transform);
+    }
+
+    // 시간 정지: 일반·엘리트는 완전히 멈추고, 밤 대장은 중간보스처럼 느려짐 (TimeStop)
+    private StopClock Clock => BossUnit ? TimeStop.MiniBoss : TimeStop.Mob;
+    public bool Stopped => TimeStop.Active && !BossUnit;     // 시간 정지로 완전히 멈춘 상태
+    public int LifeSerial { get; private set; }              // 풀에서 나올 때마다 증가 (정지 중 쌓인 피해가 다시 나온 몬스터에게 가지 않게)
+    private float walkAnimSpeed = 1f;                        // 원래 애니메이션 속도
+    private RigidbodyConstraints2D baseConstraints;          // 원래 물리 고정값
+    private Vector2 stoppedVelocity;                         // 멈추기 직전 속도 (밀리던 중이었으면 풀린 뒤 이어짐)
+
+    private void SetAnimSpeed(float value)
+    {
+        walkAnimSpeed = value;
+        anim.speed = value * Clock.scale;
+    }
+
+    // 마비와 시간 정지 중 하나라도 걸려 있으면 위치 고정
+    private void ApplyConstraints()
+    {
+        rigid.constraints = isStunTinted || Stopped ? RigidbodyConstraints2D.FreezeAll : baseConstraints;
+    }
+
+    // 시간 정지가 시작되거나 풀린 순간 (TimeStop)
+    public void RefreshStop()
+    {
+        SetAnimSpeed(walkAnimSpeed);
+        ApplyConstraints();
+        if (BossUnit)
+            return;
+        if (TimeStop.Active)
+        {
+            stoppedVelocity = rigid.linearVelocity;
+            rigid.linearVelocity = Vector2.zero;
+        }
+        else
+        {
+            if (!isStunTinted && isLive && !hiding) rigid.linearVelocity = stoppedVelocity;
+            stoppedVelocity = Vector2.zero;
+        }
     }
 
     Rigidbody2D rigid;
@@ -50,6 +89,7 @@ public class Enemy : MonoBehaviour
         coll = GetComponent<Collider2D>();
         anim = GetComponent<Animator>();
         spriter = GetComponent<SpriteRenderer>();
+        baseConstraints = rigid.constraints;
         wait = new WaitForFixedUpdate();
     }
 
@@ -65,21 +105,27 @@ public class Enemy : MonoBehaviour
         if (!isLive)
             return;
 
+        if (Stopped)                                         // 시간 정지: 움직임·공격·접촉 피해 없음
+        {
+            rigid.linearVelocity = Vector2.zero;
+            return;
+        }
+
         if (NightWave && !hiding)
             NightContact();                                  // 밤 웨이브: 밀지 않고 겹침으로 접촉 피해
 
         // 마비 두꺼비: 마비된 동안 완전히 정지 (위치를 고정해 밀리거나 넉백으로 미끄러지지 않음)
-        if (Time.time < stunEndTime)
+        if (Clock.time < stunEndTime)
         {
             rigid.linearVelocity = Vector2.zero;
-            rigid.constraints = RigidbodyConstraints2D.FreezeAll;
+            ApplyConstraints();
             return;
         }
         if (isStunTinted)
         {
             isStunTinted = false;
             spriter.color = colorBeforeStun;
-            rigid.constraints = constraintsBeforeStun;
+            ApplyConstraints();
         }
 
         if (hiding)                                          // 땅속으로 사라지는 중 (낮 몬스터 은신 보관)
@@ -96,13 +142,13 @@ public class Enemy : MonoBehaviour
         }
 
         // 넉백이 끝나면 미끄러짐을 멈춤 (피격 모션 중에도 계속 미끄러지지 않게)
-        if (pushing && Time.time >= pushedUntil)
+        if (pushing && Clock.time >= pushedUntil)
         {
             pushing = false;
             rigid.linearVelocity = Vector2.zero;
         }
 
-        if (anim.GetCurrentAnimatorStateInfo(0).IsName("Hit") || Time.time < pushedUntil)
+        if (anim.GetCurrentAnimatorStateInfo(0).IsName("Hit") || Clock.time < pushedUntil)
             return;
 
         if (ColonyGuard && guardIdle)
@@ -112,19 +158,19 @@ public class Enemy : MonoBehaviour
         }
 
         Vector2 goal = Decoy.GetEnemyTarget(target.position);
-        Vector2 waypoint = CampZone.Steer(rigid.position, goal, Time.time < steerAltUntil);   // 텐트 울타리는 돌아서
+        Vector2 waypoint = CampZone.Steer(rigid.position, goal, Clock.time < steerAltUntil);   // 텐트 울타리는 돌아서
         if (waypoint != goal)
         {
             // 돌아가는 길이 다른 지형에 막혀 멈추면 반대쪽 모서리로 돌아감
             if ((rigid.position - steerCheckPos).sqrMagnitude > 0.09f)
             {
                 steerCheckPos = rigid.position;
-                steerCheckTime = Time.time;
+                steerCheckTime = Clock.time;
             }
-            else if (Time.time - steerCheckTime > 0.7f)
+            else if (Clock.time - steerCheckTime > 0.7f)
             {
-                steerAltUntil = Time.time < steerAltUntil ? 0f : Time.time + 3f;
-                steerCheckTime = Time.time;
+                steerAltUntil = Clock.time < steerAltUntil ? 0f : Clock.time + 3f;
+                steerCheckTime = Clock.time;
             }
         }
         Vector2 dirVec = waypoint - rigid.position;
@@ -132,7 +178,7 @@ public class Enemy : MonoBehaviour
         {
             dirVec = stealthDir;                             // 은신: 은신 시작 때 향하던 방향으로 그대로 (닿으면 피해는 그대로)
         }
-        Vector2 nextVec = dirVec.normalized * speed * TestMode.MonsterSpeedScale * GimmickCards.EnemySpeedScale(this) * Time.fixedDeltaTime;   // 냉기 발자국
+        Vector2 nextVec = dirVec.normalized * speed * TestMode.MonsterSpeedScale * GimmickCards.EnemySpeedScale(this) * Clock.fixedDeltaTime;   // 냉기 발자국
         // 텐트 울타리 벽에 몸을 밀어 넣지 않고 벽을 따라 미끄러짐 (모서리·문 앞에서 끼어 꿈틀거리지 않게)
         Vector2 next = CampZone.SlideAround(rigid.position, nextVec, CampBodyRadius());
         rigid.MovePosition(next);
@@ -147,7 +193,7 @@ public class Enemy : MonoBehaviour
         if (!isLive)
             return;
 
-        if (hiding)
+        if (hiding || Stopped)
             return;
 
         UpdateTurretBurn();                                  // 화룡포 화상
@@ -164,6 +210,8 @@ public class Enemy : MonoBehaviour
     {
         target = GameManager.instance.player.GetComponent<Rigidbody2D>();
         isLive = true;
+        LifeSerial++;
+        stoppedVelocity = Vector2.zero;
         NoReward = false;
         rallied = false;
         if (rallyFx != null)
@@ -171,8 +219,8 @@ public class Enemy : MonoBehaviour
             Destroy(rallyFx);
         }
         stunEndTime = 0f;
-        if (isStunTinted) rigid.constraints = constraintsBeforeStun;   // 마비 중 쓰러진 몬스터가 다시 나올 때 원래대로
         isStunTinted = false;
+        ApplyConstraints();                                   // 마비 중 쓰러진 몬스터가 다시 나올 때 원래대로
         coll.enabled = true;
         rigid.simulated = true;
         rigid.bodyType = RigidbodyType2D.Dynamic;             // 밤 웨이브에서 바꾼 물리를 원래대로
@@ -211,7 +259,6 @@ public class Enemy : MonoBehaviour
     }
     private bool isStunTinted;
     private Color colorBeforeStun = Color.white;
-    private RigidbodyConstraints2D constraintsBeforeStun = RigidbodyConstraints2D.FreezeRotation;
 
     // seconds초 동안 이동 불가
     public void Stun(float seconds)
@@ -219,15 +266,14 @@ public class Enemy : MonoBehaviour
         if (!isLive || seconds <= 0f)
             return;
 
-        stunEndTime = Mathf.Max(stunEndTime, Time.time + seconds);
+        stunEndTime = Mathf.Max(stunEndTime, Clock.time + seconds);
         if (!isStunTinted)
         {
             colorBeforeStun = spriter.color;
-            constraintsBeforeStun = rigid.constraints;
             isStunTinted = true;
         }
         rigid.linearVelocity = Vector2.zero;
-        rigid.constraints = RigidbodyConstraints2D.FreezeAll;      // 즉시 정지
+        ApplyConstraints();                                        // 즉시 정지
         spriter.color = RunConfig.Instance.stunnedTint;
     }
 
@@ -287,7 +333,7 @@ public class Enemy : MonoBehaviour
     {
         if (recoverTime < 0f)
             return;
-        recoverTime += Time.deltaTime;
+        recoverTime += Clock.deltaTime;
         float k = Mathf.Clamp01(recoverTime / recoverDuration);
         float mul = Mathf.Lerp(recoverStartMul, 1f, k);
         Color tint = Color.Lerp(recoverStartTint, Color.white, k);
@@ -317,7 +363,8 @@ public class Enemy : MonoBehaviour
         NightWave = false;
         FeintChaser = false;
         nightPath = null;
-        anim.speed = 1f;
+        BossUnit = false;
+        SetAnimSpeed(1f);
         turretSlowUntil = 0f;
         burnUntil = 0f;
         burnAccum = 0f;
@@ -327,7 +374,6 @@ public class Enemy : MonoBehaviour
         recoverTime = -1f;
         anim.runtimeAnimatorController = animCon[data.spriteType];
         spriteType = data.spriteType;
-        BossUnit = false;
         if (!baseScaleSet) { baseScale = transform.localScale; baseScaleSet = true; }
         transform.localScale = baseScale;                    // 대장·행진 크기를 원래대로
         ClearGuard();                                        // 군락 호위 해제 (풀 재사용)
@@ -366,7 +412,7 @@ public class Enemy : MonoBehaviour
             transform.localScale = baseScale * RunStats.Get(RunStat.EliteScale);   // 엘리트의 행진: 낮 엘리트 크기
             spriter.color = RunConfig.Instance.eliteTint;                 // 몸도 약간 붉게
             if (eliteAura == null)
-                eliteAura = SpriteFx.EliteAura(transform, RunConfig.Instance.eliteAuraColor);
+                using (new TimeStop.FxScope(Clock)) eliteAura = SpriteFx.EliteAura(transform, RunConfig.Instance.eliteAuraColor);
         }
         else if (!IsElite && eliteAura != null)
         {
@@ -400,11 +446,11 @@ public class Enemy : MonoBehaviour
     private void TryKnockback(float chance, Vector2? direction = null)
     {
         GimmickCatalog c = GimmickCatalog.Instance;
-        if (chance <= 0f || !isLive || Time.time < nextKnockTime || Random.value >= chance)
+        if (chance <= 0f || !isLive || Clock.time < nextKnockTime || Random.value >= chance)
             return;
         if (BossUnit)
             return;                                          // 대장 몬스터: 넉백 면역
-        nextKnockTime = Time.time + c.knockbackCooldown;
+        nextKnockTime = Clock.time + c.knockbackCooldown;
         Vector2 away = direction ?? ((Vector2)(transform.position - GameManager.instance.player.transform.position)).normalized;
         float distance = c.knockbackBaseDist;
         float time = Mathf.Max(0.01f, c.knockbackPushTime);
@@ -413,7 +459,7 @@ public class Enemy : MonoBehaviour
             PathKnockback(distance * RunConfig.Instance.nightKnockbackMul, time);
             return;
         }
-        pushedUntil = Time.time + time;
+        pushedUntil = Clock.time + time;
         pushing = true;
         rigid.linearVelocity = away * distance / time;
     }
@@ -424,6 +470,8 @@ public class Enemy : MonoBehaviour
     {
         if (!isLive)
             return;
+        if (TimeStop.Store(this, LifeSerial, hitDamage, turretHit))
+            return;                                          // 시간 정지로 완전히 멈춘 몬스터: 피해를 쌓아 두고 풀릴 때 넣음 (밤 대장은 바로 입음)
         if (ColonyGuard && guardIdle && GuardGroup != null) GuardGroup.Alert();   // 호위가 공격받으면 그 무리 전체 추적
 
         bool slice = SliceKill && hitDamage >= health;      // 화면 가르기로 쓰러짐
@@ -482,7 +530,7 @@ public class Enemy : MonoBehaviour
             if (NightWave)
             {
                 NightDefense.Remove(this);
-                anim.speed = 1f;
+                SetAnimSpeed(1f);
             }
 
             // 몬스터가 Exp구슬을 드랍하므로 직접 경험치가 증가되는 코드 주석처리
@@ -520,7 +568,7 @@ public class Enemy : MonoBehaviour
         float t = 0f;
         while (t < time && !isLive)
         {
-            t += Time.deltaTime;
+            t += Clock.deltaTime;
             spriter.color = new Color(c.r, c.g, c.b, c.a * (1f - Mathf.Clamp01(t / time)));
             yield return null;
         }
@@ -585,31 +633,31 @@ public class Enemy : MonoBehaviour
     // 감속 장판: 중첩 없이 가장 강한 감속 하나 (밤 몬스터 경로 이동에만 적용)
     public void ApplyTurretSlow(float rate, float duration)
     {
-        if (Time.time >= turretSlowUntil || rate >= turretSlowRate)
+        if (Clock.time >= turretSlowUntil || rate >= turretSlowRate)
             turretSlowRate = rate;
-        turretSlowUntil = Mathf.Max(turretSlowUntil, Time.time + duration);
+        turretSlowUntil = Mathf.Max(turretSlowUntil, Clock.time + duration);
     }
 
-    private float TurretSlowScale => Time.time < turretSlowUntil ? 1f - Mathf.Clamp01(turretSlowRate) : 1f;
+    private float TurretSlowScale => Clock.time < turretSlowUntil ? 1f - Mathf.Clamp01(turretSlowRate) : 1f;
 
     // 화상: 다시 맞으면 시간만 갱신 (중첩 없음)
     public void ApplyTurretBurn(float dps, float duration)
     {
         burnDps = dps;
-        burnUntil = Time.time + duration;
+        burnUntil = Clock.time + duration;
     }
 
     private void UpdateTurretBurn()
     {
         if (burnUntil <= 0f)
             return;
-        if (Time.time >= burnUntil)
+        if (Clock.time >= burnUntil)
         {
             burnUntil = 0f;
             burnAccum = 0f;
             return;
         }
-        burnAccum += burnDps * Time.deltaTime;
+        burnAccum += burnDps * Clock.deltaTime;
         if (burnAccum >= burnDps * 0.5f)                     // 0.5초마다 한 번씩 (피해 숫자가 너무 잦지 않게)
         {
             float d = burnAccum;
@@ -629,11 +677,13 @@ public class Enemy : MonoBehaviour
     public void MakeBossUnit(float scale, Color tint, Color auraColor)
     {
         BossUnit = true;
+        SetAnimSpeed(walkAnimSpeed);                         // 느려지는 시계가 바뀜 (정지 중에 나온 경우)
+        ApplyConstraints();
         transform.localScale = baseScale * scale;
         spriter.sortingOrder = RunConfig.Instance.bossUnitSortingOrder;   // 일반 몬스터(2)와 같은 순서면 겹칠 때 번갈아 그려져 깜빡임 (Init에서 2로 되돌림)
         spriter.color = tint;
         if (eliteAura != null) SpriteFx.Stop(eliteAura);
-        eliteAura = SpriteFx.EliteAura(transform, auraColor);   // 발밑 보라 오라
+        using (new TimeStop.FxScope(Clock)) eliteAura = SpriteFx.EliteAura(transform, auraColor);   // 발밑 보라 오라
     }
 
     // 최종 체력 (밤 체력 표 x (1 + 증가 합), 대장은 x bossUnitHpMul)으로 출발. 접촉 피해는 낮과 같음
@@ -652,7 +702,7 @@ public class Enemy : MonoBehaviour
         float tableSpeed = Mathf.Max(0.01f, speed);
         nightSpeed = speedPerSec;
         speed = speedPerSec;
-        anim.speed = Mathf.Clamp(nightSpeed / tableSpeed, 0.5f, 4f) * RunConfig.Instance.nightWalkAnimMul;   // 걷기 애니만 느리게 (이동 속도는 그대로)
+        SetAnimSpeed(Mathf.Clamp(nightSpeed / tableSpeed, 0.5f, 4f) * RunConfig.Instance.nightWalkAnimMul);   // 걷기 애니만 느리게 (이동 속도는 그대로)
         // 경로로만 움직이므로 물리로 서로 밀지 않게 (키네마틱: 겹쳐도 밀리지 않음, 적중 판정은 그대로 받음)
         rigid.linearVelocity = Vector2.zero;
         rigid.bodyType = RigidbodyType2D.Kinematic;
@@ -691,7 +741,7 @@ public class Enemy : MonoBehaviour
             return;
         if (knockDuration > 0f)
         {
-            float k = Mathf.Clamp01((Time.time - knockStart) / knockDuration);
+            float k = Mathf.Clamp01((Clock.time - knockStart) / knockDuration);
             pathDist = Mathf.Lerp(knockFrom, knockTo, 1f - (1f - k) * (1f - k));
             if (k >= 1f) knockDuration = 0f;
         }
@@ -699,8 +749,8 @@ public class Enemy : MonoBehaviour
         {
             float v = nightSpeed;
             if (dashAt >= 0f && pathDist >= dashAt) { dashAt = -1f; }   // 돌격 시작 지점 도착 → 돌진 (예고 없음)
-            if (dashAt < 0f && dashLeft > 0f) { v = dashSpeed; dashLeft -= Time.fixedDeltaTime; }
-            pathDist += v * TestMode.MonsterSpeedScale * Mathf.Min(GimmickCards.EnemySpeedScale(this), TurretSlowScale) * Time.fixedDeltaTime;   // 냉기 발자국·끈적이 장판 중 가장 강한 감속 하나만 (중첩 없음)
+            if (dashAt < 0f && dashLeft > 0f) { v = dashSpeed; dashLeft -= Clock.fixedDeltaTime; }
+            pathDist += v * TestMode.MonsterSpeedScale * Mathf.Min(GimmickCards.EnemySpeedScale(this), TurretSlowScale) * Clock.fixedDeltaTime;   // 냉기 발자국·끈적이 장판 중 가장 강한 감속 하나만 (중첩 없음)
         }
         pathDist = Mathf.Max(0f, pathDist);                       // 경로 시작점보다 뒤로는 가지 않음
         if (pathDist >= nightPath.Length)
@@ -732,7 +782,7 @@ public class Enemy : MonoBehaviour
     {
         knockFrom = pathDist;
         knockTo = Mathf.Max(0f, pathDist - distance);
-        knockStart = Time.time;
+        knockStart = Clock.time;
         knockDuration = Mathf.Max(RunConfig.Instance.nightKnockbackMinTime, time);   // 너무 짧으면 순간이동처럼 보임
     }
 
@@ -754,7 +804,7 @@ public class Enemy : MonoBehaviour
         float t = 0f;
         while (t < duration)
         {
-            t += Time.deltaTime;
+            t += Clock.deltaTime;
             spriter.color = new Color(c.r, c.g, c.b, c.a * (1f - Mathf.Clamp01(t / duration)));
             yield return null;
         }
@@ -773,7 +823,7 @@ public class Enemy : MonoBehaviour
         NightWave = false;
         FeintChaser = false;
         nightPath = null;
-        anim.speed = 1f;
+        SetAnimSpeed(1f);
         if (rallyFx != null) Destroy(rallyFx);
         if (eliteAura != null)
         {
@@ -866,15 +916,15 @@ public class Enemy : MonoBehaviour
             GuardGroup.Alert();                              // 플레이어가 둥지 인식 범위 안으로
             return;
         }
-        if (Time.time >= guardWanderAt || (guardWander - rigid.position).sqrMagnitude < 0.04f)
+        if (Clock.time >= guardWanderAt || (guardWander - rigid.position).sqrMagnitude < 0.04f)
         {
             guardWander = GuardGroup.home + guardSpot + Random.insideUnitCircle * rc.colonyGuardWanderRadius;   // 자기 자리 근처에서 서성임
-            guardWanderAt = Time.time + Random.Range(2f, 4.5f);
+            guardWanderAt = Clock.time + Random.Range(2f, 4.5f);
         }
         Vector2 d = guardWander - rigid.position;
         if (d.sqrMagnitude < 0.04f)
             return;
-        Vector2 step = d.normalized * speed * rc.colonyIdleSpeedMul * Time.fixedDeltaTime;
+        Vector2 step = d.normalized * speed * rc.colonyIdleSpeedMul * Clock.fixedDeltaTime;
         rigid.MovePosition(CampZone.SlideAround(rigid.position, step, CampBodyRadius()));
     }
     private int spriteType;
@@ -921,7 +971,7 @@ public class Enemy : MonoBehaviour
         if (s.rallied)
         {
             rallied = true;
-            if (rallyFx == null) rallyFx = SpriteFx.RallyMark(transform);
+            using (new TimeStop.FxScope(Clock)) if (rallyFx == null) rallyFx = SpriteFx.RallyMark(transform);
         }
     }
 
@@ -943,7 +993,7 @@ public class Enemy : MonoBehaviour
         float t = 0f;
         while (t < duration)
         {
-            t += Time.deltaTime;
+            t += Clock.deltaTime;
             float k = Mathf.Clamp01(t / duration);
             rigid.MovePosition(from + Vector3.down * sink * k);
             spriter.color = new Color(c.r, c.g, c.b, c.a * (1f - k));

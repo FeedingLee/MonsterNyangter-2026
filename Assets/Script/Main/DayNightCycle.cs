@@ -209,7 +209,7 @@ public class DayNightCycle : MonoBehaviour
             if (!bossStarted)
             {
                 if (phase == Phase.Day) MorningQuest.Tick();        // 낮 의뢰 감시 (욕심쟁이의 가방 피격)
-                phaseTime += Time.deltaTime;
+                phaseTime += TimeStop.Mob.deltaTime;                 // 시간 정지 동안 멈춤
                 if (phase == Phase.Day && phaseTime >= DayLength && dayCount < LastDay)
                 {
                     BeginReturnPrep();                       // 낮 → 귀환 준비 → 밤 (마지막 날 낮이 끝나면 보스)
@@ -306,6 +306,7 @@ public class DayNightCycle : MonoBehaviour
     private void OnBossAppeared()
     {
         bossStarted = true;
+        TimeStop.Cancel();                                   // 정지 중이었으면 쌓인 피해를 버리고 바로 풀기
         DayMonsterStash.Clear();                             // 보스전: 숨겨 둔 낮 몬스터는 다시 나오지 않음
         BossFieldClear.Run();                                // 필드의 일반 몬스터·중간보스·구슬·코인·상자를 스르륵 정리 (보스만 남음)
         CampWithdraw.Run();                                  // 캠프 철수: 울타리부터 안쪽 순서로 스르르 사라지고 충돌체 꺼짐

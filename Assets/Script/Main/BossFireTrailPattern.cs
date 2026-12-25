@@ -46,7 +46,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         // 땅 구르기 (전용 그림 없음: 기존 발사 애니 + 발밑 먼지 + 약한 흔들림 임시 사용)
         boss.GetComponent<Animator>().SetTrigger("BossFire");
         AudioManager.instance.PlaySfxPriority(startSfx);   // 공격음으로 채널이 차 있어도 빠지지 않게
-        SpriteFx.BossStepDust(BossFeet(boss), 1.4f, false);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(BossFeet(boss), 1.4f, false);
         CameraShake.Play(0.05f, 0.12f);
         yield return Wait(fireTrailWindup, boss);
 
@@ -64,6 +64,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         GameObject warning = SpriteFx.Play(SpriteFx.Recut(warningFrames), at, width / warningRingFill,
             warningFrames != null && warningFrames.Length > 0 ? warningFrames.Length / Mathf.Max(0.05f, fireTrailDelay) : 12f,
             null, false, 0f, SpriteFx.Ground);
+        TimeStop.Follow(warning, TimeStop.Boss);
         if (warning != null) { warning.name = "BossFireTrail_Warning"; plates.Add(warning); BossDepthSort.Attach(warning, true); }
         yield return Wait(fireTrailDelay, boss);
         if (warning != null) { plates.Remove(warning); Destroy(warning); }
@@ -74,6 +75,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         float fireFps = art != null ? art.groundFireFps : 14f;
         float fireFadeOut = art != null ? art.groundFireFadeOut : 0.45f;
         GameObject explosion = SpriteFx.Play(SpriteFx.Soften(fireFrames), at, width * explosionSizeMul, fireFps, null, false, fireFadeOut, 4);
+        TimeStop.Follow(explosion, TimeStop.Boss);
         if (explosion != null) { explosion.name = "BossFireTrail_Explosion"; plates.Add(explosion); BossDepthSort.Attach(explosion, false); }   // 보스 뒤쪽에서 터지면 보스에 가려짐
         if (InEllipse(PlayerPoint(), at)) HitPlayer();
     }
@@ -103,7 +105,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
     private static IEnumerator Wait(float time, BossPattern boss)
     {
         float t = 0f;
-        while (t < time && boss.isBossLive) { t += Time.deltaTime; yield return null; }
+        while (t < time && boss.isBossLive) { t += TimeStop.Boss.deltaTime; yield return null; }
     }
 
     // 플레이어 발밑 (충돌체 아래 가운데) — 장판 위치와 판정에 같은 점을 씀

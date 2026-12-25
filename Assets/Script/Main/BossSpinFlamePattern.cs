@@ -70,8 +70,8 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
             // 재배치 컴포넌트가 없으면 spinJumpTime 동안 미끄러지듯 이동
             AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
             Vector2 start = rb.position;
-            while (t < spinJumpTime && boss.isBossLive) { t += Time.deltaTime; rb.MovePosition(Vector2.Lerp(start, center, Mathf.Clamp01(t / Mathf.Max(.01f, spinJumpTime)))); yield return null; }
-            SpriteFx.BossDustBurst(center, 5f);
+            while (t < spinJumpTime && boss.isBossLive) { t += TimeStop.Boss.deltaTime; rb.MovePosition(Vector2.Lerp(start, center, Mathf.Clamp01(t / Mathf.Max(.01f, spinJumpTime)))); yield return null; }
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(center, 5f);
         }
         center = rb.position;   // 실제 착지 지점 기준으로 불길
         beamLength = spinLength;
@@ -93,7 +93,7 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
         }
         t = 0f;
         boss.SlamAt(spinPrepTime, spinSlamHeight, () => SlamHit(boss));   // 불길이 켜지는 순간에 맞춰 땅을 찍음
-        while (t < spinPrepTime && boss.isBossLive && !Airborne()) { boss.LoopPose(boss.dashPawFrom, boss.dashPawTo, spinPawFps); t += Time.deltaTime; yield return null; }
+        while (t < spinPrepTime && boss.isBossLive && !Airborne()) { boss.LoopPose(boss.dashPawFrom, boss.dashPawTo, spinPawFps); t += TimeStop.Boss.deltaTime; yield return null; }
         if (Airborne()) { boss.holdStill = false; AirAbortCount++; yield break; }
         float duration = Mathf.Abs(spinAngle) / Mathf.Max(.01f, SpinDegPerSec);
         BossFlameLine[] beams = new BossFlameLine[spinArmCount];
@@ -112,12 +112,12 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
         while (t < duration && boss.isBossLive)
         {
             if (Airborne()) { airAbort = true; break; }
-            t += Time.deltaTime; CurrentAngle = spinAngle * Mathf.Clamp01(t / Mathf.Max(.01f, duration));
+            t += TimeStop.Boss.deltaTime; CurrentAngle = spinAngle * Mathf.Clamp01(t / Mathf.Max(.01f, duration));
             boss.RoarWalk(spinWalkFps);                      // 가만히 서서 눈만 깜빡이지 않게: 포효한 채 발을 옮김
             boss.LeanTo(new Vector2(Mathf.Cos(CurrentAngle * Mathf.Deg2Rad), 0f) * spinSway);
-            if (t >= nextWave) { nextWave += spinWaveInterval; SpriteFx.BossRoarWave(boss.transform.position + Vector3.down * 2.5f, spinWaveSize); }
+            if (t >= nextWave) { nextWave += spinWaveInterval; using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossRoarWave(boss.transform.position + Vector3.down * 2.5f, spinWaveSize); }
             for (int i=0;i<beams.Length;i++) SetBeam(beams[i], center, i*step + CurrentAngle);
-            if (Time.time >= nextHit && PlayerOnBeam(center, CurrentAngle)) { if (BossPattern.HitPlayer(spinDamage)) nextHit = Time.time + spinHitCooldown; }
+            if (TimeStop.Boss.time >= nextHit && PlayerOnBeam(center, CurrentAngle)) { if (BossPattern.HitPlayer(spinDamage)) nextHit = TimeStop.Boss.time + spinHitCooldown; }
             yield return null;
         }
         foreach (var beam in beams) if (beam != null) { lines.Remove(beam.gameObject); Destroy(beam.gameObject); }
@@ -128,8 +128,8 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
     private void SlamHit(BossPattern boss)
     {
         Vector3 feet = boss.transform.position + Vector3.down * 2.5f;
-        SpriteFx.BossRoarWave(feet, spinWaveSize);
-        SpriteFx.BossDustBurst(feet, 1.6f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossRoarWave(feet, spinWaveSize);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(feet, 1.6f);
         CameraShake.Play(spinSlamShake, 0.25f);
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
     }

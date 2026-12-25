@@ -84,7 +84,7 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
                 bool locked = false; Vector2 lockedDir = dir; float lockedLength = length;
                 StartCoroutine(TrackedRow(start, boss, (d, l) => { locked = true; lockedDir = d; lockedLength = l; }));
                 float waitLock = 0f;   // 장판 정리(ClearAll)로 예고가 지워져도 멈춰 있지 않게
-                while (!locked && boss.isBossLive && waitLock < flameRowTrackTime + 0.5f) { boss.LoopPose(boss.dashPawFrom, boss.dashPawTo, flamePawFps); SamplePlayer(); waitLock += Time.deltaTime; yield return null; }
+                while (!locked && boss.isBossLive && waitLock < flameRowTrackTime + 0.5f) { boss.LoopPose(boss.dashPawFrom, boss.dashPawTo, flamePawFps); SamplePlayer(); waitLock += TimeStop.Boss.deltaTime; yield return null; }
                 if (locked && boss.isBossLive) boss.SlamAt(flameWarnTime, flameSlamHeight, () => SlamHit(boss));   // 첫 불길이 솟는 순간에 맞춰 찍음
                 LastRowAngles.Add(Mathf.Atan2(lockedDir.y, lockedDir.x) * Mathf.Rad2Deg);
                 LastRowLengths.Add(lockedLength);
@@ -102,12 +102,12 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
             if (i < flameRowCount - 1)
             {
                 t = 0f;
-                while (t < flameRowInterval && boss.isBossLive) { boss.ShowPose(0f); SamplePlayer(); t += Time.deltaTime; yield return null; }
+                while (t < flameRowInterval && boss.isBossLive) { boss.ShowPose(0f); SamplePlayer(); t += TimeStop.Boss.deltaTime; yield return null; }
             }
         }
         // 마지막 줄 불길이 솟을 때까지 정지 (불길은 패턴이 끝난 뒤에도 유지)
         t = 0f;
-        while (t < flameWarnTime && boss.isBossLive) { boss.ShowPose(0f); t += Time.deltaTime; yield return null; }
+        while (t < flameWarnTime && boss.isBossLive) { boss.ShowPose(0f); t += TimeStop.Boss.deltaTime; yield return null; }
         boss.holdStill = false;
     }
 
@@ -115,8 +115,8 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
     private void SlamHit(BossPattern boss)
     {
         Vector3 feet = boss.transform.position + Vector3.down * 2.5f;
-        SpriteFx.BossRoarWave(feet, flameSlamWave);
-        SpriteFx.BossDustBurst(feet, 1.6f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossRoarWave(feet, flameSlamWave);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(feet, 1.6f);
         CameraShake.Play(flameSlamShake, 0.25f);
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
     }
@@ -136,7 +136,7 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
         BossWarnLine warn = BossWarnLine.Create(start, dir, length, flameRowWidth, 0f, boss.GetComponent<SpriteRenderer>());
         warnings.Add(warn);
         float t = 0f;
-        while (t < flameRowTrackTime && boss.isBossLive && warn != null) { Aim(); warn.Set(start, dir, length); t += Time.deltaTime; yield return null; }
+        while (t < flameRowTrackTime && boss.isBossLive && warn != null) { Aim(); warn.Set(start, dir, length); t += TimeStop.Boss.deltaTime; yield return null; }
         warnings.Remove(warn);
         if (warn != null) Destroy(warn.gameObject);
         onLock(dir, length);
@@ -289,7 +289,7 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
         BossWarnLine warn = BossWarnLine.Create(start, dir, length, flameRowWidth, flameWarnTime, boss.GetComponent<SpriteRenderer>());   // 케스킹 돌진과 같은 화살표 예고
         warnings.Add(warn);
         float t = 0f;
-        while (t < flameWarnTime && boss.isBossLive) { t += Time.deltaTime; yield return null; }
+        while (t < flameWarnTime && boss.isBossLive) { t += TimeStop.Boss.deltaTime; yield return null; }
         warnings.Remove(warn);
         if (warn != null) Destroy(warn.gameObject);
         if (!boss.isBossLive) yield break;
@@ -312,12 +312,12 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
         return BossLaserPattern.InLine(point, start, dir, length, flameRowWidth * 0.5f);
     }
 
-    private static float GameClock => Time.time;
+    private static float GameClock => TimeStop.Boss.time;
 
     // 불길 유지·도트 피해 (게임 시간 기준, 일시정지 중 멈춤)
     private void Update()
     {
-        flameClock += Time.deltaTime;
+        flameClock += TimeStop.Boss.deltaTime;
         Prune();
         for (int i = flames.Count - 1; i >= 0; i--)
         {

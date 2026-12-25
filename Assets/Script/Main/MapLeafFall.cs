@@ -112,7 +112,9 @@ public class MapLeafFall : MonoBehaviour
     private void LateUpdate()
     {
         if (leaves == null) return;
-        float dt = Time.deltaTime;                             // 레벨업 등으로 멈추면 같이 멈춤
+        if (TimeStop.World.scale <= 0f) return;                // 시간 정지: 떨어지던 자리에 그대로
+        float dt = TimeStop.World.deltaTime;                   // 레벨업 등으로 멈추면 같이 멈춤
+        float now = TimeStop.World.time;
         Rect v = View(1.5f);
         bool night = DayNightCycle.IsNight;                    // 밤: 떠 있는 잎은 그대로 흘러가고 새 잎은 들어오지 않음, 아침이 되면 다시
         foreach (Leaf leaf in leaves)
@@ -120,8 +122,8 @@ public class MapLeafFall : MonoBehaviour
             if (leaf.resting)
             {
                 if (night) continue;
-                if (leaf.wakeAt <= 0f) leaf.wakeAt = Time.time + Random.Range(0f, rc.mapLeafResumeSpread);
-                if (Time.time < leaf.wakeAt) continue;
+                if (leaf.wakeAt <= 0f) leaf.wakeAt = now + Random.Range(0f, rc.mapLeafResumeSpread);
+                if (now < leaf.wakeAt) continue;
                 leaf.resting = false;
                 leaf.wakeAt = 0f;
                 leaf.r.enabled = true;

@@ -142,7 +142,7 @@ public class NightDefense : MonoBehaviour
         int day = DayNightCycle.Instance != null ? DayNightCycle.Instance.DayCount : 1;
         UpdateBossUnits(day);
         UpdateSpawnPhase(day);
-        FeintNight.Tick(Time.deltaTime);                     // 지옥 양동 작전: 시야 밖 추격 몬스터
+        if (!TimeStop.Active) FeintNight.Tick(Time.deltaTime);                     // 지옥 양동 작전: 시야 밖 추격 몬스터
     }
 
     // ---------------------------------------------------------------
@@ -186,11 +186,11 @@ public class NightDefense : MonoBehaviour
         float timeLeft = Mathf.Max(0f, config.nightDuration - nightElapsed);
         bool mustRush = remaining > timeLeft / Mathf.Max(0.01f, interval * config.phaseIntervalMul.z);   // 남은 수를 러시로만 겨우 낼 수 있음 → 러시 고정
 
-        phaseLeft -= Time.deltaTime;
+        phaseLeft -= TimeStop.Mob.deltaTime;
         if (mustRush && Phase != SpawnPhase.Rush) SetPhase(SpawnPhase.Rush);
         else if (!mustRush && phaseLeft <= 0f) SetPhase(NextPhase(interval));
 
-        spawnTimer += Time.deltaTime;
+        spawnTimer += TimeStop.Mob.deltaTime;
         if (spawnTimer >= interval * PhaseMul(Phase))
         {
             spawnTimer = 0f;
@@ -287,7 +287,7 @@ public class NightDefense : MonoBehaviour
 
     private void UpdateBossUnits(int day)
     {
-        nightElapsed += Time.deltaTime;
+        nightElapsed += TimeStop.Mob.deltaTime;
         float deadline = BossDeadline;
         while (bossTimes.Count > 0 && (nightElapsed >= bossTimes[0] || nightElapsed >= deadline))   // 마감이 지나면 남은 대장 즉시
         {

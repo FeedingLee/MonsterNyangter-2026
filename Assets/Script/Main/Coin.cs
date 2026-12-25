@@ -162,7 +162,7 @@ public class Coin : MonoBehaviour
         if (!GameManager.instance.isLive)
             return;
 
-        float delta = Time.deltaTime;
+        float delta = picked ? Time.deltaTime : TimeStop.World.deltaTime;   // 바닥의 코인은 시간 정지 중 멈춤 (줍는 것은 그대로)
         age += delta;
 
         if (fadeTime >= 0f)

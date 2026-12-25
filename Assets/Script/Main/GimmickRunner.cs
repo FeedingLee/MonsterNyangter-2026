@@ -16,6 +16,7 @@ public class GimmickRunner : MonoBehaviour
         {
             instance = new GameObject("Gimmick Runner").AddComponent<GimmickRunner>();
             instance.gameObject.AddComponent<RewindCard>();
+            instance.gameObject.AddComponent<TimeStop>();
         }
     }
 

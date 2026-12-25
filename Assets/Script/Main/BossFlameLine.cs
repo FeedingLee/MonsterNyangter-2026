@@ -113,7 +113,7 @@ public class BossFlameLine : MonoBehaviour
 
     private void Update()
     {
-        time += Time.deltaTime;
+        time += TimeStop.Boss.deltaTime;
         if (time >= life) { Destroy(gameObject); return; }
         Apply();
     }

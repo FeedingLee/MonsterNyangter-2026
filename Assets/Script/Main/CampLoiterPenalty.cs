@@ -178,7 +178,7 @@ public class CampLoiterPenalty : MonoBehaviour
         running = DayNightCycle.ShopAvailable && gm.isLive;   // 낮 (게임 진행 중)
         if (!running) return;
 
-        float dt = Time.deltaTime;
+        float dt = TimeStop.Mob.deltaTime;
         inZone = Zone.Contains(pos);
         exempt = UpgradeShop.PlayerInRange;                    // 상점 이용 거리 안은 예외
         bool counting = inZone && !exempt;
@@ -208,14 +208,14 @@ public class CampLoiterPenalty : MonoBehaviour
             Release();
             return;
         }
-        if (Time.time >= nextScan)
+        if (TimeStop.Mob.time >= nextScan)
         {
-            nextScan = Time.time + 0.2f;
+            nextScan = TimeStop.Mob.time + 0.2f;
             ScanEyes();
         }
-        if (Time.time >= nextTeleport)
+        if (TimeStop.Mob.time >= nextTeleport)
         {
-            nextTeleport = Time.time + rc.penaltyTeleportInterval;
+            nextTeleport = TimeStop.Mob.time + rc.penaltyTeleportInterval;
             TeleportAhead(pos);
         }
     }
@@ -238,9 +238,9 @@ public class CampLoiterPenalty : MonoBehaviour
             SpriteRenderer body = e.GetComponent<SpriteRenderer>();
             if (body == null) continue;
             Bounds b = body.bounds;
-            float bob = Mathf.Sin(Time.time * rc.penaltyEyeBobSpeed + kv.Value.phase) * rc.penaltyEyeBob;   // 머리 위에서 살짝 떠다님
+            float bob = Mathf.Sin(TimeStop.Mob.time * rc.penaltyEyeBobSpeed + kv.Value.phase) * rc.penaltyEyeBob;   // 머리 위에서 살짝 떠다님
             eye.transform.position = new Vector3(b.center.x, b.max.y + rc.penaltyEyeOffsetY + bob, 0f);
-            eye.sprite = EyeFrame(Time.time - kv.Value.born);
+            eye.sprite = EyeFrame(TimeStop.Mob.time - kv.Value.born);
         }
         foreach (Enemy e in removeList) eyes.Remove(e);
     }
@@ -251,7 +251,7 @@ public class CampLoiterPenalty : MonoBehaviour
         gauge = rc.penaltyStartGauge;
         stage++;
         accum = 0f;
-        nextTeleport = Time.time + rc.penaltyTeleportInterval;
+        nextTeleport = TimeStop.Mob.time + rc.penaltyTeleportInterval;
         if (AudioManager.instance != null) AudioManager.instance.PlayClip(rc.penaltySound);
         ScanEyes();
     }
@@ -309,7 +309,7 @@ public class CampLoiterPenalty : MonoBehaviour
             eye.color = Color.Lerp(Color.white, rc.penaltyEyeStackColor, k);
             eye.sortingLayerName = rc.penaltyEyeSortingLayer;   // 다른 몬스터에 가려지지 않게
             eye.sortingOrder = 50;
-            eyes[e] = new Eye { r = eye, born = Time.time, phase = Random.Range(0f, 6.28f) };
+            eyes[e] = new Eye { r = eye, born = TimeStop.Mob.time, phase = Random.Range(0f, 6.28f) };
         }
     }
 

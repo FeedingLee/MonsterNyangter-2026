@@ -29,9 +29,19 @@ public class BossBullet : MonoBehaviour
     public void Init(float damage, Vector3 dir, int index)
     {
         this.damage = damage;
-        rb.linearVelocity = dir;
+        velocity = dir;
 
         anim.runtimeAnimatorController = animCon[index];
+        RefreshStop();
+    }
+
+    private Vector2 velocity;                       // 원래 날아가는 속도
+
+    // 시간 정지로 느려진 배율(TimeStop.Boss)을 곱함 (쏠 때, 느려지기 시작하거나 제 속도로 돌아올 때)
+    public void RefreshStop()
+    {
+        rb.linearVelocity = velocity * TimeStop.Boss.scale;
+        anim.speed = TimeStop.Boss.scale;
     }
 
     // 벽이나 기타 오브젝트에 부딪힐 경우 파괴되는 코드
@@ -88,7 +98,7 @@ public class BossBullet : MonoBehaviour
     private IEnumerator ResetBullet()
     {
         // 보스 발사체가 필드에 남아있을경우 비활성화
-        yield return new WaitForSeconds(10.0f);
+        yield return TimeStop.Boss.Wait(10.0f);
         gameObject.SetActive(false);
     }
 }

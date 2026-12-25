@@ -99,7 +99,7 @@ public static class MiniBossFx
 
         smoke.Play();
         embers.Play();
-        Object.Destroy(root, duration + 1.5f);
+        ClockParticles.Attach(root, TimeStop.Mob, duration + 1.5f);   // 시간 정지면 등장 연출도 함께 멈춤
         return root;
     }
 

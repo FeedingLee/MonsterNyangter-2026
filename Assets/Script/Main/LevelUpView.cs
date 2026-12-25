@@ -499,6 +499,14 @@ public class LevelUpView : MonoBehaviour
                 return "처치한 적이 날아가\n다른 적을 맞힙니다\n맞히는 수 " + StepsInt(c.launchHits, level, "", "") + "마리\n날아가는 거리 " + Steps(c.launchDistance, level, "", "", 1f);
             case ItemData.ItemType.Rewind:
                 return "쓰러지는 순간\n" + c.rewindSeconds.ToString("0.#") + "초 전으로 되돌아갑니다\n" + Note("한 판에 1회");
+            case ItemData.ItemType.TimeStop:
+                List<string> times = new List<string>();
+                for (int i = 0; i < c.timeStopDuration.Length; i++)
+                {
+                    string v = i == c.timeStopDuration.Length - 1 ? "완성" : c.timeStopDuration[i].ToString("0.#") + (i == c.timeStopDuration.Length - 2 ? "초" : "");
+                    times.Add(i == level ? Accent(v) : v);
+                }
+                return c.timeStopInterval.ToString("0.#") + "초마다 시간이 멈춥니다\n멈춘 적에게 준 피해는\n시간이 흐를 때 터집니다\n" + string.Join("→", times);
             default:
                 return null;
         }

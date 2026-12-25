@@ -59,11 +59,11 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
         anim.SetTrigger("BossFire");
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
         CameraShake.Play(0.2f, 0.35f);
-        SpriteFx.BossDustBurst(Feet(boss), 1.2f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(Feet(boss), 1.2f);
         float roar = 0f;
         while (roar < stompRoarTime && boss.isBossLive)
         {
-            roar += Time.deltaTime;
+            roar += TimeStop.Boss.deltaTime;
             if (hold) boss.ShowPose(5f);                     // 귀를 세우며 포효 (사이 그림을 지나 자세를 잡음)
             yield return null;
         }
@@ -74,14 +74,14 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
             // (제자리에서 빠르게 발을 구르면 떼쓰는 것처럼, 머리만 움직이면 입을 여닫는 것처럼 보임)
             int every = Mathf.Max(1, stompSlamEvery);
             if (hold && i % every == 0 && i + every < count) boss.SlamAt(stompSpawnInterval * every, stompSlamHeight, () => SlamHit(boss));
-            SpriteFx.BossStepDust(Feet(boss) + Vector3.right * (i % 2 == 0 ? -1.2f : 1.2f), 1.2f, i % 2 == 1);
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(Feet(boss) + Vector3.right * (i % 2 == 0 ? -1.2f : 1.2f), 1.2f, i % 2 == 1);
             CameraShake.Play(stompStepShake, 0.1f);
             if (!hold && i % 2 == 0) AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
             StartCoroutine(Stomp(NextPoint(), boss));
             float wait = 0f;
             while (i + 1 < count && wait < stompSpawnInterval && boss.isBossLive)
             {
-                wait += Time.deltaTime;
+                wait += TimeStop.Boss.deltaTime;
                 if (hold) boss.ShowPose(i < every ? 5f : 0f);   // 첫 찍기 전까지는 포효 자세, 그 뒤로는 머리를 낮춘 자세
                 yield return null;
             }
@@ -89,7 +89,7 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
         float tail = 0f;
         while (tail < stompDelay && boss.isBossLive)
         {
-            tail += Time.deltaTime;
+            tail += TimeStop.Boss.deltaTime;
             // 자세 지정을 멈추면 보스가 알아서 서 있는 그림까지 되돌아감
             yield return null;
         }
@@ -98,8 +98,8 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
     // 땅을 찍는 순간: 파동 + 먼지 + 흔들림 + 쿵 소리
     private void SlamHit(BossPattern boss)
     {
-        SpriteFx.BossRoarWave(Feet(boss), stompWaveSize);
-        SpriteFx.BossDustBurst(Feet(boss), 1.2f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossRoarWave(Feet(boss), stompWaveSize);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(Feet(boss), 1.2f);
         CameraShake.Play(stompSlamShake, 0.18f);
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
     }
@@ -114,6 +114,7 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
         SpriteRenderer fill = null;
         if (warning != null)
         {
+            TimeStop.Follow(warning, TimeStop.Boss);
             marks.Add(warning);                              // 고리는 폭발 뒤 서서히 사라지고 스스로 지워짐
             BossDepthSort.Attach(warning, true);             // 보스와 겹치면 보스 아래에
             SpriteRenderer ring = warning.GetComponent<SpriteRenderer>();
@@ -129,7 +130,7 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
         float wait = 0f;
         while (wait < stompDelay && boss.isBossLive)
         {
-            wait += Time.deltaTime;
+            wait += TimeStop.Boss.deltaTime;
             if (fill != null)
             {
                 float k = Mathf.Clamp01(wait / Mathf.Max(0.01f, stompDelay));
@@ -163,7 +164,7 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
         float dx = (p.x - c.x) / Mathf.Max(0.0001f, stompRadius), dy = (p.y - c.y) / Mathf.Max(0.0001f, ry);
         return dx * dx + dy * dy <= 1f;
     }
-    private static void AddMark(GameObject go) { if (go != null) marks.Add(go); }
+    private static void AddMark(GameObject go) { if (go != null) marks.Add(go); TimeStop.Follow(go, TimeStop.Boss); }
     // 보스와 겹칠 때 앞뒤 정렬까지 (flat: 바닥에 깔린 그림, baseOffset: 그림이 땅에 닿는 높이)
     private static void AddMark(GameObject go, bool flat, float baseOffset) { AddMark(go); BossDepthSort.Attach(go, flat, baseOffset); }
     private static Vector3 Feet(BossPattern boss) => boss.transform.position + new Vector3(0f, -2.5f, 0f);
@@ -217,5 +218,5 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
         return p;
     }
 
-    private static IEnumerator Wait(float time, BossPattern boss) { float t = 0f; while (t < time && boss.isBossLive) { t += Time.deltaTime; yield return null; } }
+    private static IEnumerator Wait(float time, BossPattern boss) { float t = 0f; while (t < time && boss.isBossLive) { t += TimeStop.Boss.deltaTime; yield return null; } }
 }

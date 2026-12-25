@@ -29,7 +29,7 @@ public class TurretProjectile : MonoBehaviour
         p.type = t;
         p.cfg = cfg;
         p.from = from;
-        p.start = Time.time;
+        p.start = TimeStop.Mob.time;
         p.sr = go.AddComponent<SpriteRenderer>();
         p.sr.sortingLayerName = cfg.sortingLayer;
         p.sr.sortingOrder = 10;
@@ -89,7 +89,7 @@ public class TurretProjectile : MonoBehaviour
     {
         Sprite[] f = type.projectile;
         if (f == null || f.Length < 2) return;
-        int i = Mathf.FloorToInt((Time.time - start) * cfg.fxFps) % f.Length;
+        int i = Mathf.FloorToInt((TimeStop.Mob.time - start) * cfg.fxFps) % f.Length;
         if (f[i] != null) sr.sprite = f[i];
     }
 
@@ -100,7 +100,7 @@ public class TurretProjectile : MonoBehaviour
         if (target != null) to = target.transform.position;
         Vector2 pos = transform.position;
         Vector2 d = to - pos;
-        float step = type.projectileSpeed * Time.deltaTime;
+        float step = type.projectileSpeed * TimeStop.Mob.deltaTime;
         if (d.magnitude <= Mathf.Max(step, HitRadius * 0.5f))
         {
             if (target != null)
@@ -118,7 +118,7 @@ public class TurretProjectile : MonoBehaviour
     // 발리스타: 사거리 끝까지 일직선, 맞은 적마다 한 번씩 (무한 관통)
     private void UpdateBolt()
     {
-        float step = type.projectileSpeed * Time.deltaTime;
+        float step = type.projectileSpeed * TimeStop.Mob.deltaTime;
         transform.position += (Vector3)(dir * step);
         travel -= step;
         Vector2 pos = transform.position;
@@ -136,7 +136,7 @@ public class TurretProjectile : MonoBehaviour
     // 끈적이·화룡포: 포물선으로 날아가 착지
     private void UpdateArc()
     {
-        float k = Mathf.Clamp01((Time.time - start) / Mathf.Max(0.01f, duration));
+        float k = Mathf.Clamp01((TimeStop.Mob.time - start) / Mathf.Max(0.01f, duration));
         float height = Mathf.Max(1f, Vector2.Distance(from, to) * 0.35f);
         Vector2 p = Vector2.Lerp(from, to, k) + Vector2.up * height * 4f * k * (1f - k);
         Vector2 vel = (to - from) + Vector2.up * height * 4f * (1f - 2f * k);
@@ -202,13 +202,13 @@ public class TurretFxPlayer : MonoBehaviour
 
     public void Play(SpriteRenderer renderer, Sprite[] f, float framesPerSecond, float loopTime)
     {
-        r = renderer; frames = f; fps = framesPerSecond; loop = loopTime; start = Time.time;
+        r = renderer; frames = f; fps = framesPerSecond; loop = loopTime; start = TimeStop.Mob.time;
         r.sprite = f[0];
     }
 
     private void Update()
     {
-        float t = Time.time - start;
+        float t = TimeStop.Mob.time - start;
         int i = Mathf.FloorToInt(t * fps);
         if (loop <= 0f)
         {
@@ -238,7 +238,7 @@ public class SlowField : MonoBehaviour
         SlowField f = go.AddComponent<SlowField>();
         f.cfg = cfg;
         f.type = t;
-        f.start = Time.time;
+        f.start = TimeStop.Mob.time;
         f.r = go.AddComponent<SpriteRenderer>();
         f.r.sortingLayerName = "ForeGround";
         f.r.sortingOrder = 4;                                // 땅 타일 위, 캐릭터 아래
@@ -249,7 +249,7 @@ public class SlowField : MonoBehaviour
 
     private void Update()
     {
-        float t = Time.time - start;
+        float t = TimeStop.Mob.time - start;
         Sprite[] g = type.groundFx;
         if (g != null && g.Length >= 3)
             r.sprite = t < 0.25f ? g[0] : t < cfg.slowTime - 0.4f ? g[1] : g[2];   // 퍼짐 / 유지 / 사라짐

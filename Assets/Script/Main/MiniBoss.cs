@@ -57,7 +57,7 @@ public class MiniBoss : MonoBehaviour
     // 마비 두꺼비: 이동만 멈춤
     public void Stun(float seconds)
     {
-        stunUntil = Mathf.Max(stunUntil, Time.time + seconds);
+        stunUntil = Mathf.Max(stunUntil, TimeStop.MiniBoss.time + seconds);
     }
 
     private readonly List<Enemy> summoned = new List<Enemy>();
@@ -158,10 +158,10 @@ public class MiniBoss : MonoBehaviour
         boss.speed = monsterSpeed * data.speedMul * c.speedBoost;
         boss.player = GameManager.instance.player.transform;
         boss.IsLive = true;
-        boss.nextAction = Time.time + c.chargeInterval * Random.Range(0.6f, 1f);
+        boss.nextAction = TimeStop.MiniBoss.time + c.chargeInterval * Random.Range(0.6f, 1f);
         if (data.kind == MiniBossConfig.Kind.Beetle)
         {
-            boss.nextAction = Time.time + c.summonInterval * 0.5f;
+            boss.nextAction = TimeStop.MiniBoss.time + c.summonInterval * 0.5f;
         }
 
         // 메인 보스와는 서로 밀지 않음
@@ -232,7 +232,7 @@ public class MiniBoss : MonoBehaviour
             currentFrames = frames;
             animTime = 0f;
         }
-        animTime += Time.deltaTime * speedMul;
+        animTime += TimeStop.MiniBoss.deltaTime * speedMul;
         int index = Mathf.FloorToInt(animTime * config.animFps * Mathf.Max(0.1f, Data.animSpeed));
         index = loop ? index % frames.Length : Mathf.Min(index, frames.Length - 1);
         sr.sprite = frames[index];
@@ -268,7 +268,7 @@ public class MiniBoss : MonoBehaviour
             return;
         IsLive = false;                                      // 숨는 동안 공격·이동·피격 없음
         Alive.Remove(this);                                  // 위치 표시·대형 계산에서 빠짐
-        hideStart = Time.time;
+        hideStart = TimeStop.MiniBoss.time;
         hideDuration = Mathf.Max(0.01f, duration);
         hideFrom = transform.position;
         hideSink = sink;
@@ -283,7 +283,7 @@ public class MiniBoss : MonoBehaviour
 
     private void UpdateHide()
     {
-        float k = Mathf.Clamp01((Time.time - hideStart) / hideDuration);
+        float k = Mathf.Clamp01((TimeStop.MiniBoss.time - hideStart) / hideDuration);
         transform.position = hideFrom + Vector3.down * hideSink * k;   // 아래로 가라앉으며
         sr.color = new Color(Data.tint.r, Data.tint.g, Data.tint.b, 1f - k);   // 투명해짐
         if (k >= 1f)
@@ -313,7 +313,7 @@ public class MiniBoss : MonoBehaviour
         wallRide = false;
         knockVelocity = Vector2.zero;
         stunUntil = 0f;
-        nextAction = Time.time + config.chargeInterval * Random.Range(0.6f, 1f);
+        nextAction = TimeStop.MiniBoss.time + config.chargeInterval * Random.Range(0.6f, 1f);
         if (Data.kind == MiniBossConfig.Kind.Wasp && Group != null) Group.waspChasing = true;
         IsLive = true;
         if (!Alive.Contains(this)) Alive.Add(this);
@@ -357,7 +357,7 @@ public class MiniBoss : MonoBehaviour
             // 사망: 쓰러지는 프레임 후 서서히 사라짐
             Animate(Data.death, false);
             KeepDeathSize();
-            float t = Time.time - deathTime;
+            float t = TimeStop.MiniBoss.time - deathTime;
             float fade = Mathf.Clamp01((t - 0.6f) / 0.6f);
             sr.color = new Color(Data.tint.r, Data.tint.g, Data.tint.b, 1f - fade);
             ShowSummonCircle(false);
@@ -374,7 +374,7 @@ public class MiniBoss : MonoBehaviour
             return;
 
         Vector2 toPlayer = player.position - transform.position;
-        stateTime += Time.deltaTime;
+        stateTime += TimeStop.MiniBoss.deltaTime;
 
         sr.color = Data.tint;                                // 피격 표시는 흰 플래시 (HitFeedback)
         {
@@ -402,9 +402,9 @@ public class MiniBoss : MonoBehaviour
 
         // 걸을 때 발밑 먼지구름 (비드론 제외), 돌진 중에는 더 자주
         bool charging = state == State.Charge && config.chargeRunFrames;
-        if (Data.kind != MiniBossConfig.Kind.Wasp && (state == State.Chase || charging) && Time.time >= nextStepDust && Time.time >= stunUntil)
+        if (Data.kind != MiniBossConfig.Kind.Wasp && (state == State.Chase || charging) && TimeStop.MiniBoss.time >= nextStepDust && TimeStop.MiniBoss.time >= stunUntil)
         {
-            nextStepDust = Time.time + config.stepDustInterval * (charging ? 1f / Mathf.Max(1f, config.chargeRunAnimMul) : 1f) * Random.Range(0.8f, 1.2f);
+            nextStepDust = TimeStop.MiniBoss.time + config.stepDustInterval * (charging ? 1f / Mathf.Max(1f, config.chargeRunAnimMul) : 1f) * Random.Range(0.8f, 1.2f);
             SpriteFx.BossStepDust(transform.position + Vector3.right * Random.Range(-0.2f, 0.2f) * BodyWidth, BodyWidth * config.stepDustSize, sr.flipX);
         }
 
@@ -425,7 +425,7 @@ public class MiniBoss : MonoBehaviour
         if (walk == null || sr.sprite == null) return;
         float k = Mathf.Clamp(walk.rect.width / Mathf.Max(1f, sr.sprite.rect.width), 1f, 1.4f);
         float target = baseScale * k;
-        float s = Mathf.MoveTowards(transform.localScale.x, target, baseScale * 4f * Time.deltaTime);
+        float s = Mathf.MoveTowards(transform.localScale.x, target, baseScale * 4f * TimeStop.MiniBoss.deltaTime);
         transform.localScale = new Vector3(s, s, 1f);
     }
     private float nextDebris;
@@ -461,7 +461,7 @@ public class MiniBoss : MonoBehaviour
             }
             Vector2 toTarget = CampZone.Steer(position, player.position, false, true) - position;   // 텐트 울타리는 돌아서 (큰 몸 길)
             Vector2 chase = toTarget.sqrMagnitude > 0.01f ? toTarget.normalized * speed : Vector2.zero;
-            rb.MovePosition(CampZone.SlideAround(position, (chase + Separation()) * Time.fixedDeltaTime, CampRadius));   // 울타리를 따라 미끄러짐
+            rb.MovePosition(CampZone.SlideAround(position, (chase + Separation()) * TimeStop.MiniBoss.fixedDeltaTime, CampRadius));   // 울타리를 따라 미끄러짐
             rb.linearVelocity = Vector2.zero;
             return;
         }
@@ -470,11 +470,11 @@ public class MiniBoss : MonoBehaviour
         {
             // 원 대형: 무리의 중심(플레이어를 따라감) 둘레 자기 자리로
             Vector2 slot = Group.WaspSlot(FormationIndex);
-            rb.MovePosition(CampZone.SlideOutside(Vector2.MoveTowards(position, slot, Mathf.Max(speed * 2f, 6f) * Time.fixedDeltaTime), BodyRadius));   // 울타리 안으로 들어가지 않게
+            rb.MovePosition(CampZone.SlideOutside(Vector2.MoveTowards(position, slot, Mathf.Max(speed * 2f, 6f) * TimeStop.MiniBoss.fixedDeltaTime), BodyRadius));   // 울타리 안으로 들어가지 않게
             return;
         }
 
-        if (Time.time < stunUntil && state != State.Charge)
+        if (TimeStop.MiniBoss.time < stunUntil && state != State.Charge)
         {
             rb.linearVelocity = Vector2.zero;
             return;
@@ -484,10 +484,10 @@ public class MiniBoss : MonoBehaviour
         {
             case State.Chase:
                 Vector2 target = CampZone.Steer(position, Decoy.GetEnemyTarget(player.position), false, true);   // 텐트 울타리는 돌아서 (큰 몸 길)
-                step = (target - position).normalized * speed * Time.fixedDeltaTime;
+                step = (target - position).normalized * speed * TimeStop.MiniBoss.fixedDeltaTime;
                 break;
             case State.Charge:
-                float move = Mathf.Min(chargeLeft, baseMonsterSpeed * config.chargeSpeedMul * Time.fixedDeltaTime);
+                float move = Mathf.Min(chargeLeft, baseMonsterSpeed * config.chargeSpeedMul * TimeStop.MiniBoss.fixedDeltaTime);
                 step = chargeDir * move;
                 chargeLeft -= move;
                 break;
@@ -496,12 +496,12 @@ public class MiniBoss : MonoBehaviour
         // 중간보스끼리 겹치지 않게 (돌진 중 제외)
         if (state != State.Charge)
         {
-            step += Separation() * Time.fixedDeltaTime;
+            step += Separation() * TimeStop.MiniBoss.fixedDeltaTime;
         }
 
         // 넉백 (저항만큼 덜 밀리고 금방 멈춤)
-        step += knockVelocity * Time.fixedDeltaTime;
-        knockVelocity = Vector2.MoveTowards(knockVelocity, Vector2.zero, 30f * Time.fixedDeltaTime);
+        step += knockVelocity * TimeStop.MiniBoss.fixedDeltaTime;
+        knockVelocity = Vector2.MoveTowards(knockVelocity, Vector2.zero, 30f * TimeStop.MiniBoss.fixedDeltaTime);
 
         // 벽 타기 돌진: 울타리 모서리를 돌아 플레이어가 보이면 그 순간 한 번만 플레이어 쪽으로 다시 겨눔
         if (state == State.Charge && wallRide && !CampZone.LineBlocked(position, player.position, config.chargeLosMargin))
@@ -577,7 +577,7 @@ public class MiniBoss : MonoBehaviour
         switch (state)
         {
             case State.Chase:
-                if (Time.time >= nextAction)
+                if (TimeStop.MiniBoss.time >= nextAction)
                 {
                     // 돌진 예약: 울타리에 가려 있으면 돌아 들어가며 시야가 트이길 기다림 (다른 행동으로 넘어가지 않음)
                     Vector2 pos = transform.position;
@@ -585,8 +585,8 @@ public class MiniBoss : MonoBehaviour
                     cornerCharge = false;
                     if (CampZone.LineBlocked(pos, target, config.chargeLosMargin))
                     {
-                        if (blockedSince < 0f) blockedSince = Time.time;
-                        if (!chainCharge && Time.time - blockedSince < config.chargeBlockedWait) break;   // 모서리 돌진을 잇는 중이면 기다리지 않고 다음 모서리로
+                        if (blockedSince < 0f) blockedSince = TimeStop.MiniBoss.time;
+                        if (!chainCharge && TimeStop.MiniBoss.time - blockedSince < config.chargeBlockedWait) break;   // 모서리 돌진을 잇는 중이면 기다리지 않고 다음 모서리로
                         // 오래 가려져 있으면 플레이어가 보이는 모서리로 질러가는 돌진
                         if (!CampZone.ChargeCorner(pos, target, config.chargeCornerMargin, out Vector2 corner)) break;
                         cornerCharge = true;
@@ -630,9 +630,9 @@ public class MiniBoss : MonoBehaviour
                 }
                 break;
             case State.Charge:
-                if (Time.time >= nextDebris)
+                if (TimeStop.MiniBoss.time >= nextDebris)
                 {
-                    nextDebris = Time.time + config.chargeDebrisInterval;
+                    nextDebris = TimeStop.MiniBoss.time + config.chargeDebrisInterval;
                     SpriteFx.BossDebris(transform.position, chargeDir, BodyWidth * 0.55f);   // 돌진하며 작은 파편이 튐
                 }
                 // 벽에 막혀 거리가 안 줄어도 일정 시간이 지나면 끝
@@ -645,7 +645,7 @@ public class MiniBoss : MonoBehaviour
                     stateTime = 0f;
                     // 모서리 돌진은 이동일 뿐: 쿨타임 없이 바로 다음 돌진 판단 (보이면 짧은 예고 후 돌진)
                     chainCharge = cornerCharge;
-                    nextAction = cornerCharge ? Time.time : Time.time + config.chargeInterval;
+                    nextAction = cornerCharge ? TimeStop.MiniBoss.time : TimeStop.MiniBoss.time + config.chargeInterval;
                     cornerCharge = false;
                     wallRide = false;
                 }
@@ -803,9 +803,9 @@ public class MiniBoss : MonoBehaviour
     // ---------------------------------------------------------------
     private void UpdateBeetle()
     {
-        if (Time.time >= nextRally)
+        if (TimeStop.MiniBoss.time >= nextRally)
         {
-            nextRally = Time.time + 0.5f;
+            nextRally = TimeStop.MiniBoss.time + 0.5f;
             float r2 = config.rallyRadius * config.rallyRadius;
             foreach (Enemy enemy in FindObjectsOfType<Enemy>())
             {
@@ -821,7 +821,7 @@ public class MiniBoss : MonoBehaviour
         {
             case State.Chase:
                 // 보스전 진입 후에는 추가 소환 안 함
-                if (Time.time >= nextAction && !GameManager.instance.isBossSpawn)
+                if (TimeStop.MiniBoss.time >= nextAction && !GameManager.instance.isBossSpawn)
                 {
                     state = State.Summon;
                     stateTime = 0f;
@@ -841,7 +841,7 @@ public class MiniBoss : MonoBehaviour
                     Summon();
                     state = State.Chase;
                     stateTime = 0f;
-                    nextAction = Time.time + config.summonInterval;
+                    nextAction = TimeStop.MiniBoss.time + config.summonInterval;
                 }
                 break;
         }
@@ -906,11 +906,19 @@ public class MiniBoss : MonoBehaviour
                 return;
         }
 
+        // 시간 정지 중에는 새 몬스터가 나오지 않으므로, 시전만 끝내고 풀리는 순간 나오게 함
+        Vector2[] spots = summonSpots.ToArray();
+        if (TimeStop.Active) TimeStop.OnRelease(() => { if (this != null && IsLive) SpawnSummoned(spots); });
+        else SpawnSummoned(spots);
+    }
+
+    private void SpawnSummoned(Vector2[] spots)
+    {
         int index = GameManager.instance.pool.prefabs.Length > 0 ? 0 : -1;
-        for (int i = 0; i < summonSpots.Count && summoned.Count < config.summonMax; i++)
+        for (int i = 0; i < spots.Length && summoned.Count < config.summonMax; i++)
         {
             GameObject go = GameManager.instance.pool.Get(index);
-            go.transform.position = summonSpots[i];
+            go.transform.position = spots[i];
             Enemy enemy = go.GetComponent<Enemy>();
             SpawnData data = new SpawnData
             {
@@ -949,8 +957,8 @@ public class MiniBoss : MonoBehaviour
     public void TakeDamage(float damage, float knockChance)
     {
         GimmickCatalog c = GimmickCatalog.Instance;
-        bool knock = knockChance > 0f && Time.time >= nextKnockTime && Random.value < knockChance * c.miniBossKnockbackMul;
-        if (knock) nextKnockTime = Time.time + c.knockbackCooldown;
+        bool knock = knockChance > 0f && !TimeStop.Active && TimeStop.MiniBoss.time >= nextKnockTime && Random.value < knockChance * c.miniBossKnockbackMul;
+        if (knock) nextKnockTime = TimeStop.MiniBoss.time + c.knockbackCooldown;
         TakeDamage(damage, knock);
     }
 
@@ -958,6 +966,7 @@ public class MiniBoss : MonoBehaviour
     {
         if (!IsLive || damage <= 0f)
             return;
+        TimeStop.NotStored();                                // 시간 정지 중에도 움직이므로 바로 입음 (넉백은 없음)
 
         Health -= damage;
         DamageNumber.Add(sr, damage);
@@ -1001,7 +1010,7 @@ public class MiniBoss : MonoBehaviour
     {
         IsLive = false;
         GimmickCards.OnEnemyKilled();                        // 생명의 일격 처치 수
-        deathTime = Time.time;
+        deathTime = TimeStop.MiniBoss.time;
         col.enabled = false;
         rb.simulated = false;
         ShowChargeLine(false);

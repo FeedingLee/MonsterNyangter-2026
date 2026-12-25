@@ -274,13 +274,13 @@ public class MiniBossDirector : MonoBehaviour
         if (s.kind == MiniBossConfig.Kind.Wasp && config.waspFollowBeforeSpawn)
         {
             // 말벌: 등장 확정 직전까지 원 중심이 플레이어를 따라가고, 이펙트도 자기 자리를 따라감
-            float followEnd = Time.time + Mathf.Max(0f, config.spawnFxTime - config.waspSpawnLockTime);
-            float spawnTime = Time.time + config.spawnFxTime;
-            while (Time.time < spawnTime)
+            float followEnd = TimeStop.Mob.time + Mathf.Max(0f, config.spawnFxTime - config.waspSpawnLockTime);
+            float spawnTime = TimeStop.Mob.time + config.spawnFxTime;
+            while (TimeStop.Mob.time < spawnTime)
             {
                 if (GameManager.instance == null)
                     yield break;
-                if (Time.time < followEnd)
+                if (TimeStop.Mob.time < followEnd)
                     group.waspCenter = GameManager.instance.player.transform.position;
                 if (portal != null)
                     portal.transform.position = group.WaspSlot(index);
@@ -289,7 +289,7 @@ public class MiniBossDirector : MonoBehaviour
         }
         else
         {
-            yield return new WaitForSeconds(config.spawnFxTime);
+            yield return TimeStop.Mob.Wait(config.spawnFxTime);
         }
 
         if (GameManager.instance == null)
@@ -313,13 +313,13 @@ public class MiniBossDirector : MonoBehaviour
         {
             if (g.species.kind != MiniBossConfig.Kind.Wasp)
                 continue;
-            g.waspCenter = Vector2.MoveTowards(g.waspCenter, playerPos, config.waspCenterFollowSpeed * Time.deltaTime);   // 0이면 등장 위치 고정
-            g.waspRadius = Mathf.Max(config.waspMinRadius, g.waspRadius - config.waspShrinkSpeed * Time.deltaTime);
+            g.waspCenter = Vector2.MoveTowards(g.waspCenter, playerPos, config.waspCenterFollowSpeed * TimeStop.MiniBoss.deltaTime);   // 0이면 등장 위치 고정
+            g.waspRadius = Mathf.Max(config.waspMinRadius, g.waspRadius - config.waspShrinkSpeed * TimeStop.MiniBoss.deltaTime);
             if (!g.waspChasing && g.waspRadius <= config.waspChaseRadius)
             {
                 g.waspChasing = true;                            // 거의 다 조였으면 원 대형을 풀고 각자 추적 (서로 겹치지 않게)
             }
-            g.waspAngle += config.waspSpinSpeed * Time.deltaTime;
+            g.waspAngle += config.waspSpinSpeed * TimeStop.MiniBoss.deltaTime;
         }
     }
 

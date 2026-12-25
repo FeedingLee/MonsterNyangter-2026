@@ -190,6 +190,13 @@ public class StatPanel : MonoBehaviour
         slotIcon.sprite = stored;
         slotIcon.enabled = stored != null;
         slotLabel.text = stored != null ? "사용 [" + config.useItemKey + "]" : "빈 슬롯";
+        slotIcon.color = Color.white;
+        if (ExtraCards.Stored == ItemData.ItemType.TimeStop && !TimeStop.Ready)
+        {
+            // 완성한 「시간 정지」: 못 쓰는 동안 아이콘을 어둡게, 남은 쿨타임 표시
+            slotIcon.color = new Color(0.45f, 0.45f, 0.45f, 1f);
+            slotLabel.text = TimeStop.Active ? "정지 중" : TimeStop.CooldownLeft > 0f ? Mathf.CeilToInt(TimeStop.CooldownLeft) + "초" : TimeStop.Blocked ? "봉인 중" : slotLabel.text;
+        }
         slotLabel.color = stored != null ? Color.white : new Color(1f, 1f, 1f, 0.6f);
 
         // 비어 있으면 슬롯 틀을 투명하게 (게임 화면을 가리지 않도록)

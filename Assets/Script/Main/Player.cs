@@ -204,6 +204,9 @@ public class Player : MonoBehaviour
             if (!GameManager.instance.isLive)
                 return;
 
+            if (collision.gameObject.TryGetComponent(out Enemy enemy) && enemy.Stopped)   // 시간 정지로 멈춘 몬스터는 닿아도 피해 없음
+                return;
+
             if (IsInvincible)                 // 회피 무적 중에는 피해, 피격음, 피격 애니메이션 없음
                 return;
 
@@ -211,7 +214,7 @@ public class Player : MonoBehaviour
                 return;
 
             // 밤에 강화된 몬스터는 더 아프게 (보스는 강화 없음)
-            float contactScale = collision.gameObject.TryGetComponent(out Enemy enemy) ? enemy.ContactDamageScale : 1f;
+            float contactScale = enemy != null ? enemy.ContactDamageScale : 1f;
             if (collision.gameObject.TryGetComponent(out MiniBoss miniBoss))
             {
                 contactScale = miniBoss.ContactDamageScale;
@@ -252,6 +255,7 @@ public class Player : MonoBehaviour
             return;
 
         isDead = true;
+        TimeStop.Cancel();                                   // 시간 정지 중 쓰러짐: 쌓인 피해를 버리고 바로 풀기
         RewindCard.Stop();                                   // 되감는 중 기지 함락·포기: 되감기를 끝내고 쓰러짐
         gameObject.GetComponent<CapsuleCollider2D>().enabled = false;
         anim.ResetTrigger("Damage");

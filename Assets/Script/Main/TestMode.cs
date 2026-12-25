@@ -533,6 +533,8 @@ public class TestMode : MonoBehaviour
                 if (GUILayout.Button(card.data.itemName + " (" + card.level + "/" + card.data.damages.Length + ")")) card.OnClick();
             }
         }
+        GUI.enabled = live && !TimeStop.Active;
+        if (GUILayout.Button("시간 정지 즉시 발동")) TimeStop.CastForTest();   // 지금 단계의 시간만큼 (카드가 없으면 완성 시간)
         GUI.enabled = live && LevelUp.instance != null && LevelUp.instance.LevelUpFinish;
         if (GUILayout.Button("전투 기믹 카드 초기화", danger)) GimmickCards.ResetOwned();   // 모두 0단계로 (효과·4종 제한도 처음 상태)
         GUI.enabled = true;

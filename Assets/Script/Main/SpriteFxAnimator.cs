@@ -13,6 +13,7 @@ public class SpriteFxAnimator : MonoBehaviour
     private Color baseColor = Color.white;
     private Vector3 drift;
     public bool unscaled;            // true면 게임 정지(timeScale 0) 중에도 재생
+    public StopClock clock = TimeStop.Normal;    // 시간 정지 때 따를 시계 (적의 예고·장판은 그 적과 함께 멈추거나 느려짐)
 
     private bool loop;
     private float lifetime = -1f;     // 반복 모드 유지 시간 (음수면 Stop()까지)
@@ -23,6 +24,7 @@ public class SpriteFxAnimator : MonoBehaviour
     public void Init(SpriteRenderer renderer, Sprite[] frames, float size, float fps, float holdLast)
     {
         target = renderer;
+        clock = TimeStop.FxClock;
         this.frames = frames;
         this.size = size;
         frameTime = 1f / Mathf.Max(1f, fps);
@@ -65,7 +67,7 @@ public class SpriteFxAnimator : MonoBehaviour
 
     private void Update()
     {
-        float dt = unscaled ? Time.unscaledDeltaTime : Time.deltaTime;
+        float dt = unscaled ? Time.unscaledDeltaTime : clock.deltaTime;
         time += dt;
         transform.position += drift * dt;
 
