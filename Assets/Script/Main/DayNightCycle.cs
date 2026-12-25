@@ -354,8 +354,11 @@ public class DayNightCycle : MonoBehaviour
     private void ApplyMaxHealth()
     {
         float target = (baseMaxHealth + RunStats.Get(RunStat.MaxHealthFlat)) * RunStats.Get(RunStat.MaxHealth) * GimmickCards.MaxHealthScale;   // 생명의 일격은 다른 체력 효과 뒤에 곱함   // 고정값을 먼저 더한 뒤 % 효과
+        float big = TestMode.BigHealth;                      // 테스트 모드 '내 체력 99999': 켤 때 가득 채우고, 끄면 원래 최대치로
+        if (big > 0f) target = big;
         if (Mathf.Abs(target - gm.maxHealth) < 0.01f)
             return;
+        if (big > 0f && gm.health > 0f) gm.health = target;
 
         float delta = target - gm.maxHealth;
         gm.maxHealth = target;

@@ -12,6 +12,8 @@ public class TestMode : MonoBehaviour
 {
     [Header("# 피격 / 리롤 / 스킬")]
     public bool noHit;                                       // 켜면 플레이어가 피해를 받지 않음
+    public bool bigHealth;                                   // 켜면 플레이어 최대 체력이 testHealth
+    [Min(1f)] public float testHealth = 99999f;              // 측정용 체력 (플레이어·보스 공용)
     public bool infiniteReroll;                              // 켜면 레벨업 리롤 횟수 무한
     public bool noSkillCooldown;                             // 켜면 메인무기 전용 스킬 쿨타임 없음
     public bool noLevelUp;                                   // 켜면 경험치를 먹어도 레벨업하지 않음 ('레벨업 발동' 버튼은 동작)
@@ -46,6 +48,8 @@ public class TestMode : MonoBehaviour
     // 다른 스크립트에서 읽는 값 (테스트 모드가 꺼져 있으면 항상 기본값)
     public static bool IsActive => instance != null && instance.isActiveAndEnabled;
     public static bool NoHit => IsActive && instance.noHit;
+    // 큰 체력 (피해량 측정용): 켜져 있으면 플레이어 최대 체력이 이 값. 0이면 꺼짐
+    public static float BigHealth => IsActive && instance.bigHealth ? instance.testHealth : 0f;
     public static bool InfiniteReroll => IsActive && instance.infiniteReroll;
     public static bool NoSkillCooldown => IsActive && instance.noSkillCooldown;
     public static bool NoLevelUp => IsActive && instance.noLevelUp;
@@ -140,6 +144,15 @@ public class TestMode : MonoBehaviour
         gm.isBossSpawn = true;
         gm.gameTime = gm.maxGameTime;
         gm.player.GetComponentInChildren<Spawner>().BossSpawn();
+    }
+
+    // 보스 체력을 큰 값으로 (준 피해량 측정용). 체력 비율로 바뀌는 페이즈도 이 값 기준
+    [ContextMenu("보스 체력 99999로")]
+    public void BossBigHealth()
+    {
+        BossPattern boss = BossPattern.Current;
+        if (!IsActive || boss == null || !boss.isBossLive) return;
+        boss.maxHp = boss.currentHp = testHealth;
     }
 
     [ContextMenu("보스 체력 50%로")]
@@ -666,6 +679,7 @@ public class TestMode : MonoBehaviour
         BeginSection("플레이어");
         noHit = Switch(noHit, "피격 판정 OFF (무적)");
         GUI.enabled = live;
+        bigHealth = Switch(bigHealth, "내 체력 " + testHealth.ToString("0") + " (받는 피해 측정용)");
         if (GUILayout.Button("체력 회복")) HealFull();
         GUI.enabled = true;
         EndSection();
@@ -679,6 +693,7 @@ public class TestMode : MonoBehaviour
         if (GUILayout.Button("보스 체력 50%로")) BossHalfHealth();
         GUILayout.EndHorizontal();
         GUI.enabled = live && boss != null;
+        if (GUILayout.Button("보스 체력 " + testHealth.ToString("0") + "로 (주는 피해 측정용)")) BossBigHealth();
         if (GUILayout.Button("보스 숨고르기 시작")) BossBreather();   // 지금 패턴이 끝나면(간격 대기 중이면 바로) 숨고르기
         if (boss != null && boss.Patterns.Count > 0)
         {
