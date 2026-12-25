@@ -51,8 +51,8 @@ MonoBehaviour:
   - 0.05
   focusInterval: 10
   focusMaxStacks: 3
-  chainHitsPer: 1400000012000000100000000e0000000c000000
-  chainTargets: 0300000003000000040000000400000005000000
+  chainHitsPer: 1400000012000000100000000e0000000c000000i
+  chainTargets: 0300000003000000040000000400000005000000i
   lightningDamageMul: 0.5
   chainRadius: 4
   lightningColor: {r: 0.55, g: 0.85, b: 1, a: 1}
@@ -63,6 +63,13 @@ MonoBehaviour:
   thunderDamageMul: 3
   thunderRadius: 1.5
   thunderWidthMul: 2.5
+  thunderBoltWidth: 6
+  thunderImpactSize: 5.5
+  thunderShake: 0.22
+  thunderFlash: 0.3
+  thunderFlashTime: 0.18
+  thunderSound: {fileID: 0}
+  thunderSoundVolume: 0.7
   explodeChance:
   - 0.1
   - 0.2
@@ -83,8 +90,8 @@ MonoBehaviour:
   - 0.1
   - 0.2
   - 0.3
-  twinProjectiles: 0100000002000000
-  twinBlades: 0100000001000000
+  twinProjectiles: 0100000002000000i
+  twinBlades: 0100000001000000i
   twinSpreadAngle: 10
   twinSameTargetMul: 0.5
   twinBladeSizeMul: 1.3
@@ -111,7 +118,7 @@ MonoBehaviour:
   escapeBlinkSpeed: 14
   crisisPushRangeMul: 1.5
   crisisPushForceMul: 2.25
-  lifeKillsPer: 64000000500000003c000000
+  lifeKillsPer: 64000000500000003c000000i
   lifeMaxHpStep: 0.01
   lifeMaxHpCap: 0.2
   lifeStrikeRatio:
@@ -124,7 +131,7 @@ MonoBehaviour:
   - 3
   - 4
   - 5
-  launchHits: 010000000200000003000000
+  launchHits: 010000000200000003000000i
   launchSpeed: 18
   launchHitRadius: 0.6
   launchDamageMul: 1
@@ -295,23 +302,26 @@ MonoBehaviour:
   headerSize: {x: 880, y: 92}
   headerFontSize: 32
   headerTextOffset: {x: 0, y: 4}
-  weaponBoxPosition: {x: 0, y: 300}
-  weaponSlotSize: {x: 96, y: 96}
-  weaponSlotGap: {x: 16, y: 34}
-  gimmickBoxPosition: {x: 0, y: 84}
+  weaponBoxPosition: {x: 0, y: 316.5}
+  weaponSlotSize: {x: 88, y: 88}
+  weaponSlotGap: {x: 18, y: 30}
+  gimmickBoxPosition: {x: 0, y: 110.5}
   gimmickSlotCount: 4
   gimmickColumns: 4
-  gimmickSlotSize: {x: 80, y: 80}
+  gimmickSlotSize: {x: 76, y: 76}
   gimmickSlotGap: {x: 14, y: 34}
   slotLevelFontSize: 24
   slotLevelHeight: 34
   slotLevelTint: {r: 0.55, g: 0.47, b: 0.44, a: 1}
   slotLevelColor: {r: 1, g: 0.97, b: 0.88, a: 1}
   slotLevelMaxColor: {r: 1, g: 0.85, b: 0.35, a: 1}
-  slotIconFill: 0.74
+  slotIconFill: 0.66
+  slotIconOffset: {x: 0, y: 1}
+  slotBoxPadTop: 18
+  slotBoxPadBottom: 14
   dividerSize: {x: 700, y: 45}
-  cardSize: {x: 300, y: 430}
-  cardY: -260
+  cardSize: {x: 300, y: 410}
+  cardY: -231
   cardSpacing: 322
   cardNameFromTop: 62
   cardStepFromBottom: 66
@@ -328,6 +338,7 @@ MonoBehaviour:
   cardHoverScale: 1.03
   cardSelectedScale: 1.06
   cardDimColor: {r: 0.8, g: 0.77, b: 0.73, a: 1}
+  cardLockedColor: {r: 0.25, g: 0.25, b: 0.25, a: 1}
   textDark: {r: 0.27, g: 0.15, b: 0.07, a: 1}
   textLight: {r: 0.97, g: 0.91, b: 0.79, a: 1}
   textAccent: {r: 0.2, g: 0.5, b: 0.12, a: 1}

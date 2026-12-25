@@ -31,6 +31,7 @@ public class BossPattern : MonoBehaviour
     public Vector2 warnBodyHalf = new Vector2(2.6f, 3.8f);  // 예고 화살표가 비켜 갈 보스 몸 크기의 절반 (가로, 세로. 돌진·광폭 돌진·레이저·회전 불길 공용)
     [Min(0f)] public float warnBodyGap = 0.1f;              // 몸 가장자리와 첫 화살표 사이 간격 (월드)
     [Header("# 발 위치 (발밑 먼지·땅 튀김·착지 불꽃을 두는 자리)")]
+    [Min(0f)] public float hitSparkScale = 2f;       // 맞을 때 튀는 별빛 크기 (일반 몬스터 = 1)
     [Min(0f)] public float footDrop = 3.2f;                 // 몸 가운데에서 발끝까지 거리 (월드). 2.5는 주둥이 높이라 이펙트가 얼굴을 가림
     [Min(0f)] public float footSpread = 2.1f;               // 몸 가운데에서 양발까지 가로 거리 (월드)
     public Vector3 Feet => transform.position + Vector3.down * footDrop;
@@ -1107,7 +1108,7 @@ public class BossPattern : MonoBehaviour
 
             currentHp -= damage;
             DamageNumber.Add(spriter, damage);
-            SpriteFx.HitSpark(transform.position + (Vector3)(Random.insideUnitCircle * 2f), 3f);   // 보스가 커서 별도 크게
+            SpriteFx.HitSpark(transform.position + (Vector3)(Random.insideUnitCircle * 2f), hitSparkScale);
             HitFeedback.Play(HitGrade.Weak, transform.position, spriter);   // 흰 플래시·찌그러짐
 
             if (currentHp > 0)

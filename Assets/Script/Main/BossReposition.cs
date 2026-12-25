@@ -38,10 +38,10 @@ public class BossReposition : MonoBehaviour
     }
 
     [Header("도약·착지 동작 (그림을 늘이지 않고 자세와 높이만 바꿈)")]
-    [Min(0f)] public float jumpCrouchTime = 0.45f;   // 뛰기 전 머리를 낮추고 웅크리는 시간
+    [Min(0f)] public float jumpCrouchTime = 0.4f;   // 뛰기 전 머리를 낮추고 웅크리는 시간
     [Min(0f)] public float jumpCrouchDrop = 0.35f;   // 웅크릴 때 몸이 내려가는 거리 (그림만)
-    [Min(0.05f)] public float jumpRiseTime = 0.55f;  // 솟구쳐 화면 밖으로 나가기까지
-    [Range(0.5f, 3f)] public float jumpRiseCurve = 1.6f; // 솟구치는 모양 (1 = 일정한 속도, 클수록 무겁게 떠서 점점 빨라짐)
+    [Min(0.05f)] public float jumpRiseTime = 0.24f;  // 솟구쳐 화면 밖으로 나가기까지
+    [Range(0.5f, 3f)] public float jumpRiseCurve = 1f; // 솟구치는 모양 (1 = 땅을 박차고 곧바로 최고 속도, 클수록 천천히 떠올라 둥실 뜨는 느낌)
     [Min(1f)] public float jumpHeight = 18f;         // 최소 높이 (화면 위쪽 끝이 더 멀면 거기까지)
     [Min(0.05f)] public float landFallTime = 0.6f;   // 내려오는 시간 (떨어질수록 빨라짐)
     [Range(0f, 1f)] public float jumpShadowShrink = 0.35f; // 가장 높이 떴을 때 뛰어오른 자리의 그림자 크기

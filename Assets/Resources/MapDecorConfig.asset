@@ -12,15 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 12ffa16546bf48b4f9ca29da253f8a0b, type: 3}
   m_Name: MapDecorConfig
   m_EditorClassIdentifier: 
-  tree:
-  - {fileID: 659206329, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
-  - {fileID: 385629315, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
-  - {fileID: -1297361896, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
-  - {fileID: 1991274329, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
-  - {fileID: 1518733419, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
-  - {fileID: -1037274453, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
-  - {fileID: 1590877733, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
-  - {fileID: -237886925, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  tree: []
   rock:
   - {fileID: 952694401, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: 1886163007, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
@@ -29,6 +21,7 @@ MonoBehaviour:
   - {fileID: -1819205397, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: 719707855, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: -2089206016, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  - {fileID: 526433787, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   log:
   - {fileID: -1629819080, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: 777580104, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
@@ -68,43 +61,275 @@ MonoBehaviour:
   - {fileID: 716384727, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   randomScatter:
   - {fileID: 430779495, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
-  - {fileID: 526433787, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: -48509854, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  leaf:
   - {fileID: 600960816, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: -630414141, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: 1235970843, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: 1708895548, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
   - {fileID: -709307526, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  tuft:
+  - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  - {fileID: -1845795823, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  - {fileID: -226478056, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+  patches:
+  - name: "\uD770 \uB4E4\uAF43\uBC2D"
+    weight: 1.2
+    center: []
+    core:
+    - {fileID: -1180892429, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -601430369, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 4, y: 6}
+    fringe:
+    - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1845795823, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 2, y: 4}
+  - name: "\uB178\uB780 \uB4E4\uAF43\uBC2D"
+    weight: 1
+    center: []
+    core:
+    - {fileID: -373451415, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 1, y: 2}
+    fringe:
+    - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 3, y: 5}
+  - name: "\uBD89\uC740 \uB4E4\uAF43\uBC2D"
+    weight: 1
+    center: []
+    core:
+    - {fileID: -1567868910, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1731130689, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 4, y: 6}
+    fringe:
+    - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -226478056, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 2, y: 4}
+  - name: "\uD480\uC232"
+    weight: 1.4
+    center: []
+    core:
+    - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1845795823, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -226478056, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 5, y: 9}
+    fringe:
+    - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 1, y: 3}
+  - name: "\uAC08\uB300"
+    weight: 0.9
+    center: []
+    core:
+    - {fileID: 1445219052, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 3, y: 6}
+    fringe:
+    - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1845795823, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -226478056, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 2, y: 4}
+  - name: "\uB9C8\uB978 \uD480"
+    weight: 0.7
+    center: []
+    core:
+    - {fileID: -1678116702, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 3, y: 6}
+    fringe:
+    - {fileID: -1678116702, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -48509854, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 1, y: 2}
+  - name: "\uD070 \uC78E \uD480"
+    weight: 1
+    center: []
+    core:
+    - {fileID: -141531231, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 649459794, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 3, y: 5}
+    fringe:
+    - {fileID: -1845795823, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 2, y: 4}
+  - name: "\uB178\uB780 \uC78E \uD480"
+    weight: 0.6
+    center: []
+    core:
+    - {fileID: -586346740, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 601609816, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 2, y: 4}
+    fringe:
+    - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 2, y: 3}
+  - name: "\uBD89\uC740 \uC78E \uD480"
+    weight: 0.6
+    center: []
+    core:
+    - {fileID: 1838214556, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 2, y: 4}
+    fringe:
+    - {fileID: -226478056, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 2, y: 3}
+  - name: "\uD074\uB85C\uBC84"
+    weight: 1.2
+    center: []
+    core:
+    - {fileID: 182875294, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -2025925815, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1342852463, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 3, y: 6}
+    fringe:
+    - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1342852463, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 2, y: 4}
+  - name: "\uACE0\uC0AC\uB9AC"
+    weight: 0.9
+    center: []
+    core:
+    - {fileID: 833061033, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 2079846179, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 26079121, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 2, y: 4}
+    fringe:
+    - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 2, y: 3}
+  - name: "\uBC14\uC704 \uC790\uB9AC"
+    weight: 1.1
+    center:
+    - {fileID: 952694401, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 1886163007, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 2123678085, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1819205397, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    core:
+    - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1845795823, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 2, y: 4}
+    fringe:
+    - {fileID: 430779495, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -48509854, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 896323575, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 1, y: 3}
+  - name: "\uD1B5\uB098\uBB34 \uC790\uB9AC"
+    weight: 0.7
+    center:
+    - {fileID: -1629819080, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 777580104, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    core:
+    - {fileID: 896323575, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1342852463, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 2, y: 4}
+    fringe:
+    - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 1, y: 3}
+  - name: "\uBF08 \uC790\uB9AC"
+    weight: 0.3
+    center:
+    - {fileID: -376736019, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    core:
+    - {fileID: 716384727, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1678116702, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 1, y: 2}
+    fringe:
+    - {fileID: -1678116702, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -48509854, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 1, y: 2}
+  underTree:
+    name: "\uB098\uBB34 \uBC11"
+    weight: 1
+    center: []
+    core:
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -2131758030, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1845795823, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 2, y: 4}
+    fringe:
+    - {fileID: 896323575, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1521793913, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 1, y: 2}
+  forestEdge:
+    name: "\uC232 \uAC00\uC7A5\uC790\uB9AC"
+    weight: 1
+    center: []
+    core:
+    - {fileID: 833061033, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 2079846179, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 26079121, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -141531231, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 649459794, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 182875294, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -2025925815, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    coreCount: {x: 2, y: 4}
+    fringe:
+    - {fileID: 1522026610, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -1845795823, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: -529815455, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    - {fileID: 896323575, guid: ff75335da9809d94a974a3996f1b7d5f, type: 3}
+    fringeCount: {x: 1, y: 3}
+  patchCount: 44
+  edgeCount: 26
+  roadsideCount: 12
+  tuftCount: 30
+  leafCount: 36
+  stoneCount: 14
   treeCount: 3
-  rockCount: 3
-  logCount: 2
-  looseBushCount: 8
-  mushroomCount: 8
-  boneSpotCount: 2
-  smallPlantCount: 120
-  tinyCount: 40
-  maxObjects: 400
-  lonelySpacing: 12
-  clusterSize: {x: 3, y: 6}
-  clusterRadius: 1.2
+  maxObjects: 600
+  patchSpacing: 9.5
+  patchSpacingRange: {x: 0.75, y: 1.35}
+  sameSpacing: 20
+  patchReach: 4.5
+  patchFlatten: 0.75
+  plantGap: {x: 0, y: 0.12}
+  plantRoom: 1.12
+  looseGap: 1.6
+  edgeDepth: 2.2
+  leafNearTree: 0.75
   spawnClearRadius: 3
   campObjectName: Center
   campClearRadius: 10
-  scaleRange: {x: 0.9, y: 1.1}
-  noiseScale: 0.1
-  denseThreshold: 0.45
+  noiseScale: 0.045
   wallMargin: 0.6
-  treeSpacing: 3.2
-  bushSpacing: 1.6
-  propSpacing: 1.3
-  smallPlantSpacing: 0.6
-  tinySpacing: 0.6
+  tilePad: 0.12
+  roadTileNames:
+  - "\uAE38"
+  - path
+  - Path
+  plantTileName: TilePlant
+  plantTileJitter: 0.38
+  treeCanopyFrom: 0.26
+  scaleRange: {x: 0.92, y: 1.08}
+  fringeScale: 0.86
   treeScale: 2.6
-  bushScale: 1.8
-  smallPlantScale: 1.5
+  bushScale: 1.6
+  smallPlantScale: 1.4
   propScale: 1.6
-  tinyScale: 1.4
+  mushroomScale: 1.1
+  boneScale: 1.4
+  leafScale: 0.7
+  stoneScale: 1.1
   decorLayer: Tree 3
   decorOrder: 0
   groundLayer: ForeGround
   groundOrder: -1
+  depthSort: 1
+  standMinHeight: 0.8
+  standBaseRate: 0.25
+  sceneTreeLayer: Shadow
+  sceneTreeBasePad: 0.4

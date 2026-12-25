@@ -19,54 +19,81 @@ public class MapDecorConfig : ScriptableObject
         }
     }
 
-    [Header("# 키 큰 장식 (플레이어·몬스터보다 위에 그림, 드물게 하나씩)")]
-    public Sprite[] tree;            // 큰 나무
+    // 한 자리에 함께 자라는 묶음 (장면). 가운데 → 중심 풀 → 둘레 풀 순서로, 그림이 서로 겹치지 않게 바깥으로 채움
+    [System.Serializable]
+    public class Patch
+    {
+        public string name;
+        [Min(0f)] public float weight = 1f;                  // 나올 비율
+        public Sprite[] center;                              // 가운데 하나 (바위·통나무·뼈, 비우면 없음)
+        public Sprite[] core;                                // 중심 풀 (같은 종류끼리)
+        public Vector2Int coreCount = new Vector2Int(3, 6);
+        public Sprite[] fringe;                              // 둘레에 섞이는 작은 풀·버섯
+        public Vector2Int fringeCount = new Vector2Int(1, 3);
+    }
+
+    [Header("# 키 큰 장식 (플레이어·몬스터보다 위에 그림)")]
+    public Sprite[] tree;            // 큰 나무 (비우면 씬에 있는 나무만)
     public Sprite[] rock;            // 바위
     public Sprite[] log;             // 쓰러진 통나무
     public Sprite[] bush;            // 키 큰 풀·고사리
 
     [Header("# 바닥 장식 (캐릭터·몬스터·보스가 위로 지나감)")]
-    public Sprite[] smallPlant;      // 풀·꽃·큰 잎 풀·클로버 (군락)
-    public Sprite[] mushroom;        // 버섯 (풀 군락 사이에 가끔)
+    public Sprite[] smallPlant;      // 풀·꽃·큰 잎 풀·클로버
+    public Sprite[] mushroom;        // 버섯
     public Sprite[] bones;           // 뼈·해골
-    public Sprite[] randomScatter;   // 낙엽·작은 돌 (흩뿌림)
+    public Sprite[] randomScatter;   // 작은 돌
+    public Sprite[] leaf;            // 낙엽 (나무·숲 가장자리 가까이에 더 많이)
+    public Sprite[] tuft;            // 한 포기씩 나는 풀 (길가, 빈 들판)
+
+    [Header("# 장면 (꽃밭·풀숲·바위 자리 …)")]
+    public Patch[] patches;
+    public Patch underTree;                                   // 나무 밑동 둘레
+    public Patch forestEdge;                                  // 숲과 들판이 만나는 가장자리
 
     [Header("# 개수 (매 판 무작위 위치)")]
-    [Min(0)] public int treeCount = 3;           // 큰 나무: 가끔 하나씩만
-    [Min(0)] public int rockCount = 3;           // 바위: 가끔 하나씩만
-    [Min(0)] public int logCount = 2;            // 통나무
-    [Min(0)] public int looseBushCount = 8;      // 키 큰 풀·고사리
-    [Min(0)] public int mushroomCount = 8;
-    [Min(0)] public int boneSpotCount = 2;       // 뼈 자리
-    [Min(0)] public int smallPlantCount = 120;   // 풀·꽃 (군락 단위로 나눠 배치)
-    [Min(0)] public int tinyCount = 40;          // 낙엽·작은 돌
-    [Min(1)] public int maxObjects = 400;
-    [Min(1f)] public float lonelySpacing = 12f;  // 나무·바위·통나무끼리 최소 거리 (하나씩 떨어져 있게)
+    [Min(0)] public int patchCount = 44;                      // 장면 수
+    [Min(0)] public int edgeCount = 26;                       // 숲 가장자리 묶음 수
+    [Min(0)] public int roadsideCount = 12;                   // 길가 풀 수
+    [Min(0)] public int tuftCount = 30;                       // 들판에 한 포기씩
+    [Min(0)] public int leafCount = 36;                       // 낙엽
+    [Min(0)] public int stoneCount = 14;                      // 작은 돌
+    [Min(0)] public int treeCount = 3;                        // 큰 나무 (tree에 그림이 있을 때만)
+    [Min(1)] public int maxObjects = 600;
 
     [Header("# 배치")]
-    public Vector2Int clusterSize = new Vector2Int(3, 6);    // 풀·꽃 군락 하나의 개수
-    [Min(0.1f)] public float clusterRadius = 1.2f;            // 군락 반경
+    [Min(1f)] public float patchSpacing = 9.5f;               // 장면 사이 평균 거리
+    public Vector2 patchSpacingRange = new Vector2(0.75f, 1.35f);   // 우거진 구역 ~ 트인 구역의 거리 배율
+    [Min(1f)] public float sameSpacing = 20f;                 // 같은 장면끼리 최소 거리
+    [Min(1f)] public float patchReach = 4.5f;                 // 한 장면이 퍼지는 최대 반경
+    [Range(0.4f, 1f)] public float patchFlatten = 0.75f;      // 위아래로 납작한 정도 (비스듬히 내려다보는 화면)
+    public Vector2 plantGap = new Vector2(0f, 0.12f);      // 같은 장면 안 그림 사이 빈틈
+    [Range(0.8f, 1.5f)] public float plantRoom = 1.12f;       // 둥근 풀끼리 확보하는 거리 (1 = 그림 타원이 막 닿는 거리)
+    [Min(0f)] public float looseGap = 1.6f;                   // 한 포기 풀·낙엽·돌이 다른 장식과 떨어지는 거리
+    [Min(0.5f)] public float edgeDepth = 2.2f;                // 숲 가장자리로 보는 폭
+    [Range(0f, 1f)] public float leafNearTree = 0.75f;        // 낙엽 중 나무·숲 가까이에 떨어지는 비율
     [Min(0f)] public float spawnClearRadius = 3f;             // 시작 위치 주변 비우기
     public string campObjectName = "Center";                 // 가운데 캠프 오브젝트 이름 (이 주변은 식생을 놓지 않음)
     [Min(0f)] public float campClearRadius = 10f;             // 캠프 그림 영역 가운데에서 이 반경 안은 비우기
-    public Vector2 scaleRange = new Vector2(0.9f, 1.1f);
-    [Min(0.001f)] public float noiseScale = 0.1f;             // Perlin 노이즈 크기 (작을수록 큰 숲 덩어리)
-    [Range(0f, 1f)] public float denseThreshold = 0.45f;      // 노이즈가 이보다 높은 곳이 숲이 짙은 구역
+    [Min(0.001f)] public float noiseScale = 0.045f;           // 우거진 구역·트인 구역의 크기 (작을수록 큼)
     [Min(0f)] public float wallMargin = 0.6f;                 // 벽 안쪽 여유
+    [Min(0f)] public float tilePad = 0.12f;                   // 길·캠프 바닥·꽃 타일과의 여유 (겹치면 타일에 네모나게 잘려 보임)
+    public string[] roadTileNames = { "길", "path", "Path" };  // 길 타일 이름에 들어가는 말
+    public string plantTileName = "TilePlant";               // 씬에 칸 맞춰 칠해 둔 꽃·풀 타일 이름 (시작할 때 조금씩 흩뜨림, 씬은 그대로)
+    [Range(0f, 0.5f)] public float plantTileJitter = 0.38f;   // 그 타일을 옮기는 최대 거리 (칸 크기 대비)
+    [Range(0f, 1f)] public float treeCanopyFrom = 0.26f;      // 나무 그림에서 이 높이부터 위는 잎이라 비움 (아래는 줄기 옆에 풀이 날 수 있음)
 
-    [Header("# 분류별 최소 간격")]
-    [Min(0f)] public float treeSpacing = 3.2f;
-    [Min(0f)] public float bushSpacing = 1.6f;
-    [Min(0f)] public float propSpacing = 1.3f;
-    [Min(0f)] public float smallPlantSpacing = 0.6f;
-    [Min(0f)] public float tinySpacing = 0.6f;
-
-    [Header("# 분류별 크기 배율 (scaleRange에 곱함)")]
+    [Header("# 크기 배율")]
+    public Vector2 scaleRange = new Vector2(0.92f, 1.08f);   // 개체마다 조금씩 다르게
+    [Range(0.5f, 1f)] public float fringeScale = 0.86f;       // 둘레로 갈수록 작아짐
     [Min(0.1f)] public float treeScale = 2.6f;
-    [Min(0.1f)] public float bushScale = 1.8f;
-    [Min(0.1f)] public float smallPlantScale = 1.5f;
+    [Min(0.1f)] public float bushScale = 1.6f;
+    [Min(0.1f)] public float smallPlantScale = 1.4f;
     [Min(0.1f)] public float propScale = 1.6f;
-    [Min(0.1f)] public float tinyScale = 1.4f;
+    [Min(0.1f)] public float mushroomScale = 1.1f;
+    [Min(0.1f)] public float boneScale = 1.4f;
+    [Min(0.1f)] public float leafScale = 0.7f;
+    [Min(0.1f)] public float stoneScale = 1.1f;
 
     [Header("# 그리는 순서")]
     public string decorLayer = "Tree 3";         // 키 큰 장식: 플레이어·몬스터보다 위 (기존 씬 나무와 같은 레이어)

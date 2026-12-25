@@ -130,7 +130,8 @@ public class LevelUpView : MonoBehaviour
         BuildSlotBox("Gimmicks", p, cat.gimmickBoxPosition, cat.badgeGimmick, cat.gimmickColumns, cat.gimmickSlotCount, cat.gimmickSlotSize, cat.gimmickSlotGap, gimmickSlots);
 
         // 구분선
-        float dividerY = cat.gimmickBoxPosition.y - BoxHeight(cat.gimmickSlotCount, cat.gimmickColumns, cat.gimmickSlotSize, cat.gimmickSlotGap) * 0.5f - 20f;
+        float boxBottom = cat.gimmickBoxPosition.y - BoxHeight(cat.gimmickSlotCount, cat.gimmickColumns, cat.gimmickSlotSize, cat.gimmickSlotGap) * 0.5f;
+        float dividerY = (boxBottom + cat.cardY + cat.cardSize.y * 0.5f) * 0.5f;   // 기믹 판과 카드 사이 한가운데
         Icon("Divider", p, cat.divider, new Vector2(0f, dividerY), cat.dividerSize);
 
         // 카드 3장
@@ -160,10 +161,12 @@ public class LevelUpView : MonoBehaviour
         root.SetActive(false);
     }
 
-    private static float BoxHeight(int count, int columns, Vector2 slot, Vector2 gap)
+    private float TagDrop => cat.slotLevelHeight * 0.5f + 4f;       // 레벨 판이 칸 아래로 내려오는 길이
+
+    private float BoxHeight(int count, int columns, Vector2 slot, Vector2 gap)
     {
         int rows = Mathf.CeilToInt(count / (float)Mathf.Max(1, columns));
-        return rows * slot.y + (rows - 1) * gap.y + 46f;
+        return rows * slot.y + (rows - 1) * gap.y + cat.slotBoxPadTop + TagDrop + cat.slotBoxPadBottom;
     }
 
     private void BuildSlotBox(string name, Transform parent, Vector2 center, Sprite badge, int columns, int count, Vector2 slot, Vector2 gap, List<SlotView> list)
@@ -179,14 +182,14 @@ public class LevelUpView : MonoBehaviour
         b.preserveAspect = true;
 
         float left = -size.x * 0.5f + 24f + badgeW + 20f + slot.x * 0.5f;
-        float topY = (rows - 1) * (slot.y + gap.y) * 0.5f + 6f;
+        float topY = size.y * 0.5f - cat.slotBoxPadTop - slot.y * 0.5f;
         for (int i = 0; i < count; i++)
         {
             int r = i / columns, c = i % columns;
             Vector2 pos = new Vector2(left + c * (slot.x + gap.x), topY - r * (slot.y + gap.y));
             SlotView v = new SlotView();
             v.frame = Frame("Slot " + i, box.transform, RunUI.Sliced(cat.slot, cat.slotBorder), pos, slot, new Color(0.9f, 0.82f, 0.7f, 1f));
-            v.icon = Icon("Icon", v.frame.transform, null, new Vector2(0f, slot.y * 0.04f), slot * cat.slotIconFill);
+            v.icon = Icon("Icon", v.frame.transform, null, cat.slotIconOffset, slot * cat.slotIconFill);
             Image tag = Frame("Tag", v.frame.transform, cat.levelTag, new Vector2(0f, -slot.y * 0.5f - 4f), new Vector2(slot.x, cat.slotLevelHeight), new Color(0.6f, 0.42f, 0.28f, 1f));
             if (cat.levelTag != null) { tag.color = cat.slotLevelTint; tag.pixelsPerUnitMultiplier = cat.pixelScale * 1.4f; }   // 낮은 판에 맞게 테두리를 얇게
             v.label = Label("Level", tag.transform, "", cat.slotLevelFontSize, cat.slotLevelColor, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(slot.x, cat.slotLevelHeight), false);
@@ -394,10 +397,24 @@ public class LevelUpView : MonoBehaviour
     {
         v.icon.sprite = icon;
         v.icon.enabled = icon != null;
+        CenterIcon(v.icon, icon, v.frame.rectTransform.sizeDelta);
         v.label.text = label;
         v.label.color = label == "MAX" || label == "완성" ? cat.slotLevelMaxColor : cat.slotLevelColor;
         v.label.transform.parent.gameObject.SetActive(icon != null);
         v.frame.color = icon != null ? Color.white : cat.emptySlotTint;
+    }
+
+    // 그림마다 투명한 둘레가 달라 한쪽으로 쏠려 보이므로, 실제로 보이는 부분을 칸 가운데에 같은 크기로 맞춤
+    private void CenterIcon(Image image, Sprite icon, Vector2 slot)
+    {
+        if (icon == null) return;
+        Vector2 lo = Vector2.one * float.MaxValue, hi = -lo;
+        foreach (Vector2 v in icon.vertices) { lo = Vector2.Min(lo, v); hi = Vector2.Max(hi, v); }
+        lo = lo * icon.pixelsPerUnit + icon.pivot;           // 그림 칸 왼쪽 아래 기준 픽셀
+        hi = hi * icon.pixelsPerUnit + icon.pivot;
+        float k = slot.x * cat.slotIconFill / Mathf.Max(1f, Mathf.Max(hi.x - lo.x, hi.y - lo.y));
+        image.rectTransform.sizeDelta = icon.rect.size * k;
+        image.rectTransform.anchoredPosition = cat.slotIconOffset - ((lo + hi) * 0.5f - icon.rect.size * 0.5f) * k;
     }
 
     // 완성형 카드가 마지막 단계에 도달했는지
