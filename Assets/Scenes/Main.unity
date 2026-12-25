@@ -299732,35 +299732,35 @@ MonoBehaviour:
     spriteType: 0
     health: 5
     speed: 1
-    chance: 5
+    chance: 6
     stronger: 10
     expIndex: 3
   - spawnTime: 0.455
     spriteType: 1
     health: 50
     speed: 0.5
-    chance: 1
+    chance: 2
     stronger: 10
     expIndex: 10
   - spawnTime: 0.39
     spriteType: 2
     health: 80
     speed: 0.6
-    chance: 1
+    chance: 2
     stronger: 12
     expIndex: 20
   - spawnTime: 0.26
     spriteType: 3
     health: 100
     speed: 0.7
-    chance: 3
+    chance: 4
     stronger: 13
     expIndex: 20
   - spawnTime: 0.6
     spriteType: 4
     health: 140
     speed: 0.75
-    chance: 5
+    chance: 6
     stronger: 12
     expIndex: 1
   bossSpawnData:

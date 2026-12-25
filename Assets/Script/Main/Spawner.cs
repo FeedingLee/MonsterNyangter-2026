@@ -58,11 +58,9 @@ public class Spawner : MonoBehaviour
         }
         enemy.transform.position = OffscreenSpawn.RandomPoint(GameManager.instance.player.transform.position, margin);
 
-        int randomIndex = Random.Range(0, 100);
-
         // chance : 몬스터의 체력이 2배가 될 확률
         // 엘리트 등장 확률 배율 (엘리트 토벌, 엘리트의 행진)
-        if (spawnData[level].chance * RunStats.Get(RunStat.EliteChance) >= randomIndex)
+        if (RollElite(spawnData[level]))
         {
             // 원래 체력 임시 저장
             int tmp = spawnData[level].health;
@@ -88,6 +86,9 @@ public class Spawner : MonoBehaviour
         CampLoiterPenalty.ApplyToSpawn(enemy.GetComponent<Enemy>());   // 캠프 비비기 처벌 스택만큼 체력 증가
 
     }
+
+    // 엘리트로 나올지: 확률(%) x 배율 그대로 (카드에 적힌 배율과 같게)
+    public static bool RollElite(SpawnData d) => Random.value * 100f < d.chance * RunStats.Get(RunStat.EliteChance);
 
     // 지금 낮 스폰 단계의 데이터 (군락: 둥지 체력·호위 종류)
     public SpawnData CurrentData => spawnData[CurrentLevel];
@@ -122,7 +123,7 @@ public class Spawner : MonoBehaviour
         go.transform.position = position;
         Enemy enemy = go.GetComponent<Enemy>();
         SpawnData d = CurrentData;
-        if (d.chance * RunStats.Get(RunStat.EliteChance) >= Random.Range(0, 100))
+        if (RollElite(d))
         {
             int tmp = d.health;
             d.health = (int)(d.health * d.stronger);
@@ -150,7 +151,7 @@ public class Spawner : MonoBehaviour
         public int spriteType;
         public int health;
         public float speed;
-        public int chance;
+        public int chance;                      // 엘리트로 나올 확률 (%)
         public float stronger;                  
         public int expIndex;                    // 추가 경험치 구슬 갯수
     }   

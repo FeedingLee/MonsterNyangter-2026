@@ -108,6 +108,7 @@ public class GimmickCatalog : ScriptableObject
 
     [Header("# 11. 보호막: 일정 시간마다 피해 1회 막음")]
     public float[] shieldInterval = { 15f, 12f, 10f };
+    [Min(0f)] public float shieldBreakInvincible = 1f;           // 깨진 직후 무적 시간 (초)
     public Color shieldColor = new Color(0.45f, 0.8f, 1f, 0.35f);
     [Min(0.1f)] public float shieldSize = 1.6f;
 

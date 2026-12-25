@@ -24,14 +24,13 @@
 ## 2. 알려진 문제·버그 후보
 - 플레이 진입 때 `Character.Speed`(`Player.OnEnable`에서 호출) 등에서 NullReferenceException이 나는 경우가 있다(2026-12-10 기록에는 Player·Spawner·Option·Weapon·AchiveManager도). 원인 미확인. 스크립트를 고친 직후 도메인 리로드 뒤 플레이를 켤 때 주로 보였다.
 - `Wood_Fence.png.meta`가 git에 올라가 있지 않다. 스프라이트를 다시 자르면 ID가 바뀌어 참조가 끊길 수 있다.
-- (사용자 결정 대기) 엘리트 스폰율: `Spawner`가 `확률 x 배율 >= Random.Range(0,100)`으로 비교해 항상 1%p가 더 붙는다. 그래서 '엘리트 토벌 3배'는 실제 2~2.5배, '엘리트의 행진 2배'는 1.5~1.8배다. 고치면 엘리트 수가 달라진다.
-- (사용자 결정 대기) 보호막은 탄·패턴은 1회 막지만, 몬스터 접촉 피해는 매 프레임 들어와 1프레임만 막는다.
 - 설정 창의 게임·조작·기타 탭은 내용이 비어 있다.
 
 ## 3. 시스템별 현재 사양
 
 ### 낮/밤 흐름
 - 낮 `dayDuration` 100초 → 귀환 준비 `returnPrepTime` 15초 → 밤 `nightDuration` 80초 → 아침 선택지. 4사이클 뒤 5일 차 낮 `lastDayTime` 60초 → 보스. `GameManager.maxGameTime`은 시작 때 `RunConfig.totalTime`(780)으로 설정, 귀환 준비 동안 `gameTime` 정지. 마지막 날 = `LastDay`(계산값 5).
+- 낮 엘리트 확률: `Spawner.RollElite` = `spawnData[일차].chance`(%, 1~5일 차 6/2/2/4/6, Main.unity) x `RunStat.EliteChance`. 군락 호위도 같은 규칙.
 - 귀환 준비: 낮 스폰 정지(밤 동안에도 정지, 아침 재개), 상점·캠프 처벌 정지. 화면 위 경고 문구 + [MHS] Ready for night (같은 때 뜨는 의뢰 판정 알림은 귀환 준비 동안 `bannerReturnPrepY` 205로 올려 타이머와 경고 문구 사이에, 군락 실패 문구는 그 아래 `colonyWarningY` 60, 평소 알림 높이 `bannerY` 170). 알림은 아침 선택지·레벨업 창이 떠 있으면 닫힌 뒤에 나오고, 결과 화면에서는 나오지 않는다, 기지가 화면 밖이면 가장자리 표시, 기지 방향 60° 안으로 움직이면 이동속도 +50%(체력바 아래 달리기 아이콘 special_icon_7, `returnBuffIconSize` 34·`returnBuffIconGap` 4).
 - 보스전에는 시간 제한이 없고(보스 처치 또는 사망까지), 보스 등장 후 낮·밤이 멈춰 일차도 오르지 않는다. 보스 등장(`GameManager.isBossSpawn`) 뒤에는 낮 일반 몬스터를 새로 소환하지 않는다(`Spawner.Update`). 보스 등장 순간(`DayNightCycle.OnBossAppeared` → `BossFieldClear.Run`) 필드의 일반 몬스터(`Enemy.FadeVanish`)·중간보스(`MiniBoss.HideForNight`, 가라앉지 않음)·경험치 구슬(`Exp.FadeOut`)·코인(`Coin.FadeAll`)·열지 않은 보상 상자(`RewardBox.FadeOut`)가 보상 없이 `RunConfig.bossClearFadeTime` 0.6초에 걸쳐 투명해지며 사라져 보스만 남는다.
 - 보스 등장 때 캠프 철수(`CampWithdraw.Run`, `OnBossAppeared`에서 호출): 가운데 캠프만 대상(이름이 `campWithdrawRoots` "Camp Zone"·"Map Object"인 오브젝트 아래 + 캠프 영역(여유 `campWithdrawMargin` 1) 안 스프라이트 + 상점 NPC). 울타리(바깥)부터 `campWithdrawSpread` 1.2초에 걸쳐 차례로, 하나당 `campWithdrawFadeTime` 0.5초 동안 크기 x`campWithdrawEndScale` 0.6까지 작아지며 투명해져 꺼지고, 시작 때 먼지(`SpriteFx.BossStepDust`, 크기 0.8)·충돌체 끔. 바닥 타일·맵 외곽·나뭇잎·구름 그림자·투사체는 남음. 시작 즉시 `CampZone.Withdraw`로 출입 금지 벽을 끄고 `CampZone.Instance`를 비움(우회·FreeSpot·캠프 처벌 판정 꺼짐). 게임이 멈추면 연출도 멈춤(게임 시간 기준), 판마다 한 번. 중간보스·군락·캠프 처벌·밤 웨이브도 보스전에 멈춘다.
@@ -144,7 +143,7 @@
 - 연쇄 번개 적중 수(`GimmickCards.CountChainHit`): 총알·근접·범위 공격과 각성 헤비보우건 칼날 중량탄(`SynergyProjectile.countsChainHit`)만 셈. 관통 섬광·칼날 연사·섬광 돌격 폭발·천지 가르기는 세지 않음. 번개는 맞은 적이 아닌 `chainRadius` 4 안의 다른 적에게만 가므로, 적이 하나뿐이면 횟수가 차도 나가지 않음(벼락 횟수에는 포함).
 - 연쇄 번개 완성 「벼락」 = 번개가 `thunderEvery` 3번 발동할 때마다 화면 안에서 현재 체력이 가장 높은 적(최종 보스·둥지 포함)에게 벼락 1개. 내부 쿨타임 `thunderCooldown` 0.5초: 그동안 연쇄 번개는 그대로 나가고 벼락만 막힘, 조건을 채우면 1번만 보관했다가 쿨타임이 끝난 뒤 첫 번개 때 떨어짐. 피해 = 메인무기 기준 피해 x`thunderDamageMul` 3(사냥 본능 합산, 보스는 1회 상한), 반경 `thunderRadius` 1.5. 연출 = 화면 위에서 내리꽂는 굵은 번개(`thunderBoltWidth` 6) + 땅 충격(`thunderImpactSize` 5.5) + 흔들림 `thunderShake` 0.22 + 번쩍임 `thunderFlash` 0.3 + 폭탄 통 폭발음 x`thunderSoundVolume` 0.7(`thunderSound`를 넣으면 그 소리). 화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음. 처치 폭발이 완성이면 번개·벼락 처치도 폭발하고, 폭발은 번개를 부르지 않음.
 - 회피 반격 = 회피 시작부터 `dodgeCounterWindow` 2초 동안 모든 적중 피해 +30/40/50%(합산). 다시 구르면 2초로 새로 채움. 발동 중 능력치 판의 공격력 값이 합산된 초록 글자로 바뀌고 효과 줄에 '회피 반격 +N% x.x초'가 나옴(표시만, 피해 계산과 별개).
-- 보호막은 `Player.TryBlockHit`(랜스 패링 다음)과 말벌 접촉에서 막고, 되감기 무적은 `Player.IsInvincible`에 포함. 반격 본능은 무기 5종 우클릭 동작에서 발동.
+- 보호막은 `Player.TryBlockHit`(랜스 패링 다음)과 말벌 접촉에서 막고, 깨진 직후 `shieldBreakInvincible` 1초 무적(사용자 지정, 매 프레임 들어오는 접촉 피해도 막기 위함). 이 무적과 되감기 무적은 `Player.IsInvincible`에 포함. 반격 본능은 무기 5종 우클릭 동작에서 발동.
 - 생명의 일격은 준비된 뒤 처음 적중한 판정 1개에만(관통 투사체면 그 1발이 맞힌 적 모두, 범위면 그 1회, 여러 발이면 처음 1발).
 - 레벨업 화면 `LevelUpView`(1920x1080 새 캔버스), 기존 판넬·카드는 투명하게 남아 클릭 처리용. 짝 무기 카드는 오른쪽 위 메인 무기 아이콘 + 금빛 반짝임. 설명·단계 글자만 나눔스퀘어라운드 EB. 카드 `cardSize` 300x430·`cardY` -260, 기믹 칸 `gimmickBoxPosition` y 84. 설명은 모두 20px(4줄까지), 괄호 안내 `cardNoteFontSize` 17, 설명 폭 `cardDescWidth` 0.84. 소모품 카드 아래 칸은 '즉시 사용' 또는 '보관 [Q]'(`ExtraCards.IsKept`).
 - 카드 문구 수치: 대검·랜스 공격력은 실제로 맞는 피해(`criticalDamage`), 연사 간격은 소수 둘째 자리, 쌍검 개수는 쌍둥이 무기 포함. 회피 반격·생명의 일격은 메인무기를 얻은 뒤 메인무기 공격에만 붙는다고 표시.

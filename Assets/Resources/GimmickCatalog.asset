@@ -93,6 +93,7 @@ MonoBehaviour:
   - 15
   - 12
   - 10
+  shieldBreakInvincible: 1
   shieldColor: {r: 0.45, g: 0.8, b: 1, a: 0.35}
   shieldSize: 1.6
   frostSlow:

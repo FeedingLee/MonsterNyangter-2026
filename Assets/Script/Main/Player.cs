@@ -39,7 +39,7 @@ public class Player : MonoBehaviour
     private RigidbodyConstraints2D defaultConstraints;     // 고정 전 Rigidbody 제약
 
     // 회피 무적 상태 여부 (테스트 모드의 피격 판정 OFF 포함)
-    public bool IsInvincible => Time.time < invincibleEndTime || TestMode.NoHit || RewindCard.Invincible;   // 되감기 무적 포함 (구르기 무적 시간과 따로 셈)
+    public bool IsInvincible => Time.time < invincibleEndTime || TestMode.NoHit || RewindCard.Invincible || GimmickCards.ShieldInvincible;   // 되감기·보호막 깨진 직후 무적 포함 (구르기 무적 시간과 따로 셈)
 
     // 조작 정지: 보스 포효 중(QTE 입력만), 되감는 중
     public static bool ControlLocked => BossRoarPattern.PlayerLocked || RewindCard.Playing;

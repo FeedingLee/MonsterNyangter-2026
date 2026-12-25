@@ -127,6 +127,7 @@ public static class GimmickCards
     private static int lifeKills;
     private static float shieldReadyTime;
     private static bool shieldUp;
+    private static float shieldInvincibleEnd;
     private static readonly HashSet<Enemy> slowed = new HashSet<Enemy>();
 
     // 테스트 모드 「전투 기믹 카드 초기화」: 얻은 기믹 카드를 모두 0단계로 되돌리고 진행 중이던 효과·횟수도 지움
@@ -169,6 +170,7 @@ public static class GimmickCards
         lifeKills = 0;
         shieldReadyTime = 0f;
         shieldUp = false;
+        shieldInvincibleEnd = 0f;
         slowed.Clear();
         LaunchedEnemy.ClearAll();
         RewindCard.ResetRun();
@@ -232,6 +234,7 @@ public static class GimmickCards
     public static bool LifeStrikeReady => lifeReady && Level(ItemData.ItemType.LifeStrike) > 0;
     public static bool CounterInstinctActive => Time.time < counterInstinctEnd;
     public static bool ShieldUp => shieldUp && Level(ItemData.ItemType.Shield) > 0;
+    public static bool ShieldInvincible => Time.time < shieldInvincibleEnd;   // 보호막이 깨진 직후 (Player.IsInvincible)
 
     // ---------------------------------------------------------------
     // 알림 (Player, MainWeaponController에서 호출)
@@ -265,6 +268,7 @@ public static class GimmickCards
         if (!ShieldUp)
             return false;
         shieldUp = false;
+        shieldInvincibleEnd = Time.time + Cat.shieldBreakInvincible;   // 닿아 있는 동안 매 프레임 들어오는 접촉 피해도 막히게
         shieldReadyTime = Time.time + Table(Cat.shieldInterval, Level(ItemData.ItemType.Shield));
         Transform p = GameManager.instance != null ? GameManager.instance.player.transform : null;
         if (p != null) SpriteFx.StarBurst(p.position, 1.2f);       // 막아 낸 순간 깨지는 빛

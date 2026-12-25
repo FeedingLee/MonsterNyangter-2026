@@ -487,7 +487,7 @@ public class LevelUpView : MonoBehaviour
                     return "보조 활·헤비보우건 투사체 +" + p1 + "\n보조 쌍검 칼 +" + (c.twinBlades.Length > 0 ? c.twinBlades[0] : 1);
                 return "보조 활·헤비보우건 투사체\n+" + p1 + " → <color=#" + ColorUtility.ToHtmlStringRGB(c.textAccent) + ">+" + p2 + "</color>\n보조 쌍검 칼 크기 +" + Mathf.RoundToInt((c.twinBladeSizeMul - 1f) * 100f) + "%";
             case ItemData.ItemType.Shield:
-                return "피해를 1회 막는 보호막\n깨진 뒤 다시 생기는 시간\n" + Steps(c.shieldInterval, level, "", "초", 1f);
+                return "피해를 1회 막는 보호막\n깨지면 " + c.shieldBreakInvincible.ToString("0.#") + "초 동안 무적\n다시 생기는 시간\n" + Steps(c.shieldInterval, level, "", "초", 1f);
             case ItemData.ItemType.FrostStep:
                 return "가까운 적의 이동속도 감소\n" + Steps(c.frostSlow, level, "-", "%") + "\n" + Note("보스·중간보스 제외,\n다른 감속과 중첩되지 않음");
             case ItemData.ItemType.Escape:
