@@ -1399,19 +1399,22 @@ public static partial class SpriteFx
     }
 
     // 돌진 직전 크게 퍼지는 먼지구름
-    public static void BossDustBurst(Vector3 feet, float size)
+    // behindBoss: 최종 보스 몸 뒤에 그림 (몸 가운데 발밑 먼지가 주둥이를 덮지 않게)
+    public static void BossDustBurst(Vector3 feet, float size, bool behindBoss = false)
     {
         // 매번 다른 먼지 그림을 골라 크기·좌우·위치를 조금씩 다르게 (같은 모양 반복 방지)
         Rect[][] big = { VDustBlast, VRocks, VSpike };
         Rect[] main = big[Random.Range(0, big.Length)];
-        Play(Crop(S(main), main), feet, size * Random.Range(0.85f, 1.1f), Random.Range(12f, 16f), null, Random.value < 0.5f, 0.1f, 2);
+        GameObject center = Play(Crop(S(main), main), feet, size * Random.Range(0.85f, 1.1f), Random.Range(12f, 16f), null, Random.value < 0.5f, 0.1f, 2);
+        if (behindBoss) BossDepthSort.Attach(center, true);
         Rect[][] side = { SDust, SPuff, VSwipeDust };
         for (int i = 0; i < 2; i++)
         {
             Rect[] r = side[Random.Range(0, side.Length)];
             float dir = i == 0 ? -1f : 1f;
-            PlayTinted(Crop(S(r), r), feet + new Vector3(dir * size * Random.Range(0.25f, 0.45f), Random.Range(-0.05f, 0.1f), 0f),
+            GameObject puff = PlayTinted(Crop(S(r), r), feet + new Vector3(dir * size * Random.Range(0.25f, 0.45f), Random.Range(-0.05f, 0.1f), 0f),
                 size * Random.Range(0.45f, 0.7f), Random.Range(11f, 15f), new Color(1f, 1f, 1f, 0.85f), null, 0.1f, 2);
+            if (behindBoss) BossDepthSort.Attach(puff, true);
         }
     }
 
@@ -2392,10 +2395,10 @@ public static partial class SpriteFx
     }
 
     // 칼날 연속 쏘기 준비: 입 앞으로 빛이 모여들고 발밑에 먼지가 일어남
-    public static void BossBladeCharge(Transform boss, Vector3 localMouth, float time)
+    public static void BossBladeCharge(Transform boss, Vector3 localMouth, Vector3 feet, float time)
     {
         BeamCharge(boss, localMouth, time);
-        BossDustBurst(boss.position + new Vector3(0f, -2.5f, 0f), 2.2f);
+        BossDustBurst(feet, 2.2f, true);
     }
 
     // 보스 포효·위압 파동: 몸에서 바닥을 타고 퍼지는 고리 + 발밑 양옆 먼지 (가만히 서서 소리만 지르는 것처럼 보이지 않게)
@@ -2404,8 +2407,9 @@ public static partial class SpriteFx
         // 바닥에 깔리는 고리라 보스 몸 아래에 그림 (위에 그리면 보스를 덮음)
         BossDepthSort.Attach(RoundRing(VShock, feet, size, 18f, new Color(1f, 0.93f, 0.85f, 0.85f), 1), true);
         BossDepthSort.Attach(RoundRing(VCrater, feet, size * 0.7f, 16f, new Color(1f, 1f, 1f, 0.7f), Ground), true);
-        BossStepDust(feet + Vector3.left * size * 0.22f, 1.3f, false);
-        BossStepDust(feet + Vector3.right * size * 0.22f, 1.3f, true);
+        // 고리 가운데(feet)는 몸 그림자 자리라 먼지는 발끝 높이로 더 내림
+        BossStepDust(feet + new Vector3(-2.1f, -0.7f, 0f), 1.3f, false);
+        BossStepDust(feet + new Vector3(2.1f, -0.7f, 0f), 1.3f, true);
     }
 
     // 보스 숨고르기 입김: 입 아래로 옅은 김 한 덩이가 천천히 내려가며 사라짐 (크고 진하면 콧바람처럼 보임)
@@ -2419,21 +2423,26 @@ public static partial class SpriteFx
     }
 
     // 땅 튀김 (보스 돌진 출발, 점프)
-    public static void GroundBurst(Vector3 position, float size)
+    // behindBoss: 최종 보스 몸 뒤에 그림 (발밑에서 솟는 흙이 얼굴을 덮지 않게)
+    public static void GroundBurst(Vector3 position, float size, bool behindBoss = false)
     {
-        Play(Crop(S(GroundBurstFrames), GroundBurstFrames), position, size, 22f, null, false, 0.2f, 1);
-        Play(Crop(S(DustSwirl), DustSwirl), position, size * 0.8f, 14f, null, false, 0.1f, 0);
+        GameObject burst = Play(Crop(S(GroundBurstFrames), GroundBurstFrames), position, size, 22f, null, false, 0.2f, 1);
+        GameObject swirl = Play(Crop(S(DustSwirl), DustSwirl), position, size * 0.8f, 14f, null, false, 0.1f, 0);
+        if (!behindBoss) return;
+        BossDepthSort.Attach(burst, true);
+        BossDepthSort.Attach(swirl, true);
     }
 
-    // 착지: 큰 땅 터짐 + 흙먼지 + 붉은 기둥
-    public static void LandingRing(Vector3 position, float size)
+    // 착지: 큰 땅 터짐 + 흙먼지 + 양발 바깥에서 솟는 불꽃. 땅 터짐은 몸 뒤에 그려 얼굴을 덮지 않음
+    public static void LandingRing(Vector3 position, float size, float footSpread)
     {
         // position = 보스 발 높이. 바닥에 붙는 먼지는 밑면이 평평해 몸통 높이에 두면 잘린 것처럼 보임
-        Play(Crop(S(GroundBurstFrames), GroundBurstFrames), position, size, 20f, null, false, 0.25f, 1);
+        BossDepthSort.Attach(Play(Crop(S(GroundBurstFrames), GroundBurstFrames), position, size, 20f, null, false, 0.25f, 1), true);
         Play(Crop(S(DustPuff), DustPuff), position + new Vector3(-size * 0.3f, -0.15f, 0f), size * 0.5f, 10f, null, false, 0.2f, 0);
         Play(Crop(S(DustPuff), DustPuff), position + new Vector3(size * 0.3f, -0.25f, 0f), size * 0.5f, 10f, null, true, 0.2f, 0);
         RingDust(position + Vector3.up * 0.1f, size * 0.36f, 10, size * 0.17f, 0.8f);   // 둥근 먼지가 사방으로 밀려나며 바닥 선을 가림
-        Play(Crop(S(RedPillar), RedPillar), position, size * 0.35f, 14f, null, false, 0.1f, 2);
+        for (int side = -1; side <= 1; side += 2)
+            Play(Crop(S(RedPillar), RedPillar), position + Vector3.right * side * (footSpread + size * 0.1f), size * 0.22f, 14f, null, side < 0, 0.1f, 4);
     }
 
     // 착지 직후 튀는 파편

@@ -17,7 +17,7 @@ public class BossReposition : MonoBehaviour
     [Range(0.2f, 1f)] public float landingMarkFlatten = 0.6f; // 착지 예고 원 세로 비율 (바닥에 깔린 것처럼 납작하게)
     public Color landingMarkColor = new Color(1f, 0.28f, 0.2f, 0.9f); // 착지 예고 색
     [Min(0.1f)] public float landingMarkPulse = 0.7f;    // 바깥 고리가 한 번 조여드는 시간 (초)
-    [Min(0f)] public float landingFxDrop = 2.3f;         // 착지 먼지·파편을 몸 가운데에서 발 쪽으로 내리는 거리 (월드)
+    [Min(0f)] public float landingFeetDrop = 2.5f;       // 몸 가운데에서 발까지 거리 (월드). 그림자·예고 원에 발이 놓이도록 몸은 이만큼 위에 착지
     public BossPattern bossPattern;
     private float time;
     Transform bossTransform;            // 자신(보스) 트랜스폼
@@ -109,7 +109,7 @@ public class BossReposition : MonoBehaviour
     {
         // 점프 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst(bossTransform.position + new Vector3(0f, -2f, 0f), 8f);   // 뛰어오르는 자리 땅 튀김 (크게)
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst(bossPattern.Feet, 8f, true);   // 뛰어오르는 자리 땅 튀김 (크게)
 
         // 하강중에는 충돌 판정을 줄임
         gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(1.2f, 1.2f);
@@ -130,7 +130,8 @@ public class BossReposition : MonoBehaviour
 
         // 위치에 그림자 생성
         bossShadow = GameManager.instance.pool.GetEnemy(3);
-        bossShadow.transform.position = bossTransform.position - new Vector3(0, 1, 0);
+        // 그림자 = 발이 닿을 자리. 고정 목표는 몸 가운데가 목표에 오도록 발 거리만큼 아래, 추적은 플레이어 근처에서 시작
+        bossShadow.transform.position = bossTransform.position - new Vector3(0f, fixedTarget.HasValue ? landingFeetDrop : 1f, 0f);
 
         // 그림자 추적 허용
         bossShadow.GetComponent<BossShadow>().IsTraceTarget = !fixedTarget.HasValue;   // 고정 목표 점프는 그림자가 플레이어를 따라가지 않음
@@ -148,16 +149,21 @@ public class BossReposition : MonoBehaviour
         // 그림자 추적 종료
         bossShadow.GetComponent<BossShadow>().IsTraceTarget = false;
         // 울타리 회피로 실제 착지 위치가 바뀌면 그림자와 바닥 예고도 같은 지점으로 옮김
-        landingPos = CampZone.PushOut(bossShadow.transform.position, 1.2f);
+        // 몸 가운데는 발보다 landingFeetDrop 위. 맵 위쪽 끝에서 몸이 밖으로 나가지 않게 맞춘 뒤 발 자리를 다시 구함
+        Vector2 feetDrop = Vector2.down * landingFeetDrop;
+        landingPos = CampZone.PushOut((Vector2)bossShadow.transform.position - feetDrop, 1.2f);
+        if (OffscreenSpawn.TryGetMapRect(out Rect map))
+            landingPos = new Vector2(Mathf.Clamp(landingPos.x, map.xMin, map.xMax), Mathf.Clamp(landingPos.y, map.yMin, map.yMax));
+        Vector2 feetPos = landingPos + feetDrop;
         Rigidbody2D shadowRigid = bossShadow.GetComponent<Rigidbody2D>();
-        if (shadowRigid != null) shadowRigid.position = landingPos;
-        else bossShadow.transform.position = landingPos;
+        if (shadowRigid != null) shadowRigid.position = feetPos;
+        else bossShadow.transform.position = feetPos;
 
         // 그림자 추적 종료 후 0.5초 뒤 하강 시작
         yield return TimeStop.Boss.Wait(0.5f);
 
         // Boss 위치 그림자 위로 설정
-        bossTransform.position = bossShadow.transform.position + new Vector3(0, 50, 0);
+        bossTransform.position = (Vector3)landingPos + new Vector3(0, 50, 0);
 
         // 하강 중에는 플레이어나 벽에 막히지 않도록 충돌을 끄고 그림자 위치를 목표로 고정
         // landingPos는 그림자와 바닥 예고를 옮길 때 이미 안전한 착지 지점으로 고정함
@@ -221,30 +227,22 @@ public class BossReposition : MonoBehaviour
             Vector3 dir = new Vector3(Mathf.Cos(rad), Mathf.Sin(rad), 0).normalized;
 
             // 발사체 생성 및 초기화          
-            bossPattern.SpawnFireActor(LBossBulletDamage, 0, new Vector3(0, -1.5f, 0), dir, LFireSpeed, false);
+            bossPattern.SpawnFireActor(LBossBulletDamage, 0, new Vector3(0, -2.5f, 0), dir, LFireSpeed, false);
         }
     }
 
-    private void OnTriggerEnter2D(Collider2D collision)
-    {
-        if (isDescending && collision.tag == "BossShadow")
-        {
-            Land();
-        }
-    }
-
-    // 착지 처리 (그림자 접촉 또는 목표 위치 도달 시 한 번만 실행)
+    // 착지 처리 (목표 위치에 닿으면 한 번만 실행)
     private void Land()
     {
         isDescending = false;
 
         // 보스 착지 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
-        Vector3 feet = (Vector3)landingPos + Vector3.down * landingFxDrop;        // 착지 위치는 몸 가운데라 발 높이로 내림
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.LandingRing(feet, 12f);                                         // 착지 흙먼지 고리
+        Vector3 feet = (Vector3)landingPos + Vector3.down * bossPattern.footDrop;   // 착지 위치는 몸 가운데라 발끝 높이로 내림
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.LandingRing(feet, 12f, bossPattern.footSpread);                                         // 착지 흙먼지 고리
         CameraShake.Play(0.35f, 0.45f);                                          // 착지: 강하게
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.RockBurst(feet + new Vector3(-3f, 0.6f, 0f), 3f);               // 튀는 파편
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.RockBurst(feet + new Vector3(3f, 0.6f, 0f), 3f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.RockBurst(feet + new Vector3(-3.4f, 0.1f, 0f), 3f);               // 튀는 파편
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.RockBurst(feet + new Vector3(3.4f, 0.1f, 0f), 3f);
 
         // 착지 애니메이션 재생
         anim.SetTrigger("isBossRanding");

@@ -116,7 +116,7 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
     {
         Vector3 feet = boss.transform.position + Vector3.down * 2.5f;
         using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossRoarWave(feet, flameSlamWave);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(feet, 1.6f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(boss.Feet, 1.6f, true);
         CameraShake.Play(flameSlamShake, 0.25f);
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
     }

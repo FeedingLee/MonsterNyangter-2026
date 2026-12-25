@@ -66,12 +66,13 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
                 // 3차: 더 크게 포효
                 AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
                 CameraShake.Play(0.25f, 0.4f);
-                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(rb.position + new Vector2(0f, -2.5f), 1.5f);
+                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(boss.Feet, 1.5f, true);
             }
             // 예고: 돌진 준비 자세 + 케스킹 돌진과 같은 화살표 줄이 플레이어를 따라 돌다가 출발 순간 고정
             anim.SetBool("isBossDash", false);
             anim.SetBool("isBossDashReady", true);
             BossWarnLine warn = BossWarnLine.Create(rb.position, dir, rushDistance, width, pause + lockWait, sprite);
+            warn.FromHead(boss.dashWarnHead, boss.dashWarnBlend, boss.dashWarnGap);
             float wt = 0f;
             do
             {
@@ -100,7 +101,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             anim.SetBool("isBossDashReady", false);
             anim.SetBool("isBossDash", true);
             AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Dash);
-            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst((Vector3)start + new Vector3(0f, -2.5f, 0f), enrage ? 8f : 6f);
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst((Vector3)start + Vector3.down * boss.footDrop, enrage ? 8f : 6f, true);
             CameraShake.Play(enrage ? 0.2f : 0.12f, 0.2f);
             bool hit = false;
             float moved = 0f, limit = Mathf.Min(Vector2.Distance(start, end), rushDistance), elapsed = 0f;   // 1회 돌진 거리는 rushDistance를 넘지 않음
@@ -120,7 +121,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             }
             if (Airborne()) { aborted = true; break; }   // 돌진 중 재배치 점프가 시작되면 이 자리에서 중단 (흔적 없음)
             rb.linearVelocity = Vector2.zero;
-            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust((Vector3)prev + new Vector3(0f, -2.5f, 0f), 1.4f, false);   // 멈춘 자리 흙먼지
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust((Vector3)prev + new Vector3(-boss.footSpread, -boss.footDrop, 0f), 1.4f, false);   // 멈춘 자리 흙먼지
             if (enrage && boss.isBossLive)
             {
                 // 광폭 돌진 화염 흔적: 지나간 궤적에 FireWall_1 불길 (돌진 1회 = 1줄)

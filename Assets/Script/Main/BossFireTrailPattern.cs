@@ -117,5 +117,5 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         return c != null ? new Vector3(c.bounds.center.x, c.bounds.min.y, 0f) : player.transform.position;
     }
 
-    private static Vector3 BossFeet(BossPattern boss) => boss.transform.position + new Vector3(0f, -2.5f, 0f);
+    private static Vector3 BossFeet(BossPattern boss) => boss.Foot(false);
 }

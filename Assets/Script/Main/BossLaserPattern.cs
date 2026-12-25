@@ -61,11 +61,12 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         // 조준 예고 = 케스킹 돌진 화살표 (플레이어를 따라감)
         Vector2 dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
         BossWarnLine aim = BossWarnLine.Create(Origin(boss), dir, laserLength, laserWarnWidth, 0f, boss.GetComponent<SpriteRenderer>());
+        aim.DrawOverBody();   // 입에서 나오는 것이 보이게
 
         // 조준하는 동안: 몸을 낮춘 자세 → 방향이 고정되면 코가 빛나는 자세 + 입 앞으로 빛이 모임 + 발밑 먼지 (가만히 서 있기만 하면 멍해 보임)
         using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BeamCharge(boss.transform, (Vector3)laserMouthOffset, laserAimTime + laserLockTime);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.transform.position + new Vector3(-1.2f, -2.5f, 0f), 1.3f, false);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.transform.position + new Vector3(1.2f, -2.5f, 0f), 1.3f, true);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.Foot(false), 1.3f, false);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.Foot(true), 1.3f, true);
         float t = 0f;
         while (t < laserAimTime && boss.isBossLive && aim != null)
         {
@@ -106,7 +107,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
             for (int i = 0; i < laserShotCount && boss.isBossLive; i++)
             {
                 StartCoroutine(Shot(art, origin, dir, boss));
-                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.transform.position + new Vector3(i % 2 == 0 ? -1.3f : 1.3f, -2.5f, 0f), 1.1f, i % 2 == 1);   // 쏠 때마다 반동 먼지
+                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.Foot(i % 2 == 1), 1.1f, i % 2 == 1);   // 쏠 때마다 반동 먼지
                 t = 0f;
                 while (t < laserShotInterval && boss.isBossLive)
                 {

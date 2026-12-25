@@ -218,6 +218,11 @@ MonoBehaviour:
   BossDashDelay: 4
   dashTime: 2.3
   dashWarnWidth: 3
+  dashWarnHead: {x: 0, y: -1.4}
+  dashWarnBlend: 6
+  dashWarnGap: 0.3
+  footDrop: 3.2
+  footSpread: 2.1
   bossMass: 100000
   interval: 4
   BossSpeed: 2.5
@@ -312,7 +317,6 @@ MonoBehaviour:
   landingMarkFlatten: 0.6
   landingMarkColor: {r: 1, g: 0.28, b: 0.2, a: 0.9}
   landingMarkPulse: 0.7
-  landingFxDrop: 2.3
   bossPattern: {fileID: 0}
   LBulletCount: 30
   LBossBulletDamage: 15

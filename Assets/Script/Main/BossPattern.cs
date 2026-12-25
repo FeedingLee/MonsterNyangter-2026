@@ -28,6 +28,14 @@ public class BossPattern : MonoBehaviour
     public float BossDashDelay;              // 보스 돌진 대기 시간
     [Min(0.1f)] public float dashTime = 2.3f;  // 돌진 최대 시간 (예고 화살표 길이 = 속도 x 시간). 속도 30% 올리며 거리는 그대로 두려고 3 → 2.3
     [Min(0.1f)] public float dashWarnWidth = 3f; // 돌진 예고 화살표 크기 (월드, 몸 판정 폭)
+    public Vector2 dashWarnHead = new Vector2(0f, -1.4f);   // 돌진 화살표가 나오는 머리 위치 (보스 중심 기준. 돌진·광폭 연속 돌진 공용)
+    [Min(0.1f)] public float dashWarnBlend = 6f;            // 머리에서 나온 화살표가 실제 돌진 경로와 합쳐지는 거리 (월드)
+    [Min(0f)] public float dashWarnGap = 0.3f;              // 첫 화살표를 머리에서 띄우는 거리 (월드)
+    [Header("# 발 위치 (발밑 먼지·땅 튀김·착지 불꽃을 두는 자리)")]
+    [Min(0f)] public float footDrop = 3.2f;                 // 몸 가운데에서 발끝까지 거리 (월드). 2.5는 주둥이 높이라 이펙트가 얼굴을 가림
+    [Min(0f)] public float footSpread = 2.1f;               // 몸 가운데에서 양발까지 가로 거리 (월드)
+    public Vector3 Feet => transform.position + Vector3.down * footDrop;
+    public Vector3 Foot(bool right) => Feet + Vector3.right * (right ? footSpread : -footSpread);
     [Min(1f)] public float bossMass = 100000f;  // 보스 질량: 플레이어(15)가 몸으로 밀어도 움직이지 않게 (돌진·이동은 속도·MovePosition이라 영향 없음)
 
     [Header("# BossState")]
@@ -711,26 +719,30 @@ public class BossPattern : MonoBehaviour
         public IEnumerator Run(BossPattern boss) { IEnumerator routine = run(boss); if (routine != null) yield return boss.StartCoroutine(routine); }
     }
 
+    // 칼날이 나가는 자리(발밑)에서 플레이어를 향하는 방향. 몸 가운데에서 재면 칼날이 플레이어보다 2.5칸 아래로 나란히 지나감
+    private static readonly Vector3 BladeMuzzle = new Vector3(0f, -2.5f, 0f);
+    private Vector2 BladeAim => (TargetPosition - (BossRigid.position + (Vector2)BladeMuzzle)).normalized;
+
     public IEnumerator BladePattern()
     {
         int count = phase == 2 ? Random.Range(enrageBladeCountMin, enrageBladeCountMax + 1) : Random.Range(bladeCountMin, bladeCountMax + 1);
         float interval = phase == 2 ? enrageBladeInterval : bladeInterval;
-        Vector2 aim = (TargetPosition - BossRigid.position).normalized;
+        Vector2 aim = BladeAim;
         // 준비: 입 앞으로 빛이 모이고 발밑 먼지가 일어난 뒤 쏘기 시작
         if (bladeWindup > 0f)
         {
             anim.SetTrigger("BossFire");
-            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossBladeCharge(transform, new Vector3(0f, -2.5f, 0f) + (Vector3)(aim * 1.2f), bladeWindup);
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossBladeCharge(transform, BladeMuzzle + (Vector3)(aim * 1.2f), Feet, bladeWindup);
             float w = 0f;
             while (w < bladeWindup && isBossLive) { w += TimeStop.Boss.deltaTime; yield return null; }
-            aim = (TargetPosition - BossRigid.position).normalized;
+            aim = BladeAim;
         }
         float previousShot = TimeStop.Boss.time;
         for (int i = 0; i < count && isBossLive; i++)
         {
             yield return TimeStop.Boss.Wait(interval);
             float elapsed = TimeStop.Boss.time - previousShot;
-            Vector2 targetDirection = (TargetPosition - BossRigid.position).normalized;
+            Vector2 targetDirection = BladeAim;
             float turn = Mathf.Clamp(Vector2.SignedAngle(aim, targetDirection), -bladeTurnSpeedMax * elapsed, bladeTurnSpeedMax * elapsed);
             aim = (Quaternion.AngleAxis(turn, Vector3.forward) * aim).normalized;
             Fires(aim);
@@ -743,6 +755,7 @@ public class BossPattern : MonoBehaviour
         IsBossDashing = true; isBossAttacking = true; anim.SetBool("isBossDashReady", true); AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling); using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossWarning(transform, BossDashDelay);
         // 예고: 케스킹 돌진과 같은 화살표 줄이 예고 동안 플레이어 쪽을 따라감 (돌진 방향은 예고가 끝날 때 정함)
         BossWarnLine warn = BossWarnLine.Create(BossRigid.position, Vector2.right, DashSpeed * dashTime, dashWarnWidth, BossDashDelay, spriter);
+        warn.FromHead(dashWarnHead, dashWarnBlend, dashWarnGap);
         float t = 0f, dust = dashReadyDustInterval * 0.5f;
         int foot = 0;
         while (t < BossDashDelay && isBossLive)
@@ -753,7 +766,7 @@ public class BossPattern : MonoBehaviour
             if (dashReadyDustInterval > 0f && dust >= dashReadyDustInterval)
             {
                 dust = 0f;
-                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(transform.position + new Vector3(foot % 2 == 0 ? -1.2f : 1.2f, -2.5f, 0f), 1.3f, foot % 2 == 1);   // 발밑에서 번갈아 이는 먼지
+                using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(Foot(foot % 2 == 1), 1.3f, foot % 2 == 1);   // 발밑에서 번갈아 이는 먼지
                 foot++;
             }
             t += TimeStop.Boss.deltaTime;
@@ -855,7 +868,7 @@ public class BossPattern : MonoBehaviour
 
         // 보스 돌 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Rock);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.RockBurst(transform.position + new Vector3(0f, -2.5f, 0f), 3f); // 발사 지점 돌 파편
+        using (new TimeStop.FxScope(TimeStop.Boss)) { SpriteFx.RockBurst(Foot(false), 2.4f); SpriteFx.RockBurst(Foot(true), 2.4f); }   // 양발 옆 돌 파편
         CameraShake.Play(0.08f, 0.12f);                                        // 화염 발사: 약하게
 
         anim.SetTrigger("BossFire");
@@ -878,7 +891,7 @@ public class BossPattern : MonoBehaviour
 
     public void Fires()
     {
-        Fires((TargetPosition - BossRigid.position).normalized);
+        Fires(BladeAim);
     }
 
     public void Fires(Vector2 dir)
@@ -890,10 +903,10 @@ public class BossPattern : MonoBehaviour
 
         // 발사체 발사 방향 계산
         dir.Normalize();
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossSlash(transform.position + new Vector3(0f, -2.5f, 0f) + (Vector3)(dir * 1.2f), dir);   // 칼날 궤적
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossSlash(transform.position + BladeMuzzle + (Vector3)(dir * 1.2f), dir);   // 칼날 궤적
 
         // 발사체 생성 및 초기화
-        Transform blade = SpawnFireActor(OBossBulletDamage, 2, new Vector3(0, -2.5f, 0), dir, OFireSpeed, false);
+        Transform blade = SpawnFireActor(OBossBulletDamage, 2, BladeMuzzle, dir, OFireSpeed, false);
         if (blade != null && bladeTrailTime > 0f) StartCoroutine(BladeTrail(blade));
     }
 
@@ -954,7 +967,7 @@ public class BossPattern : MonoBehaviour
 
         // 보스 대쉬중 사운드 재생
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Dash);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst(transform.position + new Vector3(0f, -2.5f, 0f), 7f);   // 출발 지점 땅 튀김 (크게)
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst(Feet, 7f, true);   // 출발 지점 땅 튀김 (크게)
         CameraShake.Play(0.15f, 0.25f);                                              // 돌진 출발: 중간
         // 돌진 시작시 플레이어 외 다른 오브젝트와의 충돌을 막기위해 isTrigger 활성화
         gameObject.GetComponent<CapsuleCollider2D>().isTrigger = true;

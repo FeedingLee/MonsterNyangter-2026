@@ -59,7 +59,7 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
         anim.SetTrigger("BossFire");
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
         CameraShake.Play(0.2f, 0.35f);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(Feet(boss), 1.2f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(boss.Feet, 1.2f, true);
         float roar = 0f;
         while (roar < stompRoarTime && boss.isBossLive)
         {
@@ -74,7 +74,7 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
             // (제자리에서 빠르게 발을 구르면 떼쓰는 것처럼, 머리만 움직이면 입을 여닫는 것처럼 보임)
             int every = Mathf.Max(1, stompSlamEvery);
             if (hold && i % every == 0 && i + every < count) boss.SlamAt(stompSpawnInterval * every, stompSlamHeight, () => SlamHit(boss));
-            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(Feet(boss) + Vector3.right * (i % 2 == 0 ? -1.2f : 1.2f), 1.2f, i % 2 == 1);
+            using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossStepDust(boss.Foot(i % 2 == 1), 1.2f, i % 2 == 1);
             CameraShake.Play(stompStepShake, 0.1f);
             if (!hold && i % 2 == 0) AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
             StartCoroutine(Stomp(NextPoint(), boss));
@@ -99,7 +99,7 @@ public class BossStompPattern : MonoBehaviour, IBossPattern
     private void SlamHit(BossPattern boss)
     {
         using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossRoarWave(Feet(boss), stompWaveSize);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(Feet(boss), 1.2f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(boss.Feet, 1.2f, true);
         CameraShake.Play(stompSlamShake, 0.18f);
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
     }

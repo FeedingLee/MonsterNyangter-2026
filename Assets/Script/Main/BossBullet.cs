@@ -70,8 +70,8 @@ public class BossBullet : MonoBehaviour
                 return;
             }
 
-            // 맞은 자리 작은 폭발
-            SpriteFx.Explosion(transform.position, 0.9f);
+            // 맞은 자리(플레이어 몸에서 탄에 가장 가까운 곳) 작은 폭발. 탄 위치에 두면 보스 발밑에서 바로 맞을 때 보스 얼굴에서 터짐
+            SpriteFx.Explosion(collision.ClosestPoint(transform.position), 0.9f);
 
             // 발사체가 플레이어와 접촉 시 데미지 입음
             GameManager.instance.health -= damage * MainWeaponController.DamageTakenScale;

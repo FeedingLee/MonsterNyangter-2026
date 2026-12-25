@@ -93,7 +93,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         boss.GetComponent<Animator>().SetTrigger("BossFire");
         AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
         CameraShake.Play(0.2f, 0.4f);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(boss.transform.position + new Vector3(0f, -2.5f, 0f), 1.2f);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(boss.Feet, 1.2f, true);
 
         float t = 0f, wave = roarWaveInterval;                // 첫 파동은 바로
         while (t < roarInputGrace && boss.isBossLive) { t += TimeStop.Boss.deltaTime; RoarPose(boss, t, ref wave); yield return null; }
