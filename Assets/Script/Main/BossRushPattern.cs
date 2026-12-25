@@ -170,7 +170,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
     private IEnumerator TrailLife(GameObject go, Vector2 a, Vector2 b)
     {
         float t = 0f, dot = 0f;
-        while (t < rushTrailTime && go != null) { t += TimeStop.Boss.deltaTime; dot += TimeStop.Boss.deltaTime; if (dot >= rushTrailDotInterval) { dot = 0f; if (DistanceToSegment(BossFireTrailPattern.PlayerPoint(), a, b) <= rushTrailWidth * .5f) BossPattern.HitPlayer(rushTrailDotDamage); } yield return null; }
+        while (t < rushTrailTime && go != null) { t += TimeStop.Boss.deltaTime; dot += TimeStop.Boss.deltaTime; if (dot >= rushTrailDotInterval) { dot = 0f; if (DistanceToSegment(BossFireTrailPattern.PlayerPoint(), a, b) <= rushTrailWidth * .5f) BossPattern.HitPlayer(rushTrailDotDamage, rushTrailDotInterval, true); } yield return null; }
         if (go != null) { trails.Remove(go); Destroy(go); }
     }
     private static float DistanceToSegment(Vector2 p, Vector2 a, Vector2 b) { return Vector2.Distance(p, a + Mathf.Clamp01(Vector2.Dot(p - a, b - a) / Mathf.Max(.0001f, (b - a).sqrMagnitude)) * (b - a)); }

@@ -60,6 +60,31 @@ MonoBehaviour:
   awakenSpinScale: 1.3
   awakenSpinInterval: 0.06
   awakenSpinBurst: 8
+  awakenGlintCount: 5
+  awakenGlintSize: 0.55
+  awakenGlintDrift: 0.6
+  awakenGlintAlpha: 0.85
+  dashBoltCount: 6
+  dashBoltTime: 0.2
+  dashBoltWidth: 0.6
+  dashBoltLife: 0.38
+  dashBoltJag: 0.6
+  dashBoltBranches: 4
+  dashBoltImpact: 2.6
+  dashBoltFinish: 1.9
+  skyBoltWidth: 0.34
+  dashArcInterval: 0.04
+  dashArcSize: 1.7
+  beamAimSize: 2.4
+  beamChargeRays: 7
+  beamDim: 0.25
+  beamMuzzleSize: 4.6
+  beamAuraSize: 7
+  beamRingGap: 2.4
+  beamRingSize: 2.8
+  beamWakeWidth: 2.2
+  beamWakeCore: 0.8
+  beamWakeGlints: 12
   heavyShockSize: 3.2
   heavyShockRapidSize: 2.3
   heavyShockRapidInterval: 0.18
@@ -85,10 +110,27 @@ MonoBehaviour:
   flashMinInterval: 0.3
   squashScale: {x: 1.2, y: 0.8}
   squashTime: 0.1
+  bossFlashRate: 0.5
+  bossSquashRate: 0
   hitStopStrong: 0.04
   hitStopMax: 0.08
   hitStopCooldown: 0.3
   hitStopTimeScale: 0.02
+  playerFlashTime: 0.12
+  playerHitInterval: 0.3
+  playerShakeCooldown: 1
+  contactBreakTime: 0.5
+  vignetteMid: 0.25
+  vignetteMax: 0.45
+  vignetteTime: 0.3
+  vignetteLowHp: 0.12
+  lowHpRatio: 0.3
+  vignetteLight: 0.1
+  vignetteScopeMul: 0.15
+  playerSparkSize: 1.2
+  playerLightPunch: 1
+  playerFlashColor: {r: 1, g: 0.3, b: 0.3, a: 1}
+  vignetteColor: {r: 0.85, g: 0.05, b: 0.05, a: 1}
   killFadeTime: 0.45
   killShardSize: 0.8
   killShardBigSize: 2.2
@@ -122,14 +164,12 @@ MonoBehaviour:
   - main: 2
     partner: 0
     resonanceName: "\uCE7C\uB0A0 \uC5F0\uC0AC"
-    resonanceDesc: "\uACBD\uB7C9\uD0C4 {\uCE7C\uB0A0\uBC1C\uC218}\uBC1C\uB9C8\uB2E4
-      \uCE7C\uB0A0 {\uCE7C\uB0A0\uC218}\uAC1C\uAC00 \uC801\uC744 \uCD94\uACA9"
+    resonanceDesc: "\uACBD\uB7C9\uD0C4 {\uCE7C\uB0A0\uBC1C\uC218}\uBC1C\uB9C8\uB2E4 \uCE7C\uB0A0 {\uCE7C\uB0A0\uC218}\uAC1C\uAC00 \uC801\uC744 \uCD94\uACA9"
     awakeningName: "\uCE7C\uB0A0 \uC911\uB7C9\uD0C4"
     awakeningDesc: "\uC911\uB7C9\uD0C4\uC774 \uD654\uBA74 \uB05D\uC5D0\uC11C\n{\uD295\uAE40}\uBC88\uAE4C\uC9C0 \uD295\uAE30\uBA70 \uC801\uC744 \uAD00\uD1B5"
   - main: 0
     partner: 1
     resonanceName: "\uCD94\uACA9\uC758 \uAE43\uD138"
-    resonanceDesc: "\uBCA0\uAE30\uB9C8\uB2E4 \uB0A0\uCE74\uB85C\uC6B4 \uAC80\uD48D
-      \uBC1C\uC0AC"
+    resonanceDesc: "\uBCA0\uAE30\uB9C8\uB2E4 \uB0A0\uCE74\uB85C\uC6B4 \uAC80\uD48D \uBC1C\uC0AC"
     awakeningName: "\uC12C\uAD11 \uB3CC\uACA9"
     awakeningDesc: "\uB354 \uBA40\uB9AC\xB7\uBE60\uB974\uAC8C\xB7\uAC15\uD558\uAC8C \uB3CC\uC9C4,\n{\uB3CC\uC9C4\uC218}\uBC88 \uC5F0\uC18D \uAC00\uB2A5\n\uC9C0\uB098\uAC04 \uAE38\uC5D0 \uBC88\uAC1C\uAC00 \uB0B4\uB9AC\uCE68"

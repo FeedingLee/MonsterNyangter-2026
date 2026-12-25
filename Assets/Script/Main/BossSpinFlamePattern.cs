@@ -117,7 +117,7 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
             boss.LeanTo(new Vector2(Mathf.Cos(CurrentAngle * Mathf.Deg2Rad), 0f) * spinSway);
             if (t >= nextWave) { nextWave += spinWaveInterval; using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossRoarWave(boss.transform.position + Vector3.down * 2.5f, spinWaveSize); }
             for (int i=0;i<beams.Length;i++) SetBeam(beams[i], center, i*step + CurrentAngle);
-            if (TimeStop.Boss.time >= nextHit && PlayerOnBeam(center, CurrentAngle)) { if (BossPattern.HitPlayer(spinDamage)) nextHit = TimeStop.Boss.time + spinHitCooldown; }
+            if (TimeStop.Boss.time >= nextHit && PlayerOnBeam(center, CurrentAngle)) { if (BossPattern.HitPlayer(spinDamage, spinHitCooldown)) nextHit = TimeStop.Boss.time + spinHitCooldown; }
             yield return null;
         }
         foreach (var beam in beams) if (beam != null) { lines.Remove(beam.gameObject); Destroy(beam.gameObject); }

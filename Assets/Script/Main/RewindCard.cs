@@ -97,6 +97,7 @@ public class RewindCard : MonoBehaviour
         history.Clear();
 
         Playing = true;
+        PlayerHitFeedback.Clear();                           // 맞은 순간의 붉은 플래시·테두리를 바로 지움
         playTime = 0f;
         nextGhost = 0f;
         player.BeginRewind();

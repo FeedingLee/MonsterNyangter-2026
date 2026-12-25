@@ -163,6 +163,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
         using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(BossFireTrailPattern.PlayerPoint(), 1f);
         if (GameManager.instance.health <= 0f || player.IsInvincible) return false;
         GameManager.instance.health -= roarDamage * MainWeaponController.DamageTakenScale;
+        PlayerHitFeedback.Play(PlayerHitGrade.Fatal, shake: false);   // 흔들림은 위 충격파에 이미 있음
         player.PlayHitSound();
         player.GetComponent<Animator>().SetTrigger("Damage");
         player.KnockBackFrom(boss.transform.position, roarKnockbackSpeed, roarKnockbackTime);

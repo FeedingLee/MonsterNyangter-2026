@@ -795,12 +795,14 @@ public class BossPattern : MonoBehaviour
     }
 
     // 보스 장판·레이저 공용 피해 경로 (보스 투사체와 같음: 쓰러짐·회피 무적·랜스 패링 확인 후 피해). 실제로 맞았으면 true
-    public static bool HitPlayer(float damage)
+    // repeat: 밟고 있는 동안 피해가 다시 들어오는 간격(보스 시간, 초). 0 = 한 번 맞는 공격 / dot: 불길 지속 피해 (피격 흔들림 없음)
+    public static bool HitPlayer(float damage, float repeat = 0f, bool dot = false)
     {
         GameManager gm = GameManager.instance;
         Player player = gm != null ? gm.player : null;
         if (player == null || gm.health <= 0f || player.IsInvincible || player.TryBlockHit(true)) return false;
         gm.health -= damage * MainWeaponController.DamageTakenScale;
+        PlayerHitFeedback.Play(PlayerHitGrade.Fatal, dot ? PlayerHitKind.Dot : PlayerHitKind.Single, repeat / Mathf.Max(0.1f, TimeStop.Boss.scale));   // 시간 정지로 보스가 느려진 동안은 간격도 길어짐
         player.PlayHitSound();
         player.GetComponent<Animator>().SetTrigger("Damage");
         return true;

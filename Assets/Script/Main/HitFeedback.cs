@@ -111,6 +111,13 @@ public class HitFeedback : MonoBehaviour
         }
     }
 
+    // 진행 중인 플래시·찌그러짐을 바로 끝냄 (플레이어 되감기·사망)
+    public static void StopBody(SpriteRenderer target)
+    {
+        if (instance == null || target == null || !instance.bodies.Remove(target)) return;
+        instance.Restore(target);
+    }
+
     private static readonly int BreathRectId = Shader.PropertyToID("_BreathRect");
     private static readonly int BreathId = Shader.PropertyToID("_Breath");
     private static readonly int OffsetId = Shader.PropertyToID("_Offset");

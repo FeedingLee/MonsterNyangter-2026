@@ -998,12 +998,15 @@ public class MiniBoss : MonoBehaviour
         if (p == null)
             return;
         GameManager gm = GameManager.instance;
+        if (gm.isLive) PlayerHitFeedback.KeepContact(PlayerHitGrade.Medium);
         if (!gm.isLive || Time.time < nextWaspHit)
             return;
         nextWaspHit = Time.time + config.waspHitInterval;
         if (p.IsInvincible || GimmickCards.TryShield())          // 보호막이면 이번 1회는 막음
             return;
         gm.health -= config.contactDps * Data.attackMul * GroupAttackMul * config.waspHitInterval * MainWeaponController.DamageTakenScale;
+        PlayerHitFeedback.Play(PlayerHitGrade.Medium, PlayerHitKind.Contact, config.waspHitInterval);
+        p.PlayHitSound();
     }
 
     private void Die()

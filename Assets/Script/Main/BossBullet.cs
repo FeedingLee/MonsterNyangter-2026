@@ -75,6 +75,7 @@ public class BossBullet : MonoBehaviour
 
             // 발사체가 플레이어와 접촉 시 데미지 입음
             GameManager.instance.health -= damage * MainWeaponController.DamageTakenScale;
+            PlayerHitFeedback.Play(PlayerHitGrade.Fatal);
 
             // 플레이어 데미지, 사망 애니메이션 조정
             Animator anim = collision.gameObject.GetComponent<Animator>();

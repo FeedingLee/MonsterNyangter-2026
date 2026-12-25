@@ -96,6 +96,7 @@ public class BossFireTrailPattern : MonoBehaviour, IBossPattern
         Player player = gm != null ? gm.player : null;
         if (player == null || gm.health <= 0f || player.IsInvincible || player.TryBlockHit(true)) return;
         gm.health -= fireTrailDamage * MainWeaponController.DamageTakenScale;
+        PlayerHitFeedback.Play(PlayerHitGrade.Fatal);
         LastHitCount++;
         player.PlayHitSound();
         player.GetComponent<Animator>().SetTrigger("Damage");

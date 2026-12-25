@@ -141,6 +141,23 @@ public class WeaponSynergyData : ScriptableObject
     [Min(0f)] public float hitStopCooldown = 0.3f;                   // 끝난 뒤 새 히트스톱을 무시하는 시간
     [Range(0.001f, 0.5f)] public float hitStopTimeScale = 0.02f;     // 히트스톱 중 게임 속도 (0이면 일시정지와 구분할 수 없어 쓰지 않음)
 
+    [Header("# 타격감: 플레이어 피격")]
+    [Min(0f)] public float playerFlashTime = 0.12f;                  // 맞은 캐릭터가 붉게 보이는 시간
+    [Min(0f)] public float playerHitInterval = 0.3f;                 // 플래시·테두리 최소 간격 (접촉 피해는 매 물리 프레임 들어옴)
+    [Min(0f)] public float playerShakeCooldown = 1f;                 // 피격 흔들림 최소 간격 (세기 = 중상 shakeWeakPower, 치명 shakeStrongPower)
+    [Min(0f)] public float contactBreakTime = 0.5f;                  // 이만큼 떨어졌다가 다시 닿으면 새 접촉 (접촉 흔들림은 새 접촉마다 1번)
+    [Range(0f, 1f)] public float vignetteMid = 0.25f;                // 화면 가장자리 붉은 테두리 진하기: 중상 (중간보스)
+    [Range(0f, 1f)] public float vignetteMax = 0.45f;                // 치명 (메인 보스)
+    [Min(0.01f)] public float vignetteTime = 0.3f;                   // 테두리가 사라지는 시간
+    [Range(0f, 1f)] public float vignetteLowHp = 0.12f;              // 체력이 낮을 때 계속 유지하는 진하기
+    [Range(0f, 1f)] public float lowHpRatio = 0.3f;                  // 낮은 체력 기준 (최대 체력 대비, 이하)
+    [Range(0f, 1f)] public float vignetteLight = 0.1f;               // 경상 (일반 몬스터): 닿아 있는 동안 옅게
+    [Range(0f, 1f)] public float vignetteScopeMul = 0.15f;           // 정밀 저격 조준 중 테두리 진하기 배율 (조준을 가리지 않게)
+    [Min(0f)] public float playerSparkSize = 1.2f;                   // 경상: 맞은 자리 불꽃 크기 배율 (0이면 없음)
+    public bool playerLightPunch = true;                             // 경상: 몬스터 피격과 같은 흰 번쩍임·찌그러짐
+    public Color playerFlashColor = new Color(1f, 0.3f, 0.3f);       // 플래시 색 (캐릭터 색에 곱함)
+    public Color vignetteColor = new Color(0.85f, 0.05f, 0.05f);     // 테두리 색 (투명도는 위 진하기 사용)
+
     [Header("# 타격감: 처치")]
     [Min(0f)] public float killFadeTime = 0.45f;                     // 일반 몬스터가 쓰러지며 투명해지는 시간 (0이면 없음)
     [Min(0f)] public float killShardSize = 0.8f;                     // 일반 처치 파편 크기

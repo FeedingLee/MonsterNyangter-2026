@@ -149,6 +149,7 @@ public class GameManager : MonoBehaviour
     
     public void GameOver()
     {
+        PlayerHitFeedback.End();                             // 피격 붉은 테두리·플래시 지우기
         TimeStop.Cancel();                                   // 정지 중이었으면 쌓인 피해를 버리고 바로 풀기
         LaunchedEnemy.ClearAll();                            // 날아가던 적 그림 정리
         StartCoroutine(GameOverRoutine());
@@ -188,6 +189,7 @@ public class GameManager : MonoBehaviour
 
     public void GameVictory()
     {
+        PlayerHitFeedback.End();                             // 피격 붉은 테두리·플래시 지우기
         TimeStop.Cancel();                                   // 정지 중이었으면 쌓인 피해를 버리고 바로 풀기
         LaunchedEnemy.ClearAll();                            // 날아가던 적 그림 정리
         RewindCard.Stop();                                   // 되감는 중이었으면 끝냄 (회색 화면이 남지 않게)

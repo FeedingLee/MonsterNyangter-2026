@@ -73,6 +73,7 @@ public class Player : MonoBehaviour
         anim = GetComponent<Animator>();
         scanner = GetComponent<Scanner>();
         ismove = true;
+        PlayerHitFeedback.Create(this);
     }
 
     private void OnEnable()
@@ -207,6 +208,11 @@ public class Player : MonoBehaviour
             if (collision.gameObject.TryGetComponent(out Enemy enemy) && enemy.Stopped)   // 시간 정지로 멈춘 몬스터는 닿아도 피해 없음
                 return;
 
+            // 피격 등급: 메인 보스 = 치명, 중간보스 = 중상, 그 밖(엘리트·대장 포함) = 경상
+            bool isMiniBoss = collision.gameObject.TryGetComponent(out MiniBoss miniBoss);
+            PlayerHitGrade grade = collision.gameObject.CompareTag("Boss") ? PlayerHitGrade.Fatal : isMiniBoss ? PlayerHitGrade.Medium : PlayerHitGrade.Light;
+            PlayerHitFeedback.KeepContact(grade);
+
             if (IsInvincible)                 // 회피 무적 중에는 피해, 피격음, 피격 애니메이션 없음
                 return;
 
@@ -215,13 +221,14 @@ public class Player : MonoBehaviour
 
             // 밤에 강화된 몬스터는 더 아프게 (보스는 강화 없음)
             float contactScale = enemy != null ? enemy.ContactDamageScale : 1f;
-            if (collision.gameObject.TryGetComponent(out MiniBoss miniBoss))
+            if (isMiniBoss)
             {
                 contactScale = miniBoss.ContactDamageScale;
                 if (contactScale <= 0f)
                     return;                       // 말벌: 접촉 간격마다 따로 피해 (MiniBoss)
             }
             GameManager.instance.health -= Time.deltaTime * 50 * MainWeaponController.DamageTakenScale * contactScale;
+            PlayerHitFeedback.Play(grade, PlayerHitKind.Contact);
 
             PlayHitSound();
 
@@ -476,6 +483,7 @@ public class Player : MonoBehaviour
 
         // 보스가 플레이어와 충돌 시 데미지를 받음
         GameManager.instance.health -= collision.gameObject.GetComponent<BossPattern>().BossDashDamage;
+        PlayerHitFeedback.Play(PlayerHitGrade.Fatal);
         
         // 보스 위치 계산
         Rigidbody2D target = collision.gameObject.GetComponent<Rigidbody2D>();

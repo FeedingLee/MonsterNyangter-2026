@@ -333,6 +333,6 @@ public class BossFlameRowPattern : MonoBehaviour, IBossPattern
         if (!standing) { nextDot = flameClock; return; }   // 밟는 순간 바로 1회
         if (flameClock < nextDot) return;
         nextDot = flameClock + flameDotInterval;
-        if (BossPattern.HitPlayer(flameDotDamage)) LastDotCount++;
+        if (BossPattern.HitPlayer(flameDotDamage, flameDotInterval, true)) LastDotCount++;
     }
 }
