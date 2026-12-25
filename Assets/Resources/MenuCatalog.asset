@@ -226,7 +226,8 @@ MonoBehaviour:
   arrowRight: {fileID: 282478720, guid: e4ba266698031664399c916dd223e2c4, type: 3}
   statFilled: {fileID: -1382831867, guid: 2e3814c906e8f574fbee1cd492b2037a, type: 3}
   statEmpty: {fileID: 1679276298, guid: 2e3814c906e8f574fbee1cd492b2037a, type: 3}
-  slot: {fileID: -1866612527, guid: e4ba266698031664399c916dd223e2c4, type: 3}
+  slot: {fileID: 130058501, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
+  slotBorder: {x: 12, y: 12, z: 12, w: 12}
   divider: {fileID: -2145388060, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
   rowNormal: {fileID: 84424345, guid: 03b3bd267cc5a4e4cab7dd031ee14abc, type: 3}
   rowSelected: {fileID: -1748419201, guid: 03b3bd267cc5a4e4cab7dd031ee14abc, type: 3}

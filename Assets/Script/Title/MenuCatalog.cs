@@ -233,7 +233,8 @@ public class MenuCatalog : ScriptableObject
     public Sprite arrowRight;
     public Sprite statFilled;
     public Sprite statEmpty;
-    public Sprite slot;                                          // 초상화·아이콘 칸
+    public Sprite slot;                                          // 초상화·아이콘 칸 (보상·등장 몬스터·필살기). 무늬 없는 네모
+    public Vector4 slotBorder = new Vector4(12f, 12f, 12f, 12f); // 칸 테두리 9분할 (그림에 경계가 없을 때)
     public Sprite divider;
     public Sprite rowNormal;                                     // 스테이지 줄
     public Sprite rowSelected;
@@ -305,6 +306,9 @@ public class MenuCatalog : ScriptableObject
     [Min(1)] public int stageBodyFontSize = 26;
     public Vector2 stageIconSize = new Vector2(96f, 96f);
     [Range(0.2f, 1f)] public float stageIconFill = 0.62f;        // 칸 안에서 그림이 차지하는 비율 (칸 테두리와 겹치지 않게)
+    [Min(20f)] public float stageRewardSlotSize = 72f;          // 클리어 보상 칸 크기 (줄 높이를 넘지 않음)
+    [Range(0.3f, 1.2f)] public float stageRewardFill = 0.74f;   // 보상 그림 크기 / 칸 크기
+    [Range(1f, 2f)] public float stageSpecialGemScale = 1.4f;   // 특수 젬 그림 추가 배율 (그림 둘레 빈 여백 보정)
     public Vector2 stageThumbSize = new Vector2(104f, 84f);      // 목록 줄 왼쪽 작은 그림
     [Min(0f)] public float stageImageFrame = 11f;                // 대표 이미지 나무 테두리가 바깥으로 나오는 두께
     [Min(0.1f)] public float stageFrameScale = 2.2f;             // 나무 테두리 도트 배율 (클수록 얇음)

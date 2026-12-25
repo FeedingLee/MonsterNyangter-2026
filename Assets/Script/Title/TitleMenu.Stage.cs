@@ -212,12 +212,13 @@ public partial class TitleMenu
     }
 
     // 보상 한 줄: 그림 + 글자
-    private void RewardRow(int index, Sprite icon, string text)
+    // iconScale: 그림 둘레에 빈 여백이 있는 그림(특수 젬)을 여백만큼 더 키우는 배율
+    private void RewardRow(int index, Sprite icon, string text, float iconScale = 1f)
     {
-        float h = stageRewards.sizeDelta.y * 0.5f, size = Mathf.Min(66f, h - 4f);
-        Image slot = Frame("Slot", stageRewards, cat.slot, Vector4.zero, Color.white, Center, Vector2.zero, Vector2.zero);
+        float h = stageRewards.sizeDelta.y * 0.5f, size = Mathf.Min(cat.stageRewardSlotSize, h - 4f);
+        Image slot = Frame("Slot", stageRewards, cat.slot, cat.slotBorder, Color.white, Center, Vector2.zero, Vector2.zero);
         Place(slot.rectTransform, 0f, h * index + (h - size) * 0.5f, Vector2.one * size);
-        Icon("Icon", slot.transform, icon, Center, Vector2.zero, Vector2.one * size * cat.stageIconFill);
+        Icon("Icon", slot.transform, icon, Center, Vector2.zero, Vector2.one * size * cat.stageRewardFill * iconScale);
         Text t = Label("Text", stageRewards, text, cat.stageBodyFontSize, cat.darkTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, Vector2.zero, false);
         float width = stageRewards.sizeDelta.x - size - 16f;
         Place(t.rectTransform, size + 16f, h * index, new Vector2(width, h));
@@ -235,7 +236,7 @@ public partial class TitleMenu
             return;
         }
         RewardRow(0, gc.gems.Count > 0 ? gc.gems[0].icon : null, "일반 젬");
-        RewardRow(1, gc.SpecialIcon(StatCategory.Attack), "특수 젬");
+        RewardRow(1, gc.SpecialIcon(StatCategory.Attack), "특수 젬", cat.stageSpecialGemScale);
     }
 
     private RectTransform IconRow(string name, Transform parent, float left, float top, float width)
@@ -261,7 +262,7 @@ public partial class TitleMenu
         for (int i = 0; i < icons.Length; i++)
         {
             if (icons[i] == null) continue;
-            Image slotImage = Frame("Slot", row, cat.slot, Vector4.zero, i >= icons.Length - bossCount ? cat.stageBossSlotTint : Color.white, Center, Vector2.zero, cat.stageIconSize);
+            Image slotImage = Frame("Slot", row, cat.slot, cat.slotBorder, i >= icons.Length - bossCount ? cat.stageBossSlotTint : Color.white, Center, Vector2.zero, cat.stageIconSize);
             Icon("Icon", slotImage.transform, icons[i], Center, Vector2.zero, cat.stageIconSize * cat.stageIconFill);
         }
     }

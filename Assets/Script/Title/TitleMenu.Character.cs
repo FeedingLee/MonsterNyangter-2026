@@ -161,7 +161,7 @@ public partial class TitleMenu
         float inner = size.x - pad * 2f;
         int body = cat.infoBodyFontSize;
 
-        Image slot = Frame("Portrait Slot", r, cat.slot, Vector4.zero, Color.white, Center, Vector2.zero, new Vector2(124f, 124f));
+        Image slot = Frame("Portrait Slot", r, cat.slot, cat.slotBorder, Color.white, Center, Vector2.zero, new Vector2(124f, 124f));
         Place(slot.rectTransform, pad, pad, new Vector2(124f, 124f));
         infoPortrait = Icon("Portrait", slot.rectTransform, null, Center, Vector2.zero, new Vector2(100f, 104f));
         float textLeft = pad + 144f;
@@ -196,7 +196,7 @@ public partial class TitleMenu
         float ultTop = rowTop + rowStep * rows + 14f;
         Divider(s, pad, ultTop, inner);
         SectionTitle(s, "필살기", pad, ultTop + 18f, inner);
-        Image ultSlot = Frame("Ultimate Slot", s, cat.slot, Vector4.zero, Color.white, Center, Vector2.zero, Vector2.zero);
+        Image ultSlot = Frame("Ultimate Slot", s, cat.slot, cat.slotBorder, Color.white, Center, Vector2.zero, Vector2.zero);
         Place(ultSlot.rectTransform, pad, ultTop + 68f, new Vector2(100f, 100f));
         ultimateIcon = Icon("Ultimate Icon", ultSlot.rectTransform, null, Center, Vector2.zero, new Vector2(76f, 76f));
         ultimateName = Label("Ultimate Name", s, "", cat.infoHeaderFontSize, cat.darkTextColor, TextAnchor.MiddleLeft, Center, Vector2.zero, Vector2.zero, false);
