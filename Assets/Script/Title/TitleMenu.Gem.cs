@@ -137,11 +137,11 @@ public partial class TitleMenu
     private CanvasGroup BuildGemMain()
     {
         RectTransform panel = NewPanel("Gem Main");
-        Header(panel, "캐릭터 강화");
+        Header(panel, "젬 관리");
 
         // 젬 상인 마스코트 (Gem_shopper, 오른쪽을 바라봄)
         Image card = GemFrame("Shopper Card", panel, gc.paperPanel, new Vector2(-630f, 120f), new Vector2(340f, 420f), new Color(0.96f, 0.9f, 0.8f, 1f));
-        BandTitle(card.transform, 420f, "보석 전문가");
+        BandTitle(card.transform, 420f, "젬 전문가");
         gemShopper = Icon("Shopper", card.transform, ShopperFrame(0), Center, gc.shopperPosition, gc.shopperSize);
         gemShopper.rectTransform.localScale = new Vector3(gc.shopperFaceRight ? -1f : 1f, 1f, 1f);
         // 숨쉬기 기준점을 발끝으로 (위치는 그대로)
@@ -372,6 +372,11 @@ public partial class TitleMenu
             return sum;
         }
         float floor = StatCatalog.Instance.minimumScale;
+        if (stat == RunStat.CoinDrop && gemGain + specialGain > StatCatalog.Instance.coinGainCap)
+        {
+            gemGain = StatCatalog.Instance.coinGainCap;      // 냥냥코인 획득량은 실제 게임에서도 합산 상한이 있음 (RunStats)
+            specialGain = 0f;
+        }
         // 쿨타임처럼 줄수록 좋은 능력치: 출처(일반 젬 / 특수 젬)끼리 곱함
         float result = dir == StatDirection.Decrease
             ? Mathf.Max(floor, 1f + gemGain) * Mathf.Max(floor, 1f + specialGain)

@@ -58,7 +58,7 @@ public class GemCatalog : ScriptableObject
         new GemDef("보조무기 피해 젬", StatCategory.Attack, RunStat.SubWeaponDamage, 0.08f),
         new GemDef("최대 체력 젬", StatCategory.Survival, RunStat.MaxHealthFlat, 10f),
         new GemDef("받는 피해 젬", StatCategory.Survival, RunStat.DamageTaken, -0.04f),
-        new GemDef("구르기 쿨타임 젬", StatCategory.Survival, RunStat.DodgeCooldown, -0.06f),
+        new GemDef("회피 쿨타임 젬", StatCategory.Survival, RunStat.DodgeCooldown, -0.06f),
         new GemDef("이동속도 젬", StatCategory.Survival, RunStat.MoveSpeed, 0.04f),
         new GemDef("경험치 획득량 젬", StatCategory.Utility, RunStat.ExpGain, 0.06f),
         new GemDef("냥냥코인 획득량 젬", StatCategory.Utility, RunStat.CoinDrop, 0.08f),

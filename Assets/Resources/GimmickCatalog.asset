@@ -253,19 +253,21 @@ MonoBehaviour:
   weaponBoxPosition: {x: 0, y: 300}
   weaponSlotSize: {x: 96, y: 96}
   weaponSlotGap: {x: 16, y: 34}
-  gimmickBoxPosition: {x: 0, y: 26}
+  gimmickBoxPosition: {x: 0, y: 84}
   gimmickSlotCount: 4
   gimmickColumns: 4
   gimmickSlotSize: {x: 80, y: 80}
   gimmickSlotGap: {x: 14, y: 34}
   slotLevelFontSize: 20
-  cardSize: {x: 300, y: 362}
-  cardY: -294
+  cardSize: {x: 300, y: 430}
+  cardY: -260
   cardSpacing: 322
   cardNameFromTop: 62
   cardStepFromBottom: 66
   cardNameFontSize: 28
   cardDescFontSize: 20
+  cardNoteFontSize: 17
+  cardDescWidth: 0.84
   cardStepFontSize: 22
   confirmSize: {x: 270, y: 60}
   confirmY: -494
@@ -288,4 +290,6 @@ MonoBehaviour:
   cardIconSize: 84
   cardDescGap: 10
   mainWeaponPanelScale: 0.8
+  mainWeaponPanelWidth: 780
+  mainWeaponPanelPaddingY: 34
   mainWeaponBgAlpha: 0.5

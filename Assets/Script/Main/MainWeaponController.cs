@@ -1308,7 +1308,7 @@ public class MainWeaponController : MonoBehaviour
 
     private string GuideTitle()
     {
-        return weapon.Data.itemName + " 메인무기 해금!";
+        return weapon.Data.itemName.Trim() + " 메인무기 해금!";
     }
 
     private string GuideBody()
@@ -1319,15 +1319,15 @@ public class MainWeaponController : MonoBehaviour
         switch (weapon.id)
         {
             case 0:
-                return "좌클릭 : 3연속 베기\n우클릭 : 백대쉬 (최대 " + Settings.dualBlades.backDashMaxCharge + "회)\n" + key + " : 돌진 회전베기 (이동 중 무적)";
+                return "좌클릭 : 3연속 베기\n우클릭 : 백대시 (최대 " + Settings.dualBlades.backDashMaxCharge + "회)\n" + key + " : 돌진 회전 베기 (이동 중 무적)";
             case 1:
                 return "좌클릭 : 화살 발사\n우클릭 : 부채꼴 발사 (최대 " + Settings.bow.fanMaxCharge + "회)\n" + key + " : 화살비 (좌클릭으로 위치 지정)";
             case 2:
-                return "좌클릭 : 장착한 탄 발사\n우클릭 : 탄 변경 (중량탄 ↔ 경량탄)\n" + key + " : 정밀 저격 ( 은신하여 적을 저격 )";
+                return "좌클릭 : 장착한 탄 발사\n우클릭 : 탄 변경 (중량탄 ↔ 경량탄)\n" + key + " : 정밀 저격 (은신하며 " + Settings.heavyBowgun.sniperShots + "발 저격)";
             case 3:
                 return "좌클릭 : 내려찍기 → 후리기\n우클릭 : 반짝일 때 올려치기\n" + key + "(꾹) : 모아 베기 (최대 3단계, 떼면 발동)";
             case 4:
-                return "좌클릭 : 3연속 찌르기\n우클릭 : 패링 (연속 성공 시 철벽 스택)\n" + key + " : 강철의 영역 (스택만큼 거대해지는 창)";
+                return "좌클릭 : 3연속 찌르기\n우클릭 : 패링 (성공 시 철벽 스택, 헛치면 초기화)\n" + key + " : 강철의 영역 (좌클릭으로 위치 지정, 스택만큼 거대)";
             default:
                 return common;
         }

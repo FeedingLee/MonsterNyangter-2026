@@ -225,7 +225,7 @@ public class LevelUpView : MonoBehaviour
         v.synergy.enabled = false;
         v.sparkles = v.frame.gameObject.AddComponent<CardSparkles>();   // 짝 무기 카드: 은은한 금빛 반짝임 (예전 카드와 같은 효과)
         v.sparkles.enabled = false;
-        v.desc = Label("Desc", v.rect, "", cat.cardDescFontSize, cat.textDark, TextAnchor.MiddleCenter, new Vector2(0f, (descTop + descBottom) * 0.5f), new Vector2(w * 0.84f, Mathf.Max(20f, descTop - descBottom)), false);
+        v.desc = Label("Desc", v.rect, "", cat.cardDescFontSize, cat.textDark, TextAnchor.MiddleCenter, new Vector2(0f, (descTop + descBottom) * 0.5f), new Vector2(w * cat.cardDescWidth, Mathf.Max(20f, descTop - descBottom)), false);
         RunUI.ApplyPanelFont(v.desc);                            // 작은 설명 글자는 또렷한 글꼴 (제목은 픽셀 글꼴 유지)
         v.desc.supportRichText = true;
         v.desc.resizeTextForBestFit = true;
@@ -406,11 +406,11 @@ public class LevelUpView : MonoBehaviour
         return g != null ? g : it.data.itemIcon;
     }
 
-    // 현재 단계 / 최대 단계 (소모품은 '소모품')
+    // 현재 단계 / 최대 단계 (소모품은 보관형인지 바로 쓰는지)
     private static string StepText(Item it)
     {
         if (LevelUp.IsConsumable(it))
-            return "소모품";
+            return ExtraCards.IsKept(it.data.itemType) ? "보관 [" + RunConfig.Instance.useItemKey + "]" : "즉시 사용";
         if (LevelUp.IsWeapon(it))
             return "Lv." + it.level + " / " + it.data.damages.Length;
         return it.level + " / " + it.data.damages.Length;
@@ -430,7 +430,7 @@ public class LevelUpView : MonoBehaviour
     private string Accent(string v) => "<color=#" + ColorUtility.ToHtmlStringRGB(cat.textAccent) + ">" + v + "</color>";
 
     // lastLabel: 마지막 단계를 수치 대신 이 글자로 표시 (완성형 카드)
-    private string Steps(float[] table, int level, string prefix, string suffix, float mul = 100f, string lastLabel = null)
+    private string Steps(float[] table, int level, string prefix, string suffix, float mul = 100f, string lastLabel = null, string arrow = " → ")
     {
         List<string> parts = new List<string>();
         for (int i = 0; table != null && i < table.Length; i++)
@@ -438,20 +438,24 @@ public class LevelUpView : MonoBehaviour
             string v = lastLabel != null && i == table.Length - 1 ? lastLabel : prefix + Mathf.RoundToInt(table[i] * mul) + suffix;
             parts.Add(i == level ? Accent(v) : v);
         }
-        return string.Join(" → ", parts);
+        return string.Join(arrow, parts);
     }
 
-    private string StepsInt(int[] table, int level, string prefix, string suffix)
+    // 괄호 안내 (조금 작은 글자)
+    private string Note(string text) => "<size=" + cat.cardNoteFontSize + ">(" + text + ")</size>";
+
+    private string StepsInt(int[] table, int level, string prefix, string suffix, string arrow = " → ")
     {
         float[] f = new float[table != null ? table.Length : 0];
         for (int i = 0; i < f.Length; i++) f[i] = table[i];
-        return Steps(f, level, prefix, suffix, 1f);
+        return Steps(f, level, prefix, suffix, 1f, null, arrow);
     }
 
     private string GimmickDescription(ItemData.ItemType type, int level)
     {
         RunConfig rc = RunConfig.Instance;
         GimmickCatalog c = cat;
+        bool hasMain = MainWeaponController.Current != null;     // 메인무기 확정 뒤에는 메인무기 공격에만 붙는 효과가 있음 (GimmickCards.Qualifies)
         // 완성형 카드의 마지막 단계: 수치 대신 완성 효과
         if (GimmickCards.IsCompletionCard(type) && level >= GimmickCards.MaxLevel(type) - 1)
             return Accent("완성 「" + GimmickCards.CompletionName(type) + "」\n" + GimmickCards.CompletionText(type));
@@ -460,21 +464,22 @@ public class LevelUpView : MonoBehaviour
             case ItemData.ItemType.Knockback:
                 return "적을 더 멀리 밀어냅니다 (보스 제외)\n" + Steps(rc.knockbackPerLevel, level, "+", "%");
             case ItemData.ItemType.Pierce:
-                return "투사체가 적을 더 관통합니다\n" + StepsInt(rc.piercePerLevel, level, "+", "");
+                return "화살·경량탄이\n적을 더 관통합니다\n" + StepsInt(rc.piercePerLevel, level, "+", "");
             case ItemData.ItemType.LastStand:
-                return "체력 " + Mathf.RoundToInt(rc.lastStandThreshold * 100f) + "% 이하일 때 공격력\n" + Steps(rc.lastStandPerLevel, level, "+", "%");
+                return "체력 " + Mathf.RoundToInt(rc.lastStandThreshold * 100f) + "% 이하일 때\n공격력 증가\n" + Steps(rc.lastStandPerLevel, level, "+", "%");
             case ItemData.ItemType.DodgeCounter:
-                return "구르기 후 " + c.dodgeCounterWindow.ToString("0.#") + "초 동안\n피해 증가\n" + Steps(c.dodgeCounterBonus, level, "+", "%");
+                return "회피 후 " + c.dodgeCounterWindow.ToString("0.#") + "초 동안\n" + (hasMain ? "메인무기" : "주는") + " 피해 증가\n" + Steps(c.dodgeCounterBonus, level, "+", "%") +
+                       (hasMain ? "" : "\n" + Note("메인무기 해금 후 메인무기만"));
             case ItemData.ItemType.CounterInstinct:
-                return "우클릭 기술 후 " + c.counterInstinctDuration.ToString("0.#") + "초간 공격속도\n" + Steps(c.counterInstinctSpeed, level, "+", "%");
+                return "우클릭 기술 후 " + c.counterInstinctDuration.ToString("0.#") + "초 동안\n공격속도 증가\n" + Steps(c.counterInstinctSpeed, level, "+", "%");
             case ItemData.ItemType.Focus:
-                return "피격 없이 " + c.focusInterval.ToString("0.#") + "초마다 피해 (최대 " + c.focusMaxStacks + "중첩)\n" + Steps(c.focusPerStack, level, "+", "%");
+                return "피격 없이 " + c.focusInterval.ToString("0.#") + "초마다\n주는 피해 증가\n" + Steps(c.focusPerStack, level, "+", "%") + "\n" + Note("최대 " + c.focusMaxStacks + "중첩, 피격 시 초기화");
             case ItemData.ItemType.ChainLightning:
-                return "적중 " + StepsInt(c.chainHitsPer, level, "", "") + "번마다\n주변 적 " + StepsInt(c.chainTargets, level, "", "") + "명에게 번개";
+                return "일정 횟수 적중할 때마다\n주변 적에게 번개\n적중 " + StepsInt(c.chainHitsPer, level, "", "", "→") + "번\n대상 " + StepsInt(c.chainTargets, level, "", "", "→") + "마리";
             case ItemData.ItemType.KillExplosion:
-                return "처치 시 확률로 주변 폭발\n" + Steps(c.explodeChance, level, "", "%", 100f, "완성");
+                return "처치 시 확률(%)로\n주변 폭발\n" + Steps(c.explodeChance, level, "", "", 100f, "완성", "→");
             case ItemData.ItemType.HuntInstinct:
-                return "엘리트·중간보스·대장 몬스터에게\n주는 피해 " + Steps(c.huntBonus, level, "+", "%") + "\n(메인 보스 제외)";
+                return "엘리트·중간보스·대장\n몬스터에게 주는 피해\n" + Steps(c.huntBonus, level, "+", "%") + "\n" + Note("보스 제외");
             case ItemData.ItemType.TwinWeapon:
                 // 다음 단계 효과만 (Lv1: 투사체 +1·칼 +1 / Lv2: 투사체 +1 → +2·칼 크기)
                 int p1 = c.twinProjectiles.Length > 0 ? c.twinProjectiles[0] : 1, p2 = c.twinProjectiles.Length > 1 ? c.twinProjectiles[1] : 2;
@@ -482,17 +487,18 @@ public class LevelUpView : MonoBehaviour
                     return "보조 활·헤비보우건 투사체 +" + p1 + "\n보조 쌍검 칼 +" + (c.twinBlades.Length > 0 ? c.twinBlades[0] : 1);
                 return "보조 활·헤비보우건 투사체\n+" + p1 + " → <color=#" + ColorUtility.ToHtmlStringRGB(c.textAccent) + ">+" + p2 + "</color>\n보조 쌍검 칼 크기 +" + Mathf.RoundToInt((c.twinBladeSizeMul - 1f) * 100f) + "%";
             case ItemData.ItemType.Shield:
-                return "피해 1회를 막는 보호막\n" + Steps(c.shieldInterval, level, "", "초", 1f) + "마다";
+                return "피해를 1회 막는 보호막\n깨진 뒤 다시 생기는 시간\n" + Steps(c.shieldInterval, level, "", "초", 1f);
             case ItemData.ItemType.FrostStep:
-                return "주변 반경 " + c.frostRadius + " 안 적 이동속도 " + Steps(c.frostSlow, level, "-", "%") + "\n(보스·중간보스 제외,\n다른 감속과 중첩되지 않음)";
+                return "가까운 적의 이동속도 감소\n" + Steps(c.frostSlow, level, "-", "%") + "\n" + Note("보스·중간보스 제외,\n다른 감속과 중첩되지 않음");
             case ItemData.ItemType.Escape:
                 return "체력 " + Mathf.RoundToInt(c.escapeHealthRatio * 100f) + "% 이하가 되면\n" + c.escapeInvincibleTime.ToString("0.#") + "초 무적 + 밀쳐내기\n(낮·밤마다 1회)";
             case ItemData.ItemType.LifeStrike:
-                return StepsInt(c.lifeKillsPer, level, "", "") + "마리 처치마다 최대 체력 +1%\n5초마다 다음 공격에 최대 체력의\n" + Steps(c.lifeStrikeRatio, level, "", "%") + " 추가 피해";
+                return StepsInt(c.lifeKillsPer, level, "", "", "→") + "마리 처치마다\n최대 체력 +" + Mathf.RoundToInt(c.lifeMaxHpStep * 100f) + "% " + Note("최대 +" + Mathf.RoundToInt(c.lifeMaxHpCap * 100f) + "%") +
+                       "\n" + c.lifeStrikeInterval.ToString("0.#") + "초마다 " + (hasMain ? "메인무기에" : "공격에") + " 추가 피해\n최대 체력의 " + Steps(c.lifeStrikeRatio, level, "", "", 100f, null, "→") + "%";
             case ItemData.ItemType.Launch:
-                return "처치한 적이 날아가\n다른 적을 맞힙니다\n거리 " + Steps(c.launchDistance, level, "", "", 1f) + "\n맞히는 수 " + StepsInt(c.launchHits, level, "", "");
+                return "처치한 적이 날아가\n다른 적을 맞힙니다\n맞히는 수 " + StepsInt(c.launchHits, level, "", "") + "마리\n날아가는 거리 " + Steps(c.launchDistance, level, "", "", 1f);
             case ItemData.ItemType.Rewind:
-                return "쓰러지는 순간 " + c.rewindSeconds.ToString("0.#") + "초 전으로\n되돌아갑니다\n(한 판에 1회)";
+                return "쓰러지는 순간\n" + c.rewindSeconds.ToString("0.#") + "초 전으로 되돌아갑니다\n" + Note("한 판에 1회");
             default:
                 return null;
         }

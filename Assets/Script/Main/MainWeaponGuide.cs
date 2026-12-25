@@ -48,11 +48,12 @@ public class MainWeaponGuide : MonoBehaviour
             background.type = Image.Type.Sliced;
             background.color = new Color(1f, 1f, 1f, GimmickCatalog.Instance.mainWeaponBgAlpha);   // 배경을 더 투명하게
             textColor = rc.parchmentTextColor;
-            panel.sizeDelta = new Vector2(600f, 0f);
+            panel.sizeDelta = new Vector2(GimmickCatalog.Instance.mainWeaponPanelWidth, 0f);
         }
 
         VerticalLayoutGroup layout = panel.gameObject.AddComponent<VerticalLayoutGroup>();
-        layout.padding = new RectOffset(24, 24, 20, 20);
+        int padY = Mathf.RoundToInt(GimmickCatalog.Instance.mainWeaponPanelPaddingY);
+        layout.padding = new RectOffset(34, 34, padY, padY);
         layout.spacing = 12f;
         layout.childAlignment = TextAnchor.UpperCenter;
         layout.childControlWidth = true;

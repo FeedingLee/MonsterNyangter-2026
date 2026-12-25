@@ -99,7 +99,7 @@ public partial class TitleMenu
         v.rect = v.frame.rectTransform;
         float scale = size.x / Mathf.Max(1f, cat.centerCardSize.x);
         v.nameSize = Mathf.Max(12, Mathf.RoundToInt(cat.cardNameFontSize * scale));
-        v.quoteSize = Mathf.Max(10, Mathf.RoundToInt(cat.cardQuoteFontSize * scale));
+        v.quoteSize = Mathf.Max(cat.sideQuoteMinFontSize, Mathf.RoundToInt(cat.cardQuoteFontSize * scale));
 
         v.artCenter = new Vector2(0f, size.y * 0.1f);
         v.artArea = new Vector2(size.x * 0.72f, size.y * 0.56f);
@@ -349,7 +349,7 @@ public partial class TitleMenu
         v.name.color = selected && unlocked ? cat.goldColor : cat.mutedTextColor;
         v.quote.text = unlocked ? e.quote : "잠김";
         v.quote.fontStyle = unlocked && e.quoteSmallItalic ? FontStyle.Italic : FontStyle.Normal;
-        v.quote.fontSize = unlocked && e.quoteSmallItalic ? v.quoteSize - 3 : v.quoteSize;
+        v.quote.fontSize = unlocked && e.quoteSmallItalic ? Mathf.Max(cat.sideQuoteMinFontSize, v.quoteSize - 3) : v.quoteSize;
         bool onPale = selected && unlocked;                  // 밝은 초록 판 위에서는 외곽선 없는 어두운 글자
         v.quote.color = onPale ? cat.darkTextColor : selected ? cat.lightTextColor : cat.mutedTextColor;
         foreach (Shadow o in v.quote.GetComponents<Shadow>()) o.enabled = !onPale;

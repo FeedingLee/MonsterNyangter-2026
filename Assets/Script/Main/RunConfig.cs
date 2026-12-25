@@ -285,7 +285,7 @@ public class RunConfig : ScriptableObject
     [Min(0.1f)] public float colonyWarningTime = 3f;
     [Min(8)] public int colonyWarningFontSize = 38;
     public Color colonyWarningColor = new Color(1f, 0.35f, 0.3f, 1f);    // 파괴 실패 문구 (빨강, 검정 외곽선)
-    public string colonyFailText = "군락지 파괴 실패 : 이번 밤 몬스터 체력 +{0}%";
+    public string colonyFailText = "군락 파괴 실패: 오늘 밤 몬스터 체력 +{0}%";
     public Color colonyPanelColor = new Color(0.55f, 0.04f, 0.03f, 1f);  // 알림 판 (진한 빨강, 불투명)
     public Vector2 colonyPanelSize = new Vector2(880f, 96f);
     [Min(0f)] public float colonyTextOutline = 2.5f;             // 글자 외곽선 (불투명 검정 두 겹)
@@ -354,7 +354,7 @@ public class RunConfig : ScriptableObject
     public float morningTierOffsetY = 0f;                        // 등급 글자 세로 위치 보정
     public int bannerSortingOrder = 90;                          // 'N일차 낮/밤' 알림 문구 정렬 (최상단)
     public float bannerY = 170f;                                 // 알림 문구 높이 (화면 가운데 기준)
-    public float bannerReturnPrepY = 80f;                        // 귀환 준비 중 알림 문구 높이 ('몬스터가 몰려옵니다!' 문구 아래로 비킴)
+    public float bannerReturnPrepY = 205f;                       // 귀환 준비 중 알림 문구 높이 (타이머와 '몬스터가 몰려옵니다!' 문구 사이)
     [Min(4f)] public float shopSignPawSize = 18f;                // 상인 머리 위 '상점' 표지 발바닥 아이콘 크기
     [Range(0f, 1f)] public float shopPromptAlpha = 0.6f;         // '상점 열기 [F]' 판 배경 투명도
     public Vector2 baseHpPanelOffset = new Vector2(-10f, -112f);  // 기지 체력 판 위치 (화면 오른쪽 위 기준, 능력치 판 위)
@@ -650,6 +650,8 @@ public class RunConfig : ScriptableObject
     public Vector2 statPanelOffset = new Vector2(-10f, -208f);                  // 화면 오른쪽 위 기준 (옵션 버튼·헌터랭크 아래)
     [Min(100f)] public float statPanelWidth = 300f;
     [Min(1)] public int statFontSize = 19;
+    [Min(100f)] public float statPanelMaxHeight = 370f;                        // 판이 이보다 길어지면 줄여서 아래 기술 버튼을 가리지 않게 (화면 기준 길이)
+    [Range(0.3f, 1f)] public float statPanelMinShrink = 0.65f;                 // 줄일 때 최소 비율
     [Range(0.3f, 1.5f)] public float statPanelScale = 0.8f;                   // 능력치 판 전체 배율 (화면을 덜 가리게)
     [Min(4f)] public float statIconSize = 24f;                                 // 능력치 줄 앞 아이콘 크기
     [Min(0f)] public float statIconGap = 6f;                                   // 아이콘과 글자 사이

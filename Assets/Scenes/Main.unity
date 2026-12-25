@@ -50811,7 +50811,7 @@ MonoBehaviour:
     m_HorizontalOverflow: 0
     m_VerticalOverflow: 0
     m_LineSpacing: 1.2
-  m_Text: "\uD718\uCCAD\uAC70\uB9B4\n\uC2DC\uAC04\uC774 \n\uC654\uC2B5\uB2C8\uB2E4!"
+  m_Text: "\uD718\uCCAD\uD718\uCCAD\uC774 \uCEA0\uD504\uC5D0 \uD569\uB958\uD569\uB2C8\uB2E4."
 --- !u!222 &730532039
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -111427,7 +111427,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   icon: {fileID: 456234981, guid: 2535030baf54b254a8c1fa4fa521ca87, type: 3}
-  label: Shift & Space
+  label: Shift / Space
   labelFont: {fileID: 12800000, guid: dafa3da64764da04fbeb64b88053fc64, type: 3}
   buttonSprite: {fileID: 417858802, guid: bd921eb373b4c5049bf1b441654e23e7, type: 3}
   offsetFromCorner: {x: -13, y: 19}

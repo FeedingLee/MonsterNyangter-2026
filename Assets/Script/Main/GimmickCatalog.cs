@@ -265,19 +265,21 @@ public class GimmickCatalog : ScriptableObject
     public Vector2 weaponBoxPosition = new Vector2(0f, 300f);
     public Vector2 weaponSlotSize = new Vector2(96f, 96f);
     public Vector2 weaponSlotGap = new Vector2(16f, 34f);
-    public Vector2 gimmickBoxPosition = new Vector2(0f, 26f);
+    public Vector2 gimmickBoxPosition = new Vector2(0f, 84f);
     [Min(1)] public int gimmickSlotCount = 4;
     [Min(1)] public int gimmickColumns = 4;
     public Vector2 gimmickSlotSize = new Vector2(80f, 80f);
     public Vector2 gimmickSlotGap = new Vector2(14f, 34f);
     [Min(1)] public int slotLevelFontSize = 20;
-    public Vector2 cardSize = new Vector2(300f, 362f);
-    public float cardY = -294f;
+    public Vector2 cardSize = new Vector2(300f, 430f);
+    public float cardY = -260f;
     public float cardSpacing = 322f;
     public float cardNameFromTop = 62f;                          // 카드 위 이름판 가운데 (카드 위쪽에서, 그림 픽셀)
     public float cardStepFromBottom = 66f;                       // 카드 아래 단계판 가운데 (카드 아래쪽에서, 그림 픽셀)
     [Min(1)] public int cardNameFontSize = 28;
     [Min(1)] public int cardDescFontSize = 20;
+    [Min(1)] public int cardNoteFontSize = 17;                   // 설명 아래 괄호 안내 글자
+    [Range(0.5f, 1f)] public float cardDescWidth = 0.84f;        // 설명 칸 폭 (카드 폭 대비)
     [Min(1)] public int cardStepFontSize = 22;
     public Vector2 confirmSize = new Vector2(270f, 60f);
     public float confirmY = -494f;
@@ -303,5 +305,7 @@ public class GimmickCatalog : ScriptableObject
 
     [Header("# 메인무기 획득 안내 창")]
     [Min(0.1f)] public float mainWeaponPanelScale = 0.8f;
+    [Min(100f)] public float mainWeaponPanelWidth = 780f;        // 안내 창 폭 (줄이기 전 크기)
+    [Min(0f)] public float mainWeaponPanelPaddingY = 34f;        // 글자와 위아래 테두리 사이
     [Range(0f, 1f)] public float mainWeaponBgAlpha = 0.5f;
 }

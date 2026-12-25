@@ -203,6 +203,9 @@ public class StatPanel : MonoBehaviour
 
         float height = collapsed ? 52f : 60f + rowsHeight;
         panel.rectTransform.sizeDelta = new Vector2(config.statPanelWidth, height);
+        // 줄이 많으면 전체를 줄여 아래 기술 버튼과 겹치지 않게
+        float shrink = Mathf.Clamp(config.statPanelMaxHeight / Mathf.Max(1f, height * config.statPanelScale), config.statPanelMinShrink, 1f);
+        panel.rectTransform.localScale = Vector3.one * config.statPanelScale * shrink;
     }
 
     // 줄마다 [아이콘][글자], 아이콘이 없는 줄(효과)은 글자만 왼쪽부터. 반환: 전체 높이
@@ -301,8 +304,8 @@ public class StatPanel : MonoBehaviour
         float dodgeBonus = GimmickCards.DodgeCounterBonusNow;
         string attackText = Percent(GimmickCards.AddIncrease(attack, dodgeBonus));
         Add("공격력\t" + (dodgeBonus > 0f ? Paint(attackText, config.statBuffColor) : attackText), Icon(RunStat.Damage));
-        Add("공격 속도\t" + Percent(attackSpeed), Icon(RunStat.AttackSpeed));
-        Add("쿨타임 감소\t" + Percent(cooldown), Icon(RunStat.Cooldown));
+        Add("공격속도\t" + Percent(attackSpeed), Icon(RunStat.AttackSpeed));
+        Add("공격 쿨타임\t" + Percent(1f - cooldown), Icon(RunStat.Cooldown));
         Add("이동속도\t" + move.ToString("0.0"), Icon(RunStat.MoveSpeed));
         Add("회피 쿨타임\t" + dodge.ToString("0.0") + "초", Icon(RunStat.DodgeCooldown));
 
@@ -319,8 +322,8 @@ public class StatPanel : MonoBehaviour
             Add("관통\t+" + ExtraCards.PierceBonus, config.pierceIcon);
         }
         Bonus("경험치 범위", RunStats.Get(RunStat.ExpRange) - 1f, Icon(RunStat.ExpGain));
-        Bonus("경험치 획득", RunStats.Get(RunStat.ExpGain) - 1f, Icon(RunStat.ExpGain));
-        Bonus("코인 획득", RunStats.Get(RunStat.CoinDrop) - 1f, Icon(RunStat.CoinDrop));
+        Bonus("경험치 획득량", RunStats.Get(RunStat.ExpGain) - 1f, Icon(RunStat.ExpGain));
+        Bonus("냥냥코인 획득량", RunStats.Get(RunStat.CoinDrop) - 1f, Icon(RunStat.CoinDrop));
         float regen = RunStats.Get(RunStat.Regen);
         if (regen > 0f)
         {

@@ -119,14 +119,14 @@ public class StatCatalog : ScriptableObject
         new StatDef(RunStat.SubWeaponDamage, "보조무기 피해", StatCategory.Attack, StatUnit.Percent, StatDirection.Increase),
         new StatDef(RunStat.MaxHealthFlat, "최대 체력", StatCategory.Survival, StatUnit.Flat, StatDirection.Additive),
         new StatDef(RunStat.DamageTaken, "받는 피해", StatCategory.Survival, StatUnit.Percent, StatDirection.Decrease),
-        new StatDef(RunStat.DodgeCooldown, "구르기 쿨타임", StatCategory.Survival, StatUnit.Percent, StatDirection.Decrease),
+        new StatDef(RunStat.DodgeCooldown, "회피 쿨타임", StatCategory.Survival, StatUnit.Percent, StatDirection.Decrease),
         new StatDef(RunStat.MoveSpeed, "이동속도", StatCategory.Survival, StatUnit.Percent, StatDirection.Increase),
         new StatDef(RunStat.ExpGain, "경험치 획득량", StatCategory.Utility, StatUnit.Percent, StatDirection.Increase),
-        new StatDef(RunStat.CoinDrop, "코인 획득량", StatCategory.Utility, StatUnit.Percent, StatDirection.Increase),
+        new StatDef(RunStat.CoinDrop, "냥냥코인 획득량", StatCategory.Utility, StatUnit.Percent, StatDirection.Increase),
         new StatDef(RunStat.Rerolls, "리롤 횟수", StatCategory.Utility, StatUnit.Count, StatDirection.Additive),
         new StatDef(RunStat.WeaponSize, "무기·총알 크기", StatCategory.Utility, StatUnit.Percent, StatDirection.Increase),
         new StatDef(RunStat.UltPower, "필살기 위력", StatCategory.Utility, StatUnit.Percent, StatDirection.Increase),
-        new StatDef(RunStat.StartCoins, "시작 냥냥코인", StatCategory.Utility, StatUnit.Count, StatDirection.Additive),
+        new StatDef(RunStat.StartCoins, "시작 냥냥코인", StatCategory.Utility, StatUnit.Flat, StatDirection.Additive),
         new StatDef(RunStat.BonusPicks, "보너스 선택", StatCategory.Utility, StatUnit.Count, StatDirection.Additive),
     };
 

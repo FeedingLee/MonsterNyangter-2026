@@ -27,7 +27,7 @@ public class SynergyPopup : MonoBehaviour
         WeaponSynergyData d = WeaponSynergy.Data;
         bool awakening = stage == WeaponSynergy.Stage.Awakening;
         string body = awakening
-            ? d.Describe(entry.awakeningDesc) + "\n\n<size=20>공명 「" + entry.resonanceName + "」 효과 유지\n" + d.Describe(entry.resonanceDesc) + "</size>"
+            ? d.Describe(entry.awakeningDesc) + "\n\n<size=20>공명 「" + entry.resonanceName + "」 효과 유지\n" + d.Describe(entry.resonanceDesc).Replace("\n", " ") + "</size>"
             : d.Describe(entry.resonanceDesc);
         Open(gm, "시너지 " + (awakening ? "각성" : "공명") + "!", awakening ? entry.awakeningName : entry.resonanceName, body, awakening ? d.awakeningColor : d.resonanceColor);
     }

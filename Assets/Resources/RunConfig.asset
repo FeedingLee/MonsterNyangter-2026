@@ -214,8 +214,7 @@ MonoBehaviour:
   colonyWarningTime: 3
   colonyWarningFontSize: 38
   colonyWarningColor: {r: 1, g: 0.35, b: 0.3, a: 1}
-  colonyFailText: "\uAD70\uB77D\uC9C0 \uD30C\uAD34 \uC2E4\uD328 : \uC774\uBC88 \uBC24
-    \uBAAC\uC2A4\uD130 \uCCB4\uB825 +{0}%"
+  colonyFailText: "\uAD70\uB77D \uD30C\uAD34 \uC2E4\uD328: \uC624\uB298 \uBC24 \uBAAC\uC2A4\uD130 \uCCB4\uB825 +{0}%"
   colonyPanelColor: {r: 0.55, g: 0.04, b: 0.03, a: 1}
   colonyPanelSize: {x: 880, y: 96}
   colonyTextOutline: 2
@@ -281,7 +280,7 @@ MonoBehaviour:
   morningTierOffsetY: 0
   bannerSortingOrder: 90
   bannerY: 170
-  bannerReturnPrepY: 80
+  bannerReturnPrepY: 205
   shopSignPawSize: 18
   shopPromptAlpha: 0.6
   baseHpPanelOffset: {x: -10, y: -112}
@@ -828,6 +827,8 @@ MonoBehaviour:
   statPanelOffset: {x: -10, y: -208}
   statPanelWidth: 300
   statFontSize: 19
+  statPanelMaxHeight: 370
+  statPanelMinShrink: 0.65
   statPanelScale: 0.8
   statIconSize: 24
   statIconGap: 6

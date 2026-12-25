@@ -24,12 +24,15 @@
 ## 2. 알려진 문제·버그 후보
 - 플레이 진입 때 `Character.Speed`(`Player.OnEnable`에서 호출) 등에서 NullReferenceException이 나는 경우가 있다(2026-12-10 기록에는 Player·Spawner·Option·Weapon·AchiveManager도). 원인 미확인. 스크립트를 고친 직후 도메인 리로드 뒤 플레이를 켤 때 주로 보였다.
 - `Wood_Fence.png.meta`가 git에 올라가 있지 않다. 스프라이트를 다시 자르면 ID가 바뀌어 참조가 끊길 수 있다.
+- (사용자 결정 대기) 엘리트 스폰율: `Spawner`가 `확률 x 배율 >= Random.Range(0,100)`으로 비교해 항상 1%p가 더 붙는다. 그래서 '엘리트 토벌 3배'는 실제 2~2.5배, '엘리트의 행진 2배'는 1.5~1.8배다. 고치면 엘리트 수가 달라진다.
+- (사용자 결정 대기) 보호막은 탄·패턴은 1회 막지만, 몬스터 접촉 피해는 매 프레임 들어와 1프레임만 막는다.
+- 설정 창의 게임·조작·기타 탭은 내용이 비어 있다.
 
 ## 3. 시스템별 현재 사양
 
 ### 낮/밤 흐름
 - 낮 `dayDuration` 100초 → 귀환 준비 `returnPrepTime` 15초 → 밤 `nightDuration` 80초 → 아침 선택지. 4사이클 뒤 5일 차 낮 `lastDayTime` 60초 → 보스. `GameManager.maxGameTime`은 시작 때 `RunConfig.totalTime`(780)으로 설정, 귀환 준비 동안 `gameTime` 정지. 마지막 날 = `LastDay`(계산값 5).
-- 귀환 준비: 낮 스폰 정지(밤 동안에도 정지, 아침 재개), 상점·캠프 처벌 정지. 화면 위 경고 문구 + [MHS] Ready for night (같은 때 뜨는 의뢰 판정 알림은 귀환 준비 동안 `bannerReturnPrepY` 80으로 내려 경고 문구 아래에, 평소 알림 높이 `bannerY` 170), 기지가 화면 밖이면 가장자리 표시, 기지 방향 60° 안으로 움직이면 이동속도 +50%(체력바 아래 달리기 아이콘 special_icon_7, `returnBuffIconSize` 34·`returnBuffIconGap` 4).
+- 귀환 준비: 낮 스폰 정지(밤 동안에도 정지, 아침 재개), 상점·캠프 처벌 정지. 화면 위 경고 문구 + [MHS] Ready for night (같은 때 뜨는 의뢰 판정 알림은 귀환 준비 동안 `bannerReturnPrepY` 205로 올려 타이머와 경고 문구 사이에, 군락 실패 문구는 그 아래 `colonyWarningY` 60, 평소 알림 높이 `bannerY` 170). 알림은 아침 선택지·레벨업 창이 떠 있으면 닫힌 뒤에 나오고, 결과 화면에서는 나오지 않는다, 기지가 화면 밖이면 가장자리 표시, 기지 방향 60° 안으로 움직이면 이동속도 +50%(체력바 아래 달리기 아이콘 special_icon_7, `returnBuffIconSize` 34·`returnBuffIconGap` 4).
 - 보스전에는 시간 제한이 없고(보스 처치 또는 사망까지), 보스 등장 후 낮·밤이 멈춰 일차도 오르지 않는다. 보스 등장(`GameManager.isBossSpawn`) 뒤에는 낮 일반 몬스터를 새로 소환하지 않는다(`Spawner.Update`). 보스 등장 순간(`DayNightCycle.OnBossAppeared` → `BossFieldClear.Run`) 필드의 일반 몬스터(`Enemy.FadeVanish`)·중간보스(`MiniBoss.HideForNight`, 가라앉지 않음)·경험치 구슬(`Exp.FadeOut`)·코인(`Coin.FadeAll`)·열지 않은 보상 상자(`RewardBox.FadeOut`)가 보상 없이 `RunConfig.bossClearFadeTime` 0.6초에 걸쳐 투명해지며 사라져 보스만 남는다.
 - 보스 등장 때 캠프 철수(`CampWithdraw.Run`, `OnBossAppeared`에서 호출): 가운데 캠프만 대상(이름이 `campWithdrawRoots` "Camp Zone"·"Map Object"인 오브젝트 아래 + 캠프 영역(여유 `campWithdrawMargin` 1) 안 스프라이트 + 상점 NPC). 울타리(바깥)부터 `campWithdrawSpread` 1.2초에 걸쳐 차례로, 하나당 `campWithdrawFadeTime` 0.5초 동안 크기 x`campWithdrawEndScale` 0.6까지 작아지며 투명해져 꺼지고, 시작 때 먼지(`SpriteFx.BossStepDust`, 크기 0.8)·충돌체 끔. 바닥 타일·맵 외곽·나뭇잎·구름 그림자·투사체는 남음. 시작 즉시 `CampZone.Withdraw`로 출입 금지 벽을 끄고 `CampZone.Instance`를 비움(우회·FreeSpot·캠프 처벌 판정 꺼짐). 게임이 멈추면 연출도 멈춤(게임 시간 기준), 판마다 한 번. 중간보스·군락·캠프 처벌·밤 웨이브도 보스전에 멈춘다.
 - 캠프 구조물 그림자(`CampShadow`, 수치는 `RunConfig` '캠프 그림자'): 게임 시작 때 캠프 구조물(철수 대상과 같은 묶음) 그림의 윤곽을 오른쪽 위로 눕혀 만듦(`campShadowSlope` 0.65, 0.22) + 바닥에 닿은 곳의 얇은 그늘. 낮 진하기 `campShadowAlpha` 0.38, 밤 x`campShadowNightMul` 0.5, 겹쳐도 더 진해지지 않음. 모닥불은 바닥 그늘만(`campShadowContactOnly`). 문은 여닫을 때 다시 만듦. 땅 바로 위 층이라 캐릭터를 가리지 않고, 철수 때 구조물과 함께 사라짐. 씬 파일에는 없음.
@@ -135,15 +138,17 @@
 - 선택지에서 뺀 카드(데이터 유지, `LevelUp.IsRemoved`): 공격력·쿨타임·스태미나·이동속도 증가, 무기 강화, 무기 숙련.
 - 전투 기믹 14종: 효과 `GimmickCards`, 매 프레임 처리 `GimmickRunner`, 수치·그림 `Resources/GimmickCatalog.asset`. 피해 기믹은 `ModifyHit`/`AfterHit`, 보스 피해는 기존 TakeDamage(1회 상한)를 거침. 메인무기 확정 후 보조무기 공격은 회피 반격·생명의 일격을 쓰지 않음. 밀어내기·위기 탈출은 뺐음(카드를 만들지 않음, id·필드는 자리 번호 때문에 남김. `escapeBlinkSpeed`만 되감기 무적 깜빡임에 씀).
 - 날려 보내기 3단계(`LaunchedEnemy`): 플레이어 공격으로 죽은 일반·엘리트·밤 몬스터의 그림 복사본이 플레이어 반대쪽으로 돌며 `launchDistance` 3/4/5 날아가 `launchHits` 1/2/3마리를 맞힘. 속도 `launchSpeed` 18, 판정 반경 `launchHitRadius` 0.6, 피해 = 메인무기 기본 피해 x`launchDamageMul` 1 x 캐릭터 공격력(피해 증가 적용), 넉백은 날아온 방향. 동시에 `launchMaxActive` 10개까지. 대장·중간보스는 날아가지 않고, 맞으면 피해만. 맵 벽·텐트 울타리 앞에서 멈춤. 번개·폭발·날아온 적에 죽은 적은 날아가지 않음. 각성 헤비보우건 칼날 중량탄 처치는 날아감(`SynergyProjectile.countsChainHit`).
-- 되감기 1단계(`RewindCard`, 아이콘 `Rewind_Icon`): `Player.Die`에서 가로채 `rewindSeconds` 3초 전 위치·체력(최소 최대 체력 x`rewindMinHealthRatio` 0.3)으로. 위치와 체력만 되돌리고 나머지 상태·몬스터는 그대로. `rewindSampleInterval` 0.1초마다 기록, 낮밤 전환·한 번에 `rewindBreakDistance` 8 넘는 이동이면 비움. `rewindFreezeTime` 0.15초 멈칫 → `rewindPlayTime` 0.65초 동안 기록을 거꾸로 이동(조작 불가 `Player.ControlLocked`·무적·몸 충돌 끔, timeScale은 그대로) → 머리 위 "되감기!" + 무적 `rewindInvincibleTime` 1초. 연출: 화면 회색 + 휨·색 번짐·가장자리 어두움(`ScreenGray`), 거꾸로 도는 도트 시계와 되짚어 갈 길의 고양이 발자국(`RewindFx`, 그림 `Rewind_Clock`·`Rewind_MinuteHand`·`Rewind_HourHand`·`Rewind_Paw`, 발자국 `rewindPawSize` 0.8·`rewindPawSpacing` 0.85·`rewindPawSide` 0.22, 시계 가운데는 캐릭터가 보이게 비움), 잔상, 도착 고리(`SpriteFx.RewindArrive`). 소리: `[MHS] Rewind`(되감는 동안)·`[MHS] Rewind_End`(도착), 배경음은 `rewindBgmStopTime` 0.12초에 걸쳐 늘어지며 멈췄다가 도착하면 멈춘 자리부터 `rewindBgmResumeTime` 0.45초에 걸쳐 돌아옴(`AudioManager.HoldBgm`·`ReleaseBgm`). 쓰면 카드가 사라져 칸이 비고 그 판에는 다시 안 나옴. 「세탁 중!」·기지 함락·포기하기에는 발동하지 않음. 레벨업 창 등이 열린 순간에 죽으면 닫힌 뒤 발동. 욕심쟁이의 가방·집중은 피격으로 셈.
+- 되감기 1단계(`RewindCard`, 아이콘 `Rewind_Icon` = 상점 회중시계 + 파란 화살표 고리, 256px·밉맵): `Player.Die`에서 가로채 `rewindSeconds` 3초 전 위치·체력(최소 최대 체력 x`rewindMinHealthRatio` 0.3)으로. 위치와 체력만 되돌리고 나머지 상태·몬스터는 그대로. `rewindSampleInterval` 0.1초마다 기록, 낮밤 전환·한 번에 `rewindBreakDistance` 8 넘는 이동이면 비움. `rewindFreezeTime` 0.15초 멈칫 → `rewindPlayTime` 0.65초 동안 기록을 거꾸로 이동(조작 불가 `Player.ControlLocked`·무적·몸 충돌 끔, timeScale은 그대로) → 머리 위 "되감기!" + 무적 `rewindInvincibleTime` 1초. 연출: 화면 회색 + 휨·색 번짐·가장자리 어두움(`ScreenGray`), 거꾸로 도는 도트 시계와 되짚어 갈 길의 고양이 발자국(`RewindFx`, 그림 `Rewind_Clock`·`Rewind_MinuteHand`·`Rewind_HourHand`·`Rewind_Paw`, 발자국 `rewindPawSize` 0.8·`rewindPawSpacing` 0.85·`rewindPawSide` 0.22, 시계 가운데는 캐릭터가 보이게 비움), 잔상, 도착 고리(`SpriteFx.RewindArrive`). 소리: `[MHS] Rewind`(되감는 동안)·`[MHS] Rewind_End`(도착), 배경음은 `rewindBgmStopTime` 0.12초에 걸쳐 늘어지며 멈췄다가 도착하면 멈춘 자리부터 `rewindBgmResumeTime` 0.45초에 걸쳐 돌아옴(`AudioManager.HoldBgm`·`ReleaseBgm`). 쓰면 카드가 사라져 칸이 비고 그 판에는 다시 안 나옴. 「세탁 중!」·기지 함락·포기하기에는 발동하지 않음. 레벨업 창 등이 열린 순간에 죽으면 닫힌 뒤 발동. 욕심쟁이의 가방·집중은 피격으로 셈.
 - 완성형 카드(`GimmickCards.CompletionCards`) = 처치 폭발·연쇄 번개. 마지막 단계(단계 배열 길이)에서 완성 효과가 켜지고, 그 단계를 고르는 카드는 수치 대신 완성 효과를 강조색으로, 보유 칸은 "완성"으로 표시. 완성하면 레벨업 창이 닫힌 뒤 시너지 팝업과 같은 모양의 팝업(`SynergyPopup.ShowCompletion`, 게임 멈춤). 「세탁 중!」이면 완성 효과도 멈춤.
 - 처치 폭발 5단계(확률 10/20/30/40/100%). 1~4단계 = 처치한 공격 피해 x`explodeDamageMul` 0.5, 연쇄 없음. 완성 「연쇄 폭발」 = 죽은 적 최대 체력 x`explodeHpRatio` 0.5(상한 `explodeDamageCap` 150, 피해 증가 미적용), 폭발로 죽은 적도 `explodeChainDelay` 0.06초 뒤 폭발(처음 폭발 뒤 최대 `explodeMaxChain` 5번). 폭발은 대기열로 한 프레임 `explodePerFrameMax` 8개까지, 폭발 그림은 모든 폭발 자리에 나옴(동시에 `explodeFxMax` 12개까지는 연기·파편 포함, 넘으면 불꽃 그림만), 소리 = 폭탄 통 폭발음 x`explodeSoundVolume` 0.4(최소 간격 0.05초). 연쇄 폭발의 처치는 흔들림·히트스톱 없음. 둥지·최종 보스·포탑·폭탄 통·각성 시너지 처치는 폭발하지 않음.
 - 연쇄 번개 적중 수(`GimmickCards.CountChainHit`): 총알·근접·범위 공격과 각성 헤비보우건 칼날 중량탄(`SynergyProjectile.countsChainHit`)만 셈. 관통 섬광·칼날 연사·섬광 돌격 폭발·천지 가르기는 세지 않음. 번개는 맞은 적이 아닌 `chainRadius` 4 안의 다른 적에게만 가므로, 적이 하나뿐이면 횟수가 차도 나가지 않음(벼락 횟수에는 포함).
 - 연쇄 번개 완성 「벼락」 = 번개가 `thunderEvery` 3번 발동할 때마다 화면 안에서 현재 체력이 가장 높은 적(최종 보스·둥지 포함)에게 벼락 1개. 내부 쿨타임 `thunderCooldown` 0.5초: 그동안 연쇄 번개는 그대로 나가고 벼락만 막힘, 조건을 채우면 1번만 보관했다가 쿨타임이 끝난 뒤 첫 번개 때 떨어짐. 피해 = 메인무기 기준 피해 x`thunderDamageMul` 3(사냥 본능 합산, 보스는 1회 상한), 반경 `thunderRadius` 1.5. 연출 = 화면 위에서 내리꽂는 굵은 번개(`thunderBoltWidth` 6) + 땅 충격(`thunderImpactSize` 5.5) + 흔들림 `thunderShake` 0.22 + 번쩍임 `thunderFlash` 0.3 + 폭탄 통 폭발음 x`thunderSoundVolume` 0.7(`thunderSound`를 넣으면 그 소리). 화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음. 처치 폭발이 완성이면 번개·벼락 처치도 폭발하고, 폭발은 번개를 부르지 않음.
-- 회피 반격 = 구르기 시작부터 `dodgeCounterWindow` 2초 동안 모든 적중 피해 +30/40/50%(합산). 다시 구르면 2초로 새로 채움. 발동 중 능력치 판의 공격력 값이 합산된 초록 글자로 바뀌고 효과 줄에 '회피 반격 +N% x.x초'가 나옴(표시만, 피해 계산과 별개).
+- 회피 반격 = 회피 시작부터 `dodgeCounterWindow` 2초 동안 모든 적중 피해 +30/40/50%(합산). 다시 구르면 2초로 새로 채움. 발동 중 능력치 판의 공격력 값이 합산된 초록 글자로 바뀌고 효과 줄에 '회피 반격 +N% x.x초'가 나옴(표시만, 피해 계산과 별개).
 - 보호막은 `Player.TryBlockHit`(랜스 패링 다음)과 말벌 접촉에서 막고, 되감기 무적은 `Player.IsInvincible`에 포함. 반격 본능은 무기 5종 우클릭 동작에서 발동.
 - 생명의 일격은 준비된 뒤 처음 적중한 판정 1개에만(관통 투사체면 그 1발이 맞힌 적 모두, 범위면 그 1회, 여러 발이면 처음 1발).
-- 레벨업 화면 `LevelUpView`(1920x1080 새 캔버스), 기존 판넬·카드는 투명하게 남아 클릭 처리용. 짝 무기 카드는 오른쪽 위 메인 무기 아이콘 + 금빛 반짝임. 설명·단계 글자만 나눔스퀘어라운드 EB.
+- 레벨업 화면 `LevelUpView`(1920x1080 새 캔버스), 기존 판넬·카드는 투명하게 남아 클릭 처리용. 짝 무기 카드는 오른쪽 위 메인 무기 아이콘 + 금빛 반짝임. 설명·단계 글자만 나눔스퀘어라운드 EB. 카드 `cardSize` 300x430·`cardY` -260, 기믹 칸 `gimmickBoxPosition` y 84. 설명은 모두 20px(4줄까지), 괄호 안내 `cardNoteFontSize` 17, 설명 폭 `cardDescWidth` 0.84. 소모품 카드 아래 칸은 '즉시 사용' 또는 '보관 [Q]'(`ExtraCards.IsKept`).
+- 카드 문구 수치: 대검·랜스 공격력은 실제로 맞는 피해(`criticalDamage`), 연사 간격은 소수 둘째 자리, 쌍검 개수는 쌍둥이 무기 포함. 회피 반격·생명의 일격은 메인무기를 얻은 뒤 메인무기 공격에만 붙는다고 표시.
+- 메인무기 안내 창 `mainWeaponPanelWidth` 780·`mainWeaponPanelPaddingY` 34·`mainWeaponPanelScale` 0.8.
 - 활성 기믹 표시 `GimmickBuffBar`(한계 돌파·되감기·생명의 일격·집중·회피 반격·반격 본능, 회피 반격만 남은 초를 숫자로 표시), 우클릭 쿨타임 표시 위 또는 `buffHeadOffsetY`.
 
 ### 피해 규칙·넉백
@@ -206,13 +211,13 @@
 - `lastDayBan` 데이터·코드는 유지(5일 차 선택지가 없어 현재 쓰이지 않음): 기지 수리, 공병 고양이, 둥지 습격, 우두머리 현상금, 질주하는 밤, 피의 계약, 배수진, 무방비 캠프.
 - 지옥 누적 클리어 보상: 클리어 시 그 판에서 고른 지옥 수(`MorningChoice.UsedHellCount`)로 `morningCards.hellClearGemTable` {0,0,1,2}(넘으면 마지막 값)만큼 특수 젬 확정 지급 + 맹수의 분노를 골랐으면 `beastClearSpecialGem` 1 더함(`MorningChoice.BeastClearGems`). 실패는 없음. 기존 10% 드롭과 별도. 결과 화면 특수 젬 판에 아이콘을 한 줄로 전부 표시(4개 확인).
 - 맹수의 분노: 대가 보스 체력 x1.25, 보상은 클리어 특수 젬(즉시 레벨업 삭제).
-- 배수진: 기지 최대 체력 `lastStandBaseHp` 10 고정(`NightDefense.FixedBaseMaxHp`, 새 판에 0), 현재 체력도 그 이하로. 보상 '아침 선택지' 출처 영구 공격력 +`lastStandAtkAdd` 0.20·스태미나 +`lastStandStaminaAdd` 0.15. 대장 1마리 입구 도달(-10)이면 실패.
+- 배수진: 기지 최대 체력 `lastStandBaseHp` 10 고정(`NightDefense.FixedBaseMaxHp`, 새 판에 0), 현재 체력도 그 이하로. 보상 '아침 선택지' 출처 영구 공격력 +`lastStandAtkAdd` 0.20·공격속도 +`lastStandStaminaAdd` 0.15. 대장 1마리 입구 도달(-10)이면 실패.
 - 무방비 캠프: 포탑 영구 봉인·철거, 보상은 이 판 상점 등급 확률 `openCampTierRate` 40/40/20·골드 특수 선택지 `openCampSpecialRate` 0.45로 덮어씀(`MorningChoice.OpenCampShop`, StatCatalog 기본값 60/30/10·0.3은 그대로).
 - 양동 작전(feint): 고른 뒤 매일 밤 `FeintNight`가 `feintSpawnInterval` 1초마다 1마리, 동시 `feintMaxAlive` 20 이하. 위치 = 카메라 화면 테두리 바로 바깥(`OffscreenSpawn.Edge`, 여유 `feintSpawnMargin` 1.0), 맵 밖이면 다른 방향. 그날 낮 몬스터(엘리트 없음, 낮 풀 pool 0) 체력 x`feintHpMul` 0.5·속도 x`feintSpeedMul` 0.91, 밤 몬스터 취급이라 밤 몬스터 체력 증가(`RunStat.NightHpAdd`: 피의 계약·둥지 습격 실패)와 밤 이동속도(`RunStat.NightTravelTime`: 질주하는 밤)도 받음(소환 때 적용), 플레이어 추격(`Enemy.FeintChaser`, `Spawner.SpawnFeintChaserAt`). 코인 없음·경험치 구슬 1개. 은신 보관·`RePostion` 제외, 포탑은 밤 웨이브만 노려 자동 제외. 아침 전환(`NightDefense.ClearNight`)에 보상 없이 소멸. 보상 = 추격 몬스터 경험치 + 리롤 `feintRerolls` 3(고르는 즉시 + 이후 아침마다 `MorningChoice.OnMorning`, DayNightCycle 아침 전환에서 호출). 리롤은 `LevelUpReroll` 하나를 레벨업·아침 선택지가 같이 쓰고, 상점·젬(`RunStat.Rerolls`)도 같은 곳에 더함. 디펜스 몬스터 감속은 삭제.
 - 가벼운 무장(light_armor, 메인무기 있을 때만): 고르는 즉시 메인이 아닌 `Weapon` 오브젝트 전부 `SetActive(false)` + `WeaponSynergy.DisableAll`(이미 켜진 공명·각성 끔, 이후 `Evaluate` 막힘). 레벨업 보조무기 카드는 `LevelUp.IsLocked` → `LevelUpView`에서 검게(`GimmickCatalog.cardLockedColor`) 선택 불가, `Item.OnClick`도 무시. 세 장 모두 잠기면 무작위 한 장을 소모품으로 교체. `LevelableWeapons`가 빈 목록(무기 손질·엘리트의 행진 대상 없음). 회피: 쿨타임 `lightDodgeCooldown` 1.0초 고정 x 리스크 증가만(`RunStats.PenaltyScale`, 상점·젬 감소 무시), 거리 x`lightDodgeDistanceMul` 0.5, 무적 `lightDodgeInvincible` 0.2초. 능력치 판 회피 쿨타임도 `Player.DodgeCooldownNow`.
 - 기지 수리 등장: 기지 체력 < 현재 기지 최대 체력.
 - 능력치: `TurretCost`(공병 고양이 x0.7), `NightTravelTime`(질주하는 밤 1/`rushSpeedMul` 1.4), `MiniBossHealthToday`(현상금 x`bountyHpMul` 1.5), `MiniBossBounty`(1보다 크면 그때 새로 나온 무리를 현상금 대상으로 표시), `BaseMaxHp`(현재 사용 카드 없음, 배수진은 고정값), `NightHpAdd`(피의 계약 0.3), `NightBossExtra`, `EliteScale`(엘리트의 행진 x1.5). 생포 의뢰 공격력 -25%는 손해로 따로 곱.
-- 의뢰 판정 `MorningQuest`: 도전 카드를 고르면 의뢰 1개(목표·판정 시점·성공/실패 처리). 판정 = 낮 끝(귀환 준비 시작) 또는 밤 끝(아침 전환), 아침마다 줄 삭제, 보스 등장 시 판정 없이 삭제. 능력치 판 효과 영역 '의뢰: 이름 (진행)' 진행 주황 / 성공 초록 / 실패 회색(`questColor` 등), 목표 없는 카드는 '(오늘)'. 카드 문구 ▲ '목표/성공', ▼ '조건/실패'(`MorningChoice.Q`).
+- 의뢰 판정 `MorningQuest`: 도전 카드를 고르면 의뢰 1개(목표·판정 시점·성공/실패 처리). 판정 = 낮 끝(귀환 준비 시작) 또는 밤 끝(아침 전환), 아침마다 줄 삭제, 보스 등장 시 판정 없이 삭제. 능력치 판 효과 영역 '의뢰: 이름 (진행)' 진행 주황 / 성공 초록 / 실패 회색(`questColor` 등), 목표 없는 카드는 기간(`Quest.period`: 생포 '아침까지', 엘리트 토벌 '낮 동안', 그 밖 '오늘'), 현상금은 대상이 나오기 전 '등장 전'. 아침 선택지가 떠 있는 동안 화면 위 타이머는 숨김(제목과 같은 자리). 카드 문구 ▲ '목표/성공', ▼ '조건/실패'(`MorningChoice.Q`).
 - 둥지 습격: 목표 둥지 2곳 파괴('둥지 n/2'), 낮 끝 판정, 성공 코인 +`raidBothBonusCoin` 50(지갑 직접), 실패 손해는 기존 못 깬 곳마다 밤 체력 +30%.
 - 우두머리 현상금: 그날 새로 나온 무리만 대상(`Group.bounty`, 은신 후 재등장 무리 제외), 체력 x1.5·공격 x`bountyAtkMul` 1.2(`Group.attackMul`, 실패 뒤에도 유지), 머리 위 표식 `bountyMarker`(Day Risk 현상금 수배지). '무리 n/m', 낮 끝 판정. 대상 무리 전멸 시 상자 코인 x2 + 레벨업 1. 실패 시 표식·현상금만 해제. 대상이 하나도 안 나오면 '대상 없음'(보상·손해 없음).
 - 질주하는 밤: 밤 몬스터 이동속도 +40%(대장 포함), 목표 오늘 밤 기지 피해 0(`NightDefense.DamageHits`), 아침 판정 성공 시 기지 입구 주변 코인 `rushSuccessCoin` 150 흩뿌림(`ColonyNest.Scatter` 재사용). 밤 코인 2배 삭제.
@@ -227,12 +232,13 @@
 - 글꼴: `RunConfig.panelFont` = 나눔스퀘어라운드 EB(`RunUI.ApplyPanelFont`). MHS FONT에는 나눔스퀘어라운드 TTF(B/EB/L/R)만 남음. 픽셀 글꼴(neodgm)은 레벨업 제목·이름표 등 일부에 유지.
 - 좌측 상단: 킬 수(Kill x 5), 그 아래 냥냥코인(`coinCounterOffset` 118,-132, `coinFontSize` 34, `coinOutline` 1.5 두 겹), 시계 (70,-235), 일차 글자 (70,-315). HR(Level) x -38.4.
 - 오른쪽 위 기지 체력 판: `baseHpPanelOffset` (-10,-112), 크기 300x110, 배율 0.8, 아이콘 52, 글자 22, 투명도 0.45, 채움 Object_Panel_69 / 바탕 Object_Panel_70(RectMask2D). 피격 시 붉게 번쩍 + 흔들림(`baseHitPanel*`).
-- 능력치 판: `statPanelOffset` (-10,-208), `statPanelScale` 0.8, 폭 300, 줄마다 [아이콘][이름 …… 값], 머리글 앞 발바닥. '밤: 몬스터 체력 +N%' 줄은 밤 체력 증가가 있을 때만.
+- 능력치 판: `statPanelOffset` (-10,-208), `statPanelScale` 0.8, 폭 300, 줄마다 [아이콘][이름 …… 값], 머리글 앞 발바닥. '밤: 몬스터 체력 +N%' 줄은 밤 체력 증가가 있을 때만. 줄이 많아 `statPanelMaxHeight` 370을 넘으면 `statPanelMinShrink` 0.65까지 줄여 아래 기술 버튼을 가리지 않음.
 - 하단 버튼: 회피 (-13,19) / 필살기 (-31,19) / 무기 스킬 (-49,19), 배율 0.7(`buttonScale`, `skillButtonScale`), 글자 나눔스퀘어라운드 EB. 보관 슬롯은 `AlignSlot`이 회피 버튼에 맞춤.
 - 'N일차 낮/밤' 배너: y 170, HUD 안 하위 캔버스 정렬 90(표시 중 다시 적용).
 - 체력바: 게임 시작 때 `Follow`가 플레이어 자식 월드 캔버스 `Health World Canvas`로 옮김(가장 위 정렬 층 JOY STICK, 순서 100).
 
 ### UI 공통 규칙
+- 화면 용어: 공격속도·공격 쿨타임('스태미나'·'공격 속도' 안 씀), 회피('구르기' 안 씀), 체력('생명력' 안 씀), 냥냥코인 획득량, 중간보스('우두머리'는 카드 이름 '우두머리 현상금'만), 군락, 젬 관리·젬 전문가. 줄바꿈은 구절 단위.
 - 경고 문구: 본문과 떨어진 줄에 빨갛고 조금 작게(`GemCatalog.warningColor / warningFontScale / warningGap`). `ConfirmPopup.Show(본문, 경고, 확인 글자, ...)`는 판 높이를 줄 수에 맞춰 자동 계산.
 - 큰 글씨 외곽선: `RunUI.Label`은 불투명 검정, 30 이상이면 `SoftOutline`(8방향, 두께 최대 2.5).
 
@@ -247,7 +253,7 @@
 - 데이터 `Assets/Resources/MenuCatalog.asset`(문구·능력치 점수·스테이지·설정 탭·기본 볼륨·배치·색·고지 문구). 스프라이트 재연결은 `MonNyang > 메뉴 UI 에셋 설정`.
 - 캐릭터 이름: 미케루·치카부·도스도스·휘청휘청. 해금은 PlayerPrefs(UnlockGaza/UnlockBowa/UnlockWigller), 잠긴 캐릭터는 실루엣·이름·해금 조건만 보이고 [다음] 막힘. companyName은 AILEE(의도된 변경).
 - 스테이지는 1번 '깊은 숲 캠프거점'만 플레이 가능(대표 이미지 `Stage_Image_1.png`), 데이터 없는 항목은 비어 있음. 별점·평가 UI 없음.
-- 캐릭터 선택: 가운데 카드(`carouselCenter` -335,10) 뒤에 부드러운 초록 빛(`cardGlowColor`·`cardGlowSize` 26), 오른쪽 능력치 판 `infoCardPosition` (555,5)·`infoCardSize` 620x770(테두리와 겹치지 않음).
+- 캐릭터 선택: 가운데 카드(`carouselCenter` -335,10) 뒤에 부드러운 초록 빛(`cardGlowColor`·`cardGlowSize` 26), 오른쪽 능력치 판 `infoCardPosition` (555,5)·`infoCardSize` 620x770(테두리와 겹치지 않음). 양옆 카드 대사 최소 글자 `sideQuoteMinFontSize` 20.
 - 스테이지 선택: 왼쪽 목록, 오른쪽 상세(대표 이미지, 주요 등장 몬스터 = `stages[].monsterIcons`, 클리어 보상 = `GemCatalog` 실제 보상 값, 개수·확률은 표기하지 않고 '일반 젬', '특수 젬'만), 아래 가운데 선택한 캐릭터 판. 목록 줄 = 작은 그림(잠긴 줄은 자물쇠) + 번호·이름. 대표 이미지와 작은 그림에는 나무 테두리(`woodPanel`에서 나무만, `stageFrameBorder`). 몬스터 칸 `stageIconSize` 96, 그림은 칸의 `stageIconFill` 0.62, 목록 끝 `bossIconCount` 1칸은 보스라 붉은 칸. 권장 레벨·설명은 데이터가 비어 있으면 숨김.
 - 설정은 사운드 탭(배경음·효과음, 저장 키 BgmVolume/SfxVolume)과 그래픽 탭(화면 흔들림 세기 끄기/50%/100% 기본 100%, 화면 번쩍임 줄이기 켜기/끄기 기본 끄기, 저장 키 ScreenShakeScale/ReduceScreenFlash). [적용]해야 저장, [기본값] 50%/50%. 실제 배경음 볼륨 = 설정값 x `bgmOutputScale` 0.45(인게임) / `titleBgmOutputScale` 0.45(타이틀) x 곡별 `volume` x 밤 `nightBgmVolume`.
 - 스테이지 미리 불러오기(`TitleMenu.PreloadRoutine`): 타이틀이 뜨고 `preloadDelay` 1초 뒤 스테이지 씬을 뒤에서 불러와 두고 출발하면 바로 전환. 고를 수 있는 스테이지가 모두 같은 씬일 때만 동작(다른 씬이 생기면 자동으로 꺼짐). 끄기 `MenuCatalog.preloadStage`.

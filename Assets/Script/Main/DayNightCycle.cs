@@ -287,7 +287,7 @@ public class DayNightCycle : MonoBehaviour
         NightEnded?.Invoke();
         DaySky.NewDay();                              // 아침마다 해 방향이 바뀜
 
-        MorningQuest.OnMorning();                     // 밤 끝 의뢰 판정 후 지난 의뢰 줄 삭제
+        bool questNotice = MorningQuest.OnMorning();  // 밤 끝 의뢰 판정 후 지난 의뢰 줄 삭제
         MorningChoice.OnMorning();                    // 양동 작전: 아침마다 리롤
         RunStats.Expire(ModifierLife.UntilMorning);   // 도전 선택지의 효과는 아침까지
         ResolveQuest();
@@ -297,7 +297,7 @@ public class DayNightCycle : MonoBehaviour
         nextMorningPicks = 1;
         if (dayCount >= LastDay)
         {
-            ShowBanner("아침이 밝았다냥!");                  // 마지막 날 아침: 선택지 없이 바로 낮
+            if (!questNotice) ShowBanner("아침이 밝았다냥!");   // 마지막 날 아침: 선택지 없이 바로 낮 (의뢰 결과 알림이 있으면 그것을 보여 줌)
             return;
         }
         MorningChoice.Open(picks);
@@ -599,7 +599,14 @@ public class DayNightCycle : MonoBehaviour
 
         // 알림 문구: 0.4초 나타나고 2초 유지 후 사라짐
         float age = Time.unscaledTime - bannerTime;
+        bool covered = MorningChoice.IsOpen || (LevelUp.instance != null && !LevelUp.instance.LevelUpFinish);
+        if (covered && age < 3.2f)
+        {
+            bannerTime = Time.unscaledTime;                  // 아침 선택지·레벨업 창 위에 겹치지 않게, 고른 뒤에 보여 줌
+            age = 0f;
+        }
         float alpha = age < 0.4f ? age / 0.4f : 1f - Mathf.Clamp01((age - 2.4f) / 0.8f);
+        if (GameResultView.Shown) alpha = 0f;                    // 결과 화면 제목을 가리지 않게
         banner.color = new Color(1f, 1f, 1f, Mathf.Clamp01(alpha));
         // 귀환 준비 문구와 같은 때 뜨는 의뢰 판정 알림이 겹치지 않게 아래로
         banner.rectTransform.anchoredPosition = new Vector2(0f, InReturnPrep ? config.bannerReturnPrepY : config.bannerY);

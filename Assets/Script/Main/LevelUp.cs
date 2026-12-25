@@ -201,7 +201,7 @@ public class LevelUp : MonoBehaviour
         }
         int level = GM_Objcet.GetComponent<GameManager>().level;
         bool bonus = level % Mathf.Max(1, GimmickCatalog.Instance.consumableOnlyEvery) == 0;   // Next()와 같은 규칙: 17의 배수는 소모품만 (5의 배수보다 먼저)
-        titleText.text = bonus ? "보너스 레벨업!\n무기는 나오지 않습니다" : defaultTitle;
+        titleText.text = bonus ? "보너스 레벨업!\n소모품만 나옵니다" : defaultTitle;
     }
 
     public void Show() // 아이템 창 띄우기

@@ -501,6 +501,7 @@ public class Weapon : MonoBehaviour
     }
 
     // 쌍둥이 무기: 보조 쌍검 칼 / 보조 활·헤비보우건 투사체 추가 (레벨별 고정값, 누적하지 않음)
+    public int TwinBladeCount => TwinBlades;                 // 카드 표시용
     private int TwinBlades => IsMain ? 0 : TwinTable(GimmickCatalog.Instance.twinBlades);
     private int TwinProjectiles => IsMain ? 0 : TwinTable(GimmickCatalog.Instance.twinProjectiles);
 

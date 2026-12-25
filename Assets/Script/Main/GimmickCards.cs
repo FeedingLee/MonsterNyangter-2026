@@ -54,7 +54,7 @@ public static class GimmickCards
     public static string CompletionName(ItemData.ItemType type) => type == ItemData.ItemType.ChainLightning ? "벼락" : "연쇄 폭발";
 
     public static string CompletionText(ItemData.ItemType type) => type == ItemData.ItemType.ChainLightning
-        ? "번개 " + Mathf.Max(1, Cat.thunderEvery) + "번마다 체력이 가장\n높은 적에게 벼락"
+        ? "연쇄 번개 " + Mathf.Max(1, Cat.thunderEvery) + "번마다\n체력이 가장 높은 적에게 벼락"
         : "처치하면 반드시 폭발,\n폭발로 죽은 적도 연달아 폭발";
 
     // 이번 판에 완성 팝업을 아직 안 띄운 완성 카드 하나 (없으면 false)

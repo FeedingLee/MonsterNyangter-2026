@@ -162,20 +162,20 @@ public class WeaponSynergyData : ScriptableObject
     public Entry[] entries =
     {
         new Entry { main = ItemData.ItemType.GreatSword, partner = ItemData.ItemType.Lance,
-            resonanceName = "차지 이동", resonanceDesc = "{차지감속} 감소된 이동속도로 차지하면서 이동 가능",
-            awakeningName = "천지 가르기", awakeningDesc = "최대로 모아 베면 화면 안의 모든 적에게 큰 피해" },
+            resonanceName = "차지 이동", resonanceDesc = "기를 모으는 동안\n{차지감속} 느린 속도로 이동 가능",
+            awakeningName = "천지 가르기", awakeningDesc = "최대로 모아 베면\n화면 안의 모든 적에게 큰 피해" },
         new Entry { main = ItemData.ItemType.HuntingBow, partner = ItemData.ItemType.SniperHBG,
             resonanceName = "꿰뚫는 화살", resonanceDesc = "화살이 적을 끝없이 관통",
-            awakeningName = "관통 섬광", awakeningDesc = "화살비가 끝나면 조준 방향으로 거대 관통 화살 발사" },
+            awakeningName = "관통 섬광", awakeningDesc = "화살비가 끝나면 조준 방향으로\n거대 관통 화살 발사" },
         new Entry { main = ItemData.ItemType.Lance, partner = ItemData.ItemType.GreatSword,
-            resonanceName = "대검 공명", resonanceDesc = "패링에 성공하면 보조 대검이 한 바퀴 돈다",
-            awakeningName = "대검 해방", awakeningDesc = "창을 던진 뒤 영역이 끝날 때까지 대검으로 싸운다" },
+            resonanceName = "대검 공명", resonanceDesc = "패링에 성공하면\n보조 대검이 한 바퀴 회전",
+            awakeningName = "대검 해방", awakeningDesc = "창을 던진 뒤 영역이 끝날 때까지\n대검으로 전투" },
         new Entry { main = ItemData.ItemType.SniperHBG, partner = ItemData.ItemType.DualBlades,
             resonanceName = "칼날 연사", resonanceDesc = "경량탄 {칼날발수}발마다 칼날 {칼날수}개가 적을 추격",
-            awakeningName = "칼날 중량탄", awakeningDesc = "중량탄이 화면 끝에서 {튕김}번까지 튕기며 적을 관통" },
+            awakeningName = "칼날 중량탄", awakeningDesc = "중량탄이 화면 끝에서\n{튕김}번까지 튕기며 적을 관통" },
         new Entry { main = ItemData.ItemType.DualBlades, partner = ItemData.ItemType.HuntingBow,
             resonanceName = "추격의 깃털", resonanceDesc = "베기마다 날카로운 검풍 발사",
-            awakeningName = "섬광 돌격", awakeningDesc = "돌진이 더 멀리·빠르게·강하게, {돌진수}번 연속 가능\n지나간 길이 폭발" },
+            awakeningName = "섬광 돌격", awakeningDesc = "더 멀리·빠르게·강하게 돌진,\n{돌진수}번 연속 가능\n지나간 길에 번개가 내리침" },
     };
 
     // 설명 문구의 {이름}을 실제 게임 수치로 바꿈 (수치를 조정해도 문구가 어긋나지 않게)

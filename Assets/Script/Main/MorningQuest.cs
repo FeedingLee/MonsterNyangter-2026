@@ -23,6 +23,7 @@ public static class MorningQuest
         public System.Action onCancel;                       // 보스 등장·새 판으로 판정 없이 지울 때 (세탁 중! 봉인 해제)
         public string successText = "성공";
         public string failText = "실패";
+        public string period = "오늘";                       // 목표 없는 의뢰의 기간 표시
 
         public bool HasGoal => judge != Judge.None;
     }
@@ -65,11 +66,13 @@ public static class MorningQuest
     public static void OnDayEnd() => JudgeAll(Judge.DayEnd);
 
     // 밤 끝 (아침 전환): 밤 끝 판정 후 지난 의뢰 줄 전부 삭제
-    public static void OnMorning()
+    // 이번 아침에 결과 알림을 띄웠으면 true
+    public static bool OnMorning()
     {
-        JudgeAll(Judge.DayEnd);                              // 혹시 낮 끝 판정이 빠졌으면 여기서
-        JudgeAll(Judge.NightEnd);
+        bool announced = JudgeAll(Judge.DayEnd);             // 혹시 낮 끝 판정이 빠졌으면 여기서
+        announced |= JudgeAll(Judge.NightEnd);
         quests.Clear();
+        return announced;
     }
 
     // 보스 등장: 판정 없이 삭제 (도전 효과 즉시 해제와 같이)
@@ -92,8 +95,9 @@ public static class MorningQuest
         q.onFail?.Invoke();
     }
 
-    private static void JudgeAll(Judge when)
+    private static bool JudgeAll(Judge when)
     {
+        bool announced = false;
         foreach (Quest q in new List<Quest>(quests))
         {
             if (q.state != State.Active || q.judge != when) continue;
@@ -103,7 +107,9 @@ public static class MorningQuest
             else q.onFail?.Invoke();
             if (DayNightCycle.Instance != null)
                 DayNightCycle.Instance.ShowBanner(q.name + (ok ? " 의뢰 " + q.successText + "!" : " 의뢰 " + q.failText + "..."));
+            announced = true;
         }
+        return announced;
     }
 
     // 능력치 판 한 줄 (색 포함)
@@ -113,7 +119,7 @@ public static class MorningQuest
         string tail;
         if (!q.HasGoal)
         {
-            tail = "오늘";
+            tail = q.period;
             color = v.questColor;
         }
         else if (q.state == State.Success)

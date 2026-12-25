@@ -21,6 +21,8 @@ public static class ExtraCards
     public static bool IsStatCard(ItemData.ItemType type) =>
         (type >= ItemData.ItemType.Knockback && type <= ItemData.ItemType.LastStand) || GimmickCards.IsNewGimmick(type);
     public static bool IsStorage(ItemData.ItemType type) => type >= ItemData.ItemType.BombBarrel && type <= ItemData.ItemType.Food;
+    // Q 슬롯에 보관했다가 쓰는 소모품 (슈퍼 그물망은 설정에 따라)
+    public static bool IsKept(ItemData.ItemType type) => IsStorage(type) || (type == ItemData.ItemType.Super_Magnet && RunConfig.Instance.superNetStorable);
     public static bool IsConsumable(ItemData.ItemType type) => type >= ItemData.ItemType.CoinPouch && type <= ItemData.ItemType.Food;
 
     // ---------------------------------------------------------------
@@ -276,13 +278,13 @@ public static class ExtraCards
                 return "체력 " + Mathf.RoundToInt(c.lastStandThreshold * 100f) + "%\n이하일 때\n공격력\n" + Step(c.lastStandPerLevel, level);
             // 소모 카드: 즉시/보관은 레벨 칸에 표시되므로 설명에는 넣지 않음
             case ItemData.ItemType.CoinPouch:
-                return "냥냥코인을\n" + c.coinPouchRange.x + "~" + c.coinPouchRange.y + "개\n획득합니다";
+                return "냥냥코인 " + c.coinPouchRange.x + "~" + c.coinPouchRange.y + "개를\n획득합니다.";
             case ItemData.ItemType.BombBarrel:
-                return c.bombDelay.ToString("0.#") + "초 뒤\n폭발해\n큰 피해";
+                return "설치 " + c.bombDelay.ToString("0.#") + "초 뒤 폭발해\n주변 적에게\n큰 피해를 줍니다.";
             case ItemData.ItemType.ParalysisToad:
-                return "주변 적을\n잠시\n마비시킵니다";
+                return "설치 " + c.toadDelay.ToString("0.#") + "초 뒤\n주변 적을 잠시\n마비시킵니다.";
             case ItemData.ItemType.Food:
-                return c.foodDuration.ToString("0.#") + "초 동안\n공격력과\n이동속도 증가";
+                return c.foodDuration.ToString("0.#") + "초 동안\n공격력 +" + Mathf.RoundToInt(c.foodDamage * 100f) + "%\n이동속도 +" + Mathf.RoundToInt(c.foodMoveSpeed * 100f) + "%";
             default:
                 return "";
         }

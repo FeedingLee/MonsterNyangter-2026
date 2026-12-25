@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 // 중간보스 단계 관리 (기존 몬스터 웨이브, 메인 보스 흐름은 그대로 두고 추가)
 // - 게임 시간이 stageTimes(2·4·6·8분)에 닿으면 1~4단계 중간보스 무리 등장 (메인 보스 등장 후에는 없음)
-// - 등장: 소환 지점에 이펙트 spawnFxTime초 → 등장 (그동안 피해 주고받지 않음) + 화면 위 "우두머리 등장!!" + 초상화
+// - 등장: 소환 지점에 이펙트 spawnFxTime초 → 등장 (그동안 피해 주고받지 않음) + 화면 위 "중간보스 등장!!" + 초상화
 // - 같은 단계 무리를 한 그룹으로 관리, 전원 처치 시 마지막 개체 발밑에 보상 상자
 // - 화면 밖 중간보스는 화면 테두리에 해골 원형 아이콘으로 표시 (말벌 제외)
 public class MiniBossDirector : MonoBehaviour
@@ -345,7 +345,7 @@ public class MiniBossDirector : MonoBehaviour
         portrait.useSpriteMesh = true;                           // 직사각형이 아닌 그림 모양대로 → 옆 프레임 조각이 안 보임
         portrait.preserveAspect = true;
         portrait.color = s.tint;
-        Text title = RunUI.Label("Title", root, "우두머리 등장!!", 44, new Color(1f, 0.82f, 0.3f), TextAnchor.MiddleCenter,
+        Text title = RunUI.Label("Title", root, "중간보스 등장!!", 44, new Color(1f, 0.82f, 0.3f), TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(60f, 22f), new Vector2(460f, 60f), 3f);
         Text name = RunUI.Label("Name", root, (s.count > 1 ? s.displayName + " " + s.count + "마리" : s.displayName), 28, Color.white, TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(60f, -30f), new Vector2(460f, 40f), 2f);

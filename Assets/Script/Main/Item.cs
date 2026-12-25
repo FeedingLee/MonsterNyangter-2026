@@ -147,16 +147,16 @@ public class Item : MonoBehaviour
             switch (data.itemType)                                     // 최초 획득에 따른 무기 설명
             {
                 case ItemData.ItemType.DualBlades:
-                    textDesc.text = string.Format("회전하며 \n마구 벤다냥!");
+                    textDesc.text = string.Format("회전하며\n마구 벤다냥!");
                     break;
                 case ItemData.ItemType.HuntingBow:
-                    textDesc.text = string.Format("백발백중!\n반드시\n맞춘다냥!");
+                    textDesc.text = string.Format("백발백중!\n반드시 맞힌다냥!");
                     break;
                 case ItemData.ItemType.SniperHBG:
                     textDesc.text = string.Format("내 앞에서\n사라지라냥!");
                     break;
                 case ItemData.ItemType.GreatSword:
-                    textDesc.text = string.Format("참 모아..라고\n알고있냥?");
+                    textDesc.text = string.Format("참 모아... 라고\n알고 있냥?");
                     break;
                 case ItemData.ItemType.Lance:
                     textDesc.text = string.Format("이쑤시개\n아니다냥.");
@@ -225,29 +225,35 @@ public class Item : MonoBehaviour
             case ItemData.ItemType.DualBlades:
                 float spinSpeed = next.speed;                                             // 회전 속도 (스테미나는 speed에 한 번만 반영)
                 return "공격력 " + Number(next.damage) +
-                       "\n공격속도 " + Mathf.RoundToInt(spinSpeed) +
-                       "\n쌍검 " + next.count + "개";
+                       "\n회전 속도 " + Mathf.RoundToInt(spinSpeed) +
+                       "\n쌍검 " + (next.count + weapon.TwinBladeCount) + "개";   // 쌍둥이 무기 포함
             case ItemData.ItemType.HuntingBow:
                 return "공격력 " + Number(next.damage) +
-                       "\n연사 간격 " + Number(next.rate) + "초" +
+                       "\n연사 간격 " + Seconds(next.rate) + "초" +
                        "\n관통 " + (next.count + ExtraCards.PierceBonus) + "회";   // 관통 화살촉 포함
             case ItemData.ItemType.SniperHBG:
                 return "공격력 " + Number(next.damage) +
-                       "\n연사 간격 " + Number(next.rate) + "초" +
+                       "\n연사 간격 " + Seconds(next.rate) + "초" +
                        "\n관통 무한";
             case ItemData.ItemType.GreatSword:
-                return "공격력 " + Number(next.baseDamage) +
-                       "\n공격속도 " + Mathf.RoundToInt(next.speed) +
-                       "\n베기 " + next.count + "회" +
+                return "공격력 " + Number(next.criticalDamage) +                             // 회전 베기 한 번의 피해
+                       "\n회전 속도 " + Mathf.RoundToInt(next.speed) +
+                       (next.count > 1 ? "\n베기 " + next.count + "회" : "") +
                        "\n쿨타임 " + Number(next.rate) + "초";
             case ItemData.ItemType.Lance:
-                return "공격력 " + Number(next.baseDamage) +
+                return "돌진 공격력 " + Number(next.criticalDamage) +                        // 돌진 중 닿는 피해
                        "\n돌진 시간 " + Number(next.speed) + "초" +
-                       "\n돌진속도 +" + next.count +
+                       (next.count > 0 ? "\n돌진 중 이동속도 +" + next.count : "") +
                        "\n쿨타임 " + Number(next.rate) + "초";
             default:
                 return data.itemName;
         }
+    }
+
+    // 발사 간격은 레벨마다 차이가 작아 소수 둘째 자리까지
+    private static string Seconds(float value)
+    {
+        return value.ToString("0.##");
     }
 
     private static string Number(float value)

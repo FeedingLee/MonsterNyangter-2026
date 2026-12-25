@@ -62,7 +62,7 @@ MonoBehaviour:
     direction: 1
     icon: {fileID: -2077046025, guid: 05a2f9ee103281240994c12999635081, type: 3}
   - stat: 5
-    name: "\uAD6C\uB974\uAE30 \uCFE8\uD0C0\uC784"
+    name: "\uD68C\uD53C \uCFE8\uD0C0\uC784"
     category: 1
     unit: 0
     direction: 1
@@ -80,7 +80,7 @@ MonoBehaviour:
     direction: 0
     icon: {fileID: -435957425, guid: 05a2f9ee103281240994c12999635081, type: 3}
   - stat: 15
-    name: "\uCF54\uC778 \uD68D\uB4DD\uB7C9"
+    name: "\uB0E5\uB0E5\uCF54\uC778 \uD68D\uB4DD\uB7C9"
     category: 2
     unit: 0
     direction: 0
@@ -106,7 +106,7 @@ MonoBehaviour:
   - stat: 33
     name: "\uC2DC\uC791 \uB0E5\uB0E5\uCF54\uC778"
     category: 2
-    unit: 2
+    unit: 1
     direction: 2
     icon: {fileID: 0}
   - stat: 34

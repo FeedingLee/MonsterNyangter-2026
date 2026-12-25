@@ -14,6 +14,7 @@ public class GameResultView : MonoBehaviour
     private static GameResultView instance;
     private static float runTime;
     private static bool counting;
+    public static bool Shown => shown;                           // 결과 화면이 떠 있음
     private static bool shown;                                   // 한 판에 한 번만 (사망 처리가 겹쳐도 보상·화면이 두 번 나오지 않게)
 
     // 게임 시작 (DayNightCycle.StartRun)
@@ -184,7 +185,7 @@ public class GameResultView : MonoBehaviour
         Image box = Frame("Special", r, cat.paperPanel, new Vector2(370f, 65f), new Vector2(620f, 250f), new Color(0.97f, 0.9f, 0.8f, 1f));
         float bandY = 125f - cat.paperBandCenter;
         bool hasSpecial = specials.Count > 0;
-        Label("Title", box.transform, hasSpecial ? "특수 젬 " + specials.Count + "개 획득!" : "획득 특수 젬", 30, hasSpecial ? cat.specialColor : dark, new Vector2(0f, bandY), new Vector2(400f, 50f));
+        Label("Title", box.transform, hasSpecial ? "특수 젬 " + specials.Count + "개 획득!" : "획득한 특수 젬", 30, hasSpecial ? cat.specialColor : dark, new Vector2(0f, bandY), new Vector2(400f, 50f));
         float areaTop = bandY - 24f, areaBottom = -108f;             // 제목 띠 아래 선 ~ 판 안쪽 테두리 (이 사이 가운데)
         if (hasSpecial)
         {
@@ -224,7 +225,7 @@ public class GameResultView : MonoBehaviour
         if (gems.Count == 0) Label("None", gemBox.transform, "획득한 일반 젬이 없습니다", 28, dark, new Vector2(0f, cat.resultGemOffsetY), new Vector2(500f, 60f));
 
         // 버튼
-        MakeButton("Retry", r, cat.buttonBrown, "다시하기", 38, new Vector2(-260f, -352f), new Vector2(420f, 90f), Retry);
+        MakeButton("Retry", r, cat.buttonBrown, "다시 하기", 38, new Vector2(-260f, -352f), new Vector2(420f, 90f), Retry);
         MakeButton("Exit", r, cat.buttonGreen, "나가기", 38, new Vector2(260f, -352f), new Vector2(420f, 90f), ExitToTitle);
     }
 

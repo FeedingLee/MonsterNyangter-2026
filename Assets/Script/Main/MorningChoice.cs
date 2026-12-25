@@ -249,12 +249,12 @@ public static class MorningChoice
             () => TurretSystem.Instance != null && TurretSystem.Instance.HasUnbuiltPad), true);
 
         // 도전: 다음 아침 또는 보스 등장 시 해제
-        Put(C("capture_quest", "생포 의뢰", "경험치 획득량 +" + Mathf.RoundToInt((v.captureExpMul - 1f) * 100f) + "%\n(오늘)",
+        Put(WithQuest(C("capture_quest", "생포 의뢰", "경험치 획득량 +" + Mathf.RoundToInt((v.captureExpMul - 1f) * 100f) + "%\n(오늘)",
             "플레이어 공격력 -" + Mathf.RoundToInt((1f - v.captureDamageMul) * 100f) + "%\n(오늘, 포탑 제외)", () =>
             {
                 RunStats.Multiply(RunStat.ExpGain, v.captureExpMul, Today);
                 RunStats.Multiply(RunStat.Damage, v.captureDamageMul, Today);   // 손해: 따로 곱
-            }));
+            }), () => new MorningQuest.Quest { name = "생포", period = "아침까지" }));
         Put(WithQuest(C("elite_hunt", "엘리트 토벌", "오늘 낮 엘리트 처치 시\n냥냥코인 +" + v.eliteHuntCoins,
             "오늘 낮 엘리트 " + v.eliteHuntChanceMul + "배 등장\n체력 " + v.eliteHuntHealthMul + "배\n(밤이 되면 해제)", () =>
             {
@@ -263,7 +263,8 @@ public static class MorningChoice
                 RunStats.Multiply(RunStat.EliteHealth, v.eliteHuntHealthMul, Today, "elite_hunt");
             }), () => new MorningQuest.Quest
             {
-                name = "엘리트 토벌",                                   // 목표 없음: '오늘'
+                name = "엘리트 토벌",                                   // 목표 없음: 기간만
+                period = "낮 동안",
                 onNightStart = () => RunStats.RemoveTag("elite_hunt"),  // 조건·보상은 밤 시작 때 해제
             }));
         Put(C("heavy_bag", "무거운 배낭", "즉시 냥냥코인 +" + v.heavyBagCoins,
@@ -296,7 +297,7 @@ public static class MorningChoice
             {
                 MiniBossDirector.ResetBounty();
                 MorningQuest.Quest q = new MorningQuest.Quest { name = "우두머리 현상금", judge = MorningQuest.Judge.DayEnd };
-                q.progress = () => "무리 " + MiniBossDirector.BountyCleared + "/" + MiniBossDirector.BountyTotal;
+                q.progress = () => MiniBossDirector.BountyTotal == 0 ? "등장 전" : "무리 " + MiniBossDirector.BountyCleared + "/" + MiniBossDirector.BountyTotal;
                 q.check = () =>
                 {
                     if (MiniBossDirector.BountyTotal == 0) q.failText = "대상 없음";   // 오늘 새 무리가 안 나옴: 보상·손해 없음
@@ -316,7 +317,7 @@ public static class MorningChoice
                 {
                     name = "질주하는 밤",
                     judge = MorningQuest.Judge.NightEnd,
-                    progress = () => "기지 피해 " + ((NightDefense.Instance != null ? NightDefense.Instance.DamageHits : 0) - startHits),
+                    progress = () => "기지 피해 " + ((NightDefense.Instance != null ? NightDefense.Instance.DamageHits : 0) - startHits) + "회",
                     check = () => NightDefense.Instance != null && NightDefense.Instance.DamageHits == startHits,
                     onSuccess = () => { if (NightDefense.Instance != null) NightDefense.Instance.ScatterCoins(v.rushSuccessCoin); },   // 기지 주변 흩뿌림
                 };
@@ -429,7 +430,7 @@ public static class MorningChoice
 
         // 성장 (1207 사용자 문구 통일: \n은 문장·구절 단위로만, 구절 안에서는 끊지 않음)
         Set("stretch", E, "즉시 레벨업 " + v.stretchLevels + "회");
-        Set("weapon_care", E, "가장 레벨이 높은\n무기 레벨업");
+        Set("weapon_care", E, "가장 레벨이 높은\n무기 레벨업\n(메인무기 제외)");
         Set("pocket_money", E, "냥냥코인 +" + v.pocketMoneyCoins + " 획득");
         Set("grooming", E, "체력 전부 회복");
         Set("base_repair", E, "기지 체력 +" + v.baseRepair + " 회복\n(최대치까지)");
@@ -443,55 +444,55 @@ public static class MorningChoice
             Cd, "엘리트 스폰율 " + v.eliteHuntChanceMul + "배,\n엘리트 체력 " + v.eliteHuntHealthMul + "배\n(낮 동안)",
             Rw, "엘리트 처치 시\n냥냥코인 +" + v.eliteHuntCoins + " 획득");
         Set("nest_raid",
-            Cd, "오늘 군락 " + v.nestCount + "개 스폰,\n둥지 체력 x" + v.raidNestHpMul,
+            Cd, "오늘 군락 " + v.nestCount + "곳 스폰,\n둥지 체력 x" + v.raidNestHpMul,
             Go, "둥지 " + v.nestCount + "곳 파괴\n(낮 동안)",
             Su, "냥냥코인 +" + v.raidBothBonusCoin + " 획득",
-            Fa, "파괴하지 못한 둥지마다\n밤 몬스터 체력 +" + Mathf.RoundToInt(RunConfig.Instance.colonyPenaltyRate * 100f) + "% 추가");
+            Fa, "파괴하지 못한 둥지마다\n오늘 밤 몬스터 체력 +" + Mathf.RoundToInt(RunConfig.Instance.colonyPenaltyRate * 100f) + "%");
         Set("boss_bounty",
             Cd, "오늘의 중간보스\n체력 x" + v.bountyHpMul + ", 공격력 x" + v.bountyAtkMul,
             Go, "오늘의 중간보스 전부 처치\n(낮 동안)",
-            Su, "상자 코인 x" + v.bountyBoxCoinMul + ",\n레벨업 " + v.bountyLevels + "회",
+            Su, "상자 냥냥코인 x" + v.bountyBoxCoinMul + ",\n레벨업 " + v.bountyLevels + "회",
             Fa, "강화된 채로\n다음 날 다시 등장");
         Set("rush_night",
-            Cd, "밤에 모든 몬스터\n이동속도 +" + Mathf.RoundToInt((v.rushSpeedMul - 1f) * 100f) + "%",
+            Cd, "오늘 밤 모든 몬스터\n이동속도 +" + Mathf.RoundToInt((v.rushSpeedMul - 1f) * 100f) + "%",
             Go, "밤 동안 기지 피해 0",
-            Su, "아침에\n냥냥코인 +" + v.rushSuccessCoin + " 획득");
+            Su, "아침에 기지 입구에\n냥냥코인 " + v.rushSuccessCoin + "개 떨어짐");
         Set("greed_bag",
             Cd, "이동속도 -" + Mathf.RoundToInt((1f - v.greedMoveSpeedMul) * 100f) + "%,\n회피 쿨타임 +" + Mathf.RoundToInt((v.greedDodgeCdMul - 1f) * 100f) + "%\n(낮 동안)",
             Go, "피격 0회\n(낮 동안)",
             Su, "냥냥코인 +" + v.greedSuccessCoin + " 획득",
             Fa, "피격 시 보상 소멸");
         Set("wash",
-            Cd, "무기를 제외한\n모든 능력치 이득과\n기믹 효과 봉인 (낮 동안)",
-            Rw, "낮이 끝나면 영구적으로\n공격력 +" + Pct(v.washAtkAdd) + "%,\n스태미나 +" + Pct(v.washStaminaAdd) + "%,\n쿨타임 -" + Pct(v.washCdrAdd) + "%,\n이동속도 +" + Pct(v.washMoveAdd) + "%");
+            Cd, "무기 레벨을 제외한\n모든 능력치 이득과\n기믹 효과 봉인 (낮 동안)",
+            Rw, "낮이 끝나면 영구적으로\n공격력 +" + Pct(v.washAtkAdd) + "%,\n공격속도 +" + Pct(v.washStaminaAdd) + "%,\n공격 쿨타임 -" + Pct(v.washCdrAdd) + "%,\n이동속도 +" + Pct(v.washMoveAdd) + "%");
 
         // 지옥 (영구)
         Set("blood_pact",
-            Co, "밤에 몬스터 체력 +" + Mathf.RoundToInt(v.bloodPactHpAdd * 100f) + "%,\n밤마다 대장 몬스터\n" + Count(v.bloodPactExtraUnit) + " 마리 추가 등장",
+            Co, "매일 밤\n몬스터 체력 +" + Mathf.RoundToInt(v.bloodPactHpAdd * 100f) + "%,\n대장 몬스터 " + Count(v.bloodPactExtraUnit) + " 마리 추가",
             Rw, "레벨업 " + v.bloodLevels + "회,\n냥냥코인 +" + v.bloodCoins + " 획득");
         Set("elite_march",
             Co, Mathf.Approximately(v.marchEliteChanceMul, v.marchEliteHealthMul)
-                ? "낮에 엘리트\n공격력·체력·스폰율 " + v.marchEliteHealthMul + "배"
-                : "낮에 엘리트\n공격력·체력 " + v.marchEliteHealthMul + "배,\n스폰율 " + v.marchEliteChanceMul + "배",
-            Rw, "보유한 무기 모두 레벨업");
+                ? "매일 낮 엘리트\n공격력·체력·스폰율 " + v.marchEliteHealthMul + "배,\n크기 " + v.elitesMarchScale + "배"
+                : "매일 낮 엘리트\n공격력·체력 " + v.marchEliteHealthMul + "배,\n스폰율 " + v.marchEliteChanceMul + "배, 크기 " + v.elitesMarchScale + "배",
+            Rw, "보유한 무기 모두 레벨업\n(메인무기 제외)");
         Set("beast_rage",
             Co, "보스 체력 x" + v.rageBossHpMul,
             Rw, "클리어 시\n특수 젬 +" + v.beastClearSpecialGem + " 획득");
         Set("cursed_gold",
-            Co, "레벨업 선택지\n" + Count(Mathf.Max(0, LevelUp.CardSlots - v.cursedChoices)) + " 장 봉인",
+            Co, "레벨업 선택지\n" + Count(Mathf.Max(0, LevelUp.CardSlots - v.cursedChoices)) + " 장 봉인 (영구)",
             Rw, "냥냥코인 +" + v.cursedCoins + " 획득");
         Set("last_stand",
-            Co, "기지 최대 체력이\n" + v.lastStandBaseHp + "으로 고정",
-            Rw, "공격력 +" + Pct(v.lastStandAtkAdd) + "%,\n스태미나 +" + Pct(v.lastStandStaminaAdd) + "%");
+            Co, "기지 최대 체력이\n" + v.lastStandBaseHp + "으로 고정 (영구)",
+            Rw, "공격력 +" + Pct(v.lastStandAtkAdd) + "%,\n공격속도 +" + Pct(v.lastStandStaminaAdd) + "%\n(영구)");
         Set("open_camp",
-            Co, "포탑 발판 봉인,\n지은 포탑 철거",
+            Co, "포탑 발판 봉인,\n지은 포탑 철거 (영구)",
             Rw, "능력치 상점에서\n더 좋은 능력치가\n나올 확률 증가!");
         Set("feint",
             Co, "매일 밤\n추격 몬스터 추가 등장",
             Rw, "리롤 횟수 +" + v.feintRerolls + ",\n이후 아침마다\n리롤 횟수 +" + v.feintRerolls);
         Set("light_armor",
-            Co, "보조무기 비활성화,\n획득 불가, 시너지 제거",
-            Rw, "회피 쿨타임 " + v.lightDodgeCooldown + "초로 고정,\n이동 거리 x" + v.lightDodgeDistanceMul + ",\n무적 " + v.lightDodgeInvincible + "초");
+            Co, "보조무기 비활성화,\n획득 불가, 시너지 제거,\n회피 거리 x" + v.lightDodgeDistanceMul + ",\n회피 무적 " + v.lightDodgeInvincible + "초로 감소\n(영구)",
+            Rw, "회피 쿨타임\n" + v.lightDodgeCooldown + "초로 고정");
     }
 
     // 1~4는 한글 수 (한, 두, 세, 네), 그 밖은 숫자

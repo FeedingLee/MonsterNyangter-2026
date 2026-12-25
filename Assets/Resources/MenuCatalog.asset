@@ -37,13 +37,13 @@ MonoBehaviour:
     displayName: "\uCE58\uCE74\uBD80"
     quote: "\"\u25A3\u25B3\u25CE\u25CB?!\""
     quoteSmallItalic: 0
-    description: "\uB204\uAD6C\uBCF4\uB2E4 \uB0A0\uB835\uD55C \uC885\uC871\uC73C\uB85C, \uC274 \uC0C8 \uC5C6\uC774 \uC801\uC744 \uBAB0\uC544\uBD99\uC785\uB2C8\uB2E4."
+    description: "\uB0A0\uB835\uD55C \uC885\uC871\uC73C\uB85C, \uC274 \uC0C8 \uC5C6\uC774 \uC801\uC744 \uBAB0\uC544\uBD99\uC785\uB2C8\uB2E4."
     attack: 1
     cooldown: 4
     stamina: 4
     speed: 4
     ultimateName: "\uBD80\uC871\uC758 \uAD11\uB780"
-    ultimateDescription: "\uC77C\uC815 \uC2DC\uAC04 \uB3D9\uC548 \uCFE8\uD0C0\uC784 \uAC10\uC18C, \uACF5\uACA9 \uC18D\uB3C4, \uC774\uB3D9\uC18D\uB3C4\uAC00 \uB300\uD3ED \uC0C1\uC2B9\uD569\uB2C8\uB2E4."
+    ultimateDescription: "\uC77C\uC815 \uC2DC\uAC04 \uB3D9\uC548 \uACF5\uACA9\uC18D\uB3C4\uC640 \uC774\uB3D9\uC18D\uB3C4\uAC00 \uD06C\uAC8C \uC624\uB974\uACE0, \uCFE8\uD0C0\uC784\uC774 \uC904\uC5B4\uB4ED\uB2C8\uB2E4."
     ultimateIcon: {fileID: 1940989185, guid: 55db89b978772694eb700a709ce23487, type: 3}
     idleFrames:
     - {fileID: -605636818, guid: 83297b97e8b93e3478bb9e52888c0de1, type: 3}
@@ -81,7 +81,7 @@ MonoBehaviour:
     stamina: 1
     speed: 5
     ultimateName: "\uB545\uC18D \uD30C\uACE0\uB4E4\uAE30"
-    ultimateDescription: "\uC81C\uC790\uB9AC\uC5D0 \uBAB8\uC744 \uACE0\uC815\uD574 \uC774\uB3D9\uD560 \uC218 \uC5C6\uB294 \uB300\uC2E0, \uC804\uD22C \uB2A5\uB825\uC774 \uD06C\uAC8C \uC99D\uD3ED\uB429\uB2C8\uB2E4."
+    ultimateDescription: "\uC81C\uC790\uB9AC\uC5D0 \uBAB8\uC744 \uACE0\uC815\uD574 \uC774\uB3D9\uD560 \uC218 \uC5C6\uB294 \uB300\uC2E0, \uACF5\uACA9\uB825\uC774 \uD06C\uAC8C \uC99D\uAC00\uD569\uB2C8\uB2E4."
     ultimateIcon: {fileID: -710074721, guid: 693a23d679bb2bc4c8476125d586f887, type: 3}
     idleFrames:
     - {fileID: -1283240205, guid: 693a23d679bb2bc4c8476125d586f887, type: 3}
@@ -92,12 +92,12 @@ MonoBehaviour:
   statLabels:
   - "\uACF5\uACA9\uB825"
   - "\uCFE8\uD0C0\uC784 \uAC10\uC18C"
-  - "\uC2A4\uD0DC\uBBF8\uB098"
+  - "\uACF5\uACA9\uC18D\uB3C4"
   - "\uC774\uB3D9\uC18D\uB3C4"
   statMax: 5
   unlockConditionFallback: "\uBBF8\uC124\uC815"
   stages:
-  - displayName: "\uAE4A\uC740 \uC232 \uCEA0\uD504\uAC70\uC810"
+  - displayName: "\uAE4A\uC740 \uC232 \uCEA0\uD504 \uAC70\uC810"
     playable: 1
     sceneName: Main
     image: {fileID: 21300000, guid: d2f3c54229f894f4db70d155961ef1bf, type: 3}
@@ -278,6 +278,7 @@ MonoBehaviour:
   infoCardSize: {x: 620, y: 770}
   cardNameFontSize: 44
   cardQuoteFontSize: 24
+  sideQuoteMinFontSize: 20
   infoNameFontSize: 40
   infoBodyFontSize: 24
   infoHeaderFontSize: 28

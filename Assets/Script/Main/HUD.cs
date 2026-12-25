@@ -33,6 +33,7 @@ public class HUD : MonoBehaviour
                 myText.text = string.Format("{0:F0}", GameManager.instance.kill);
                 break;
             case InfoType.Time:
+                myText.enabled = !MorningChoice.IsOpen;      // 아침 선택지 제목과 같은 자리라 겹치지 않게
                 if (GameManager.instance.isBossSpawn) break;
                 float remainTime = GameManager.instance.maxGameTime - GameManager.instance.gameTime;
                 int min = Mathf.FloorToInt(remainTime / 60);

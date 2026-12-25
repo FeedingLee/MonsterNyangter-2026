@@ -61,7 +61,7 @@ MonoBehaviour:
     value: -0.04
     icon: {fileID: 594648069, guid: 3c87b65ffe76da446bb08aeaa347a47a, type: 3}
     retired: 0
-  - name: "\uAD6C\uB974\uAE30 \uCFE8\uD0C0\uC784 \uC82C"
+  - name: "\uD68C\uD53C \uCFE8\uD0C0\uC784 \uC82C"
     category: 1
     stat: 5
     value: -0.06

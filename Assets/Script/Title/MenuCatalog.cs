@@ -94,9 +94,9 @@ public class MenuCatalog : ScriptableObject
         new CharacterEntry
         {
             key = "Player_Gazabu", playerId = 1, displayName = "치카부", quote = "\"▣△◎○?!\"",
-            description = "누구보다 날렵한 종족으로, 쉴 새 없이 적을 몰아붙입니다.",
+            description = "날렵한 종족으로, 쉴 새 없이 적을 몰아붙입니다.",
             attack = 1, cooldown = 4, stamina = 4, speed = 4,
-            ultimateName = "부족의 광란", ultimateDescription = "일정 시간 동안 쿨타임 감소, 공격 속도, 이동속도가 대폭 상승합니다.",
+            ultimateName = "부족의 광란", ultimateDescription = "일정 시간 동안 공격속도와 이동속도가 크게 오르고, 쿨타임이 줄어듭니다.",
             unlockKey = "UnlockGaza", unlockCondition = "한 번의 수렵 중에 몬스터 800마리 처치",
         },
         new CharacterEntry
@@ -112,18 +112,18 @@ public class MenuCatalog : ScriptableObject
             key = "Player_Wiggler", playerId = 3, displayName = "휘청휘청", quote = "인형탈인 건.. 아니겠죠..?", quoteSmallItalic = true,
             description = "모든 능력이 뒤처지지만, 도망치는 속도만큼은 누구보다 빠릅니다.",
             attack = 1, cooldown = 1, stamina = 1, speed = 5,
-            ultimateName = "땅속 파고들기", ultimateDescription = "제자리에 몸을 고정해 이동할 수 없는 대신, 전투 능력이 크게 증폭됩니다.",
+            ultimateName = "땅속 파고들기", ultimateDescription = "제자리에 몸을 고정해 이동할 수 없는 대신, 공격력이 크게 증가합니다.",
             unlockKey = "UnlockWigller", unlockCondition = "헌터랭크 29 달성",
         },
     };
-    public string[] statLabels = { "공격력", "쿨타임 감소", "스태미나", "이동속도" };
+    public string[] statLabels = { "공격력", "쿨타임 감소", "공격속도", "이동속도" };
     [Range(1, 10)] public int statMax = 5;                       // 능력치 칸 수
     public string unlockConditionFallback = "미설정";             // 해금 조건 데이터가 없을 때
 
     [Header("# 스테이지 (목록 순서대로 위에서 아래로)")]
     public List<StageEntry> stages = new List<StageEntry>
     {
-        new StageEntry { displayName = "깊은 숲 캠프거점", playable = true, sceneName = "Main" },
+        new StageEntry { displayName = "깊은 숲 캠프 거점", playable = true, sceneName = "Main" },
         new StageEntry { playable = false },
         new StageEntry { playable = false },
         new StageEntry { playable = false },
@@ -286,6 +286,7 @@ public class MenuCatalog : ScriptableObject
     public Vector2 infoCardSize = new Vector2(620f, 770f);
     [Min(1)] public int cardNameFontSize = 44;
     [Min(1)] public int cardQuoteFontSize = 24;
+    [Min(1)] public int sideQuoteMinFontSize = 20;           // 양옆 작은 카드의 대사·잠김 글자 최소 크기
     [Min(1)] public int infoNameFontSize = 40;
     [Min(1)] public int infoBodyFontSize = 24;
     [Min(1)] public int infoHeaderFontSize = 28;
