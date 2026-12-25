@@ -120,8 +120,53 @@ public class AudioManager : MonoBehaviour
         {
             if (track.clip != null) track.clip.LoadAudioData();
         }
+        if (catalog.boss.clip != null) catalog.boss.clip.LoadAudioData();
         if (catalog.win.clip != null) catalog.win.clip.LoadAudioData();
         if (catalog.lose.clip != null) catalog.lose.clip.LoadAudioData();
+    }
+
+    // 최종 보스전 배경음: 전투곡을 줄여 끄고, 보스 곡을 서서히 키운 뒤 이 곡만 반복 (승리·패배 곡이 나오거나 새 판이 시작되면 끝)
+    private bool bossBgm;
+    private float bgmFade = 1f;                              // 전투 배경음에만 곱하는 크기 (곡이 바뀔 때)
+    public bool BossBgm => bossBgm;                          // 확인용
+    public float BgmFade => bgmFade;
+
+    private void OnEnable() { DayNightCycle.BossStarted += PlayBossBgm; }
+    private void OnDisable() { DayNightCycle.BossStarted -= PlayBossBgm; }
+
+    public void PlayBossBgm()
+    {
+        if (resultPlaying || bossBgm || BgmCatalog.Instance.boss.clip == null) return;
+        bossBgm = true;
+    }
+
+    private void UpdateBossBgm()
+    {
+        BgmCatalog catalog = BgmCatalog.Instance;
+        if (bgmPlayer.clip != catalog.boss.clip)
+        {
+            bgmFade = Mathf.MoveTowards(bgmFade, 0f, Time.unscaledDeltaTime / catalog.bossFadeOut);
+            if (bgmFade <= 0f) StartBossTrack();
+        }
+        else
+        {
+            bgmFade = Mathf.MoveTowards(bgmFade, 1f, Time.unscaledDeltaTime / catalog.bossFadeIn);
+            if (TrackFinished(catalog.boss)) StartBossTrack();
+        }
+        ApplyBgmVolume();
+    }
+
+    private void StartBossTrack()
+    {
+        lastBgmTime = 0f;
+        bgmSilentSince = -1f;
+        BgmCatalog.Instance.boss.Play(bgmPlayer);
+    }
+
+    private void ClearBossBgm()
+    {
+        bossBgm = false;
+        bgmFade = 1f;
     }
 
     // 배경음 잠깐 멈춤 (되감기): 테이프가 멈추듯 늘어지며 멈췄다가, 풀면 멈춘 자리부터 제 빠르기로 돌아옴
@@ -165,6 +210,7 @@ public class AudioManager : MonoBehaviour
     public void PlayBgm(bool isPlay)
     {
         ClearHold();
+        ClearBossBgm();
         if (isPlay)
         {
             resultPlaying = false;
@@ -182,6 +228,7 @@ public class AudioManager : MonoBehaviour
     {
         resultPlaying = true;
         ClearHold();
+        ClearBossBgm();
         bgmPlayer.Stop();
         BgmCatalog.Track track = win ? BgmCatalog.Instance.win : BgmCatalog.Instance.lose;
         track.Play(resultBgmPlayer);
@@ -237,7 +284,7 @@ public class AudioManager : MonoBehaviour
     public void ApplyBgmVolume()
     {
         BgmCatalog catalog = BgmCatalog.Instance;
-        if (bgmPlayer != null) bgmPlayer.volume = bgmVolume * catalog.VolumeOf(bgmPlayer) * bgmDuck;
+        if (bgmPlayer != null) bgmPlayer.volume = bgmVolume * catalog.VolumeOf(bgmPlayer) * bgmDuck * bgmFade;
         if (resultBgmPlayer != null) resultBgmPlayer.volume = bgmVolume * catalog.VolumeOf(resultBgmPlayer);
     }
 
@@ -312,6 +359,11 @@ public class AudioManager : MonoBehaviour
         UpdateDuck();
         UpdateHold();
         if (bgmHeld) return;                                 // 멈춰 둔 동안 다음 곡으로 넘어가지 않게
+        if (bossBgm && !resultPlaying)
+        {
+            UpdateBossBgm();
+            return;
+        }
         // Player가 On이고, GameResult가 OFF면 게임진행중이니 다시 랜덤 노래 재생
         if (!resultPlaying
             && Need_GameResult_Obj.gameObject.activeInHierarchy == false
@@ -326,7 +378,11 @@ public class AudioManager : MonoBehaviour
     // 창 전환 후 돌아온 직후에는 isPlaying이 잠시 false일 수 있으므로, 일정 시간 계속 멈춰 있을 때만 곡이 끝난 것으로 판단
     private bool HasBgmFinished()
     {
-        BgmCatalog.Track track = LastIndex >= 0 ? BgmCatalog.Instance.battle[LastIndex] : null;
+        return TrackFinished(LastIndex >= 0 ? BgmCatalog.Instance.battle[LastIndex] : null);
+    }
+
+    private bool TrackFinished(BgmCatalog.Track track)
+    {
         if (bgmPlayer.isPlaying)
         {
             bgmSilentSince = -1f;
