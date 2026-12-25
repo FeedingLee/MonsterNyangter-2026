@@ -420,16 +420,24 @@ public class RunConfig : ScriptableObject
     public Color demonFlameColor = new Color(1f, 0.22f, 0.12f, 0.95f);     // 가쟈부 필살기 불꽃 색
     [Min(0.1f)] public float rainDustSize = 1.3f;                       // 화살비 가장자리 흙먼지 구름 크기                     // 마비 폭발: 범위 가장자리를 따라 터지는 번개 수
     [Min(1f)] public float rangeSpikeScale = 1.2f;                // (사용 안 함) 폭탄 범위 그림: 가시 포함 폭 / 실제 범위
-    public Vector2 clockLabelUnderOffset = new Vector2(70f, -315f);   // "1일차 낮 / 1:26": 시계 바로 밑 (화면 왼쪽 위 기준, 두 줄)
+    public Vector2 clockLabelUnderOffset = new Vector2(70f, -321f);   // "1일차 낮 / 1:26": 시계 바로 밑 (화면 왼쪽 위 기준, 두 줄)
     public Vector2 clockLabelCenterOffset = new Vector2(0f, -122f);  // "1일차 낮 1:26": 화면 위 가운데(중앙 타이머 아래) 기준 위치
     [Min(1)] public int clockFontSize = 20;
     [Min(0f)] public float clockLabelOutline = 1f;
     [Min(1)] public int coinFontSize = 34;                         // 냥냥코인 수 글자 크기
     [Min(0f)] public float coinOutline = 1.5f;                     // 냥냥코인 수 외곽선 (두 겹)                 // 시계 밑 글자 외곽선 두께
     public Color nightClockTint = new Color(0.6f, 0.7f, 1f, 1f);
-    [Range(0.2f, 1.5f)] public float clockZoneSize = 1.1f;          // 낮·밤 빛 고리 지름 / 시계 크기 (1보다 크면 시계판 바깥 테두리로만 보임)
-    public Color clockDayZoneColor = new Color(1f, 0.86f, 0.1f, 0.82f);   // 낮 구간 (시침이 여기 있으면 낮): 햇빛 노랑, 살짝 반투명
-    public Color clockNightZoneColor = new Color(0.6f, 0.35f, 0.95f, 0.68f);  // 밤 구간: 보라, 살짝 반투명
+    [Header("# 시계 둘레 낮·밤 고리 (도트)")]
+    [Range(1f, 1.5f)] public float clockZoneSize = 1.2f;            // 고리 지름 / 시계 크기 (도트 수는 시계 그림 도트 크기에 맞춰 자동으로 정함)
+    [Range(1f, 8f)] public float clockRingThickness = 3.5f;         // 고리 두께 (도트)
+    [Range(1, 12)] public int clockRingSteps = 4;                   // 경계 색 → 한가운데 색을 몇 단계로 나눌지
+    [Range(0f, 1f)] public float clockRingHighlight = 0.38f;        // 바깥 밝은 줄 세기
+    [Range(0f, 1f)] public float clockRingShade = 0.45f;            // 시계판 옆 그늘 세기
+    public Color clockDayZoneColor = new Color(1f, 0.8f, 0.27f, 1f);        // 한낮: 햇빛 노랑
+    public Color clockDayEdgeColor = new Color(0.94f, 0.47f, 0.24f, 1f);    // 낮의 시작과 끝: 노을 주황
+    public Color clockNightZoneColor = new Color(0.23f, 0.24f, 0.55f, 1f);  // 한밤: 남색
+    public Color clockNightEdgeColor = new Color(0.59f, 0.31f, 0.67f, 1f);  // 밤의 시작과 끝: 보라
+    public Color clockRingOutlineColor = new Color(0.09f, 0.08f, 0.15f, 1f); // 바깥 테두리
 
     [Header("# 코인")]
     public Sprite coinSprite;                                    // 필드에 떨어지는 코인

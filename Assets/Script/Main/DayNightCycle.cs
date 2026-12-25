@@ -90,7 +90,8 @@ public class DayNightCycle : MonoBehaviour
     private Texture2D vignetteTexture;
     private Image clockImage;
     private RectTransform hourHand;
-    private Image dayZone;                                   // 시계판 낮 구간 (부채꼴)
+    private Image zoneRing;                                  // 시계 둘레 낮·밤 고리
+    private float zoneRingFraction = -1f;
     private RectTransform minuteHand;
     private Text clockLabel;
     private Text coinLabel;
@@ -418,6 +419,20 @@ public class DayNightCycle : MonoBehaviour
         return texture;
     }
 
+    // 낮·밤 고리 그림: 낮 비율이 바뀔 때만 새로 찍음
+    private void DrawZoneRing(float dayFraction)
+    {
+        if (zoneRing == null || Mathf.Abs(dayFraction - zoneRingFraction) < 0.002f) return;
+        zoneRingFraction = dayFraction;
+        float clockDots = config.clockSprite != null ? config.clockSprite.rect.width : 31f;
+        int dots = Mathf.Max(8, Mathf.RoundToInt(clockDots * config.clockZoneSize));
+        if (((dots - Mathf.RoundToInt(clockDots)) & 1) != 0) dots++;     // 시계 그림과 가운데가 맞도록 홀짝을 맞춤
+        zoneRing.rectTransform.sizeDelta = Vector2.one * config.clockSize * dots / clockDots;   // 도트 크기를 시계 그림과 같게
+        if (zoneRing.sprite != null) { Destroy(zoneRing.sprite.texture); Destroy(zoneRing.sprite); }
+        zoneRing.sprite = UiCircleSprite.CreateClockRing(dots, dayFraction, config);
+        zoneRing.enabled = true;
+    }
+
     private void BuildHud()
     {
         // 시계, 코인 등은 기존 UI(레벨업 창, 정렬 0~3)보다 뒤, 밤 어둠(-10)보다 앞
@@ -435,20 +450,11 @@ public class DayNightCycle : MonoBehaviour
         clockImage.raycastTarget = false;
         clockImage.enabled = config.clockSprite != null;
 
-        // 낮·밤 구간 표시: 시계판 뒤 테두리 바깥으로만 살짝 비치는 빛 고리 (시계 그림은 그대로)
-        // 시침이 하루(낮+밤) 한 바퀴 → 위(12시)부터 시계 방향으로 낮 구간(노랑), 나머지 밤 구간(남색)
-        Sprite circle = UiCircleSprite.Create();
-        RectTransform zones = RunUI.Rect("Clock Zones", canvas.transform, top, config.clockOffset, Vector2.one * config.clockSize);
-        zones.SetSiblingIndex(clockRect.GetSiblingIndex());      // 시계판보다 먼저 그림 (가운데는 시계판이 덮음)
-        Image nightZone = RunUI.Icon("Night Zone", zones, circle, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * config.clockSize * config.clockZoneSize);
-        nightZone.color = config.clockNightZoneColor;
-        dayZone = RunUI.Icon("Day Zone", zones, circle, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * config.clockSize * config.clockZoneSize);
-        dayZone.color = config.clockDayZoneColor;
-        dayZone.type = Image.Type.Filled;
-        dayZone.fillMethod = Image.FillMethod.Radial360;
-        dayZone.fillOrigin = (int)Image.Origin360.Top;
-        dayZone.fillClockwise = true;
-        dayZone.fillAmount = config.dayDuration / Mathf.Max(1f, config.dayDuration + config.nightDuration);
+        // 낮·밤 구간 표시: 시계판 둘레의 도트 고리 (시계 그림은 그대로)
+        // 시침이 하루(낮+밤) 한 바퀴 → 위(12시)부터 시계 방향으로 낮 구간, 나머지 밤 구간
+        zoneRing = RunUI.Icon("Clock Zones", canvas.transform, null, top, config.clockOffset, Vector2.one * config.clockSize * config.clockZoneSize);
+        zoneRing.transform.SetSiblingIndex(clockRect.GetSiblingIndex());   // 시계판보다 먼저 그림 (안쪽은 시계판이 덮음)
+        DrawZoneRing(config.dayDuration / Mathf.Max(1f, config.dayDuration + config.nightDuration));
 
         hourHand = CreateHand("Hour Hand", clockRect, config.hourHandSprite, 0.3f);
         minuteHand = CreateHand("Minute Hand", clockRect, config.minuteHandSprite, 0.4f);
@@ -577,7 +583,7 @@ public class DayNightCycle : MonoBehaviour
         float cycleProgress = phase == Phase.Day ? phaseProgress * dayFraction : phase == Phase.ReturnPrep ? dayFraction : dayFraction + phaseProgress * (1f - dayFraction);
 
         hourHand.localRotation = Quaternion.Euler(0f, 0f, -cycleProgress * 360f);
-        if (dayZone != null) dayZone.fillAmount = dayFraction;
+        DrawZoneRing(dayFraction);
         minuteHand.localRotation = Quaternion.Euler(0f, 0f, -phaseProgress * 360f);
         clockImage.color = Color.Lerp(Color.white, config.nightClockTint, darkness);
 

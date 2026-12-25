@@ -239,7 +239,7 @@
 
 ### HUD·글꼴
 - 글꼴: `RunConfig.panelFont` = 나눔스퀘어라운드 EB(`RunUI.ApplyPanelFont`). MHS FONT에는 나눔스퀘어라운드 TTF(B/EB/L/R)만 남음. 픽셀 글꼴(neodgm)은 레벨업 제목·이름표 등 일부에 유지.
-- 좌측 상단: 킬 수(Kill x 5), 그 아래 냥냥코인(`coinCounterOffset` 118,-132, `coinFontSize` 34, `coinOutline` 1.5 두 겹), 시계 (70,-235), 일차 글자 (70,-315). HR(Level) x -38.4.
+- 좌측 상단: 킬 수(Kill x 5), 그 아래 냥냥코인(`coinCounterOffset` 118,-132, `coinFontSize` 34, `coinOutline` 1.5 두 겹), 시계 (70,-235), 일차 글자 (70,-321). HR(Level) x -38.4.
 - 오른쪽 위 기지 체력 판: `baseHpPanelOffset` (-10,-112), 크기 300x110, 배율 0.8, 아이콘 52, 글자 22, 투명도 0.45, 채움 Object_Panel_69 / 바탕 Object_Panel_70(RectMask2D). 피격 시 붉게 번쩍 + 흔들림(`baseHitPanel*`).
 - 능력치 판: `statPanelOffset` (-10,-208), `statPanelScale` 0.8, 폭 300, 줄마다 [아이콘][이름 …… 값], 머리글 앞 발바닥. '밤: 몬스터 체력 +N%' 줄은 밤 체력 증가가 있을 때만. 줄이 많아 `statPanelMaxHeight` 370을 넘으면 `statPanelMinShrink` 0.65까지 줄여 아래 기술 버튼을 가리지 않음.
 - 하단 버튼: 회피 (-13,19) / 필살기 (-31,19) / 무기 스킬 (-49,19), 배율 0.7(`buttonScale`, `skillButtonScale`), 글자 나눔스퀘어라운드 EB. 보관 슬롯은 `AlignSlot`이 회피 버튼에 맞춤.
@@ -253,7 +253,7 @@
 
 ### 시계
 - 시침 = 하루(낮 100 + 밤 80) 한 바퀴(낮 0→200°, 밤 200→360°, 귀환 준비 중 정지), 분침 = 낮/밤 각각 한 바퀴.
-- 시계판 뒤 `Clock Zones`(지름 `clockZoneSize` 1.1)로 테두리 바깥 고리: 낮 진한 노랑(알파 0.82), 밤 보라(알파 0.68).
+- 시계판 둘레 `Clock Zones` = 코드로 찍는 도트 고리(`UiCircleSprite.CreateClockRing`, 도트 크기는 시계 그림과 같음, 지름 `clockZoneSize` 1.2 = 37도트, 두께 `clockRingThickness` 3.5도트). 낮 = 노랑, 밤 = 남색, 낮과 밤의 경계로 갈수록 주황·보라(`clockRingSteps` 4단계), 바깥 진한 테두리 + 밝은 줄 + 안쪽 그늘. 색·세기는 `RunConfig` '시계 둘레 낮·밤 고리' 칸.
 - 시계 밑 글자 나눔스퀘어라운드 EB, `clockFontSize` 20, 외곽선 `clockLabelOutline` 1.
 
 ### 타이틀 (TitleMenu)

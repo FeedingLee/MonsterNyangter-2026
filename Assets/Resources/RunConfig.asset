@@ -472,16 +472,23 @@ MonoBehaviour:
   demonFlameColor: {r: 1, g: 0.3, b: 0.18, a: 0.9}
   rainDustSize: 1.3
   rangeSpikeScale: 1.2
-  clockLabelUnderOffset: {x: 70, y: -315}
+  clockLabelUnderOffset: {x: 70, y: -321}
   clockLabelCenterOffset: {x: 0, y: -122}
   clockFontSize: 20
   clockLabelOutline: 1
   coinFontSize: 34
   coinOutline: 1.5
   nightClockTint: {r: 0.6, g: 0.7, b: 1, a: 1}
-  clockZoneSize: 1.1
-  clockDayZoneColor: {r: 1, g: 0.86, b: 0.1, a: 0.82}
-  clockNightZoneColor: {r: 0.6, g: 0.35, b: 0.95, a: 0.68}
+  clockZoneSize: 1.2
+  clockRingThickness: 3.5
+  clockRingSteps: 4
+  clockRingHighlight: 0.38
+  clockRingShade: 0.45
+  clockDayZoneColor: {r: 1, g: 0.8, b: 0.27, a: 1}
+  clockDayEdgeColor: {r: 0.94, g: 0.47, b: 0.24, a: 1}
+  clockNightZoneColor: {r: 0.23, g: 0.24, b: 0.55, a: 1}
+  clockNightEdgeColor: {r: 0.59, g: 0.31, b: 0.67, a: 1}
+  clockRingOutlineColor: {r: 0.09, g: 0.08, b: 0.15, a: 1}
   coinSprite: {fileID: -1885131113, guid: 2535030baf54b254a8c1fa4fa521ca87, type: 3}
   coinIcon: {fileID: -729035622, guid: 55db89b978772694eb700a709ce23487, type: 3}
   coinScale: 0.6

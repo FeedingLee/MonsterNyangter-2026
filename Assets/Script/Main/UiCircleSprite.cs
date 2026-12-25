@@ -36,6 +36,41 @@ public static class UiCircleSprite
             SpriteMeshType.FullRect);
     }
 
+    // 시계판 둘레의 낮·밤 고리: 시계 그림과 같은 크기의 도트로 찍음. 위(12시)부터 시계 방향으로 낮 구간, 나머지 밤 구간
+    // 구간 가운데로 갈수록 한낮·한밤 색, 경계로 갈수록 노을 색(단계별). 바깥은 진한 테두리 + 밝은 줄, 안쪽은 시계 그늘
+    public static Sprite CreateClockRing(int size, float dayFraction, RunConfig rc)
+    {
+        Texture2D texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        texture.wrapMode = TextureWrapMode.Clamp;
+        texture.filterMode = FilterMode.Point;
+
+        float c = (size - 1) * 0.5f, radius = size * 0.5f, thick = rc.clockRingThickness;
+        float frac = Mathf.Clamp(dayFraction, 0.01f, 0.99f);
+        int steps = Mathf.Max(1, rc.clockRingSteps);
+        Color[] pixels = new Color[size * size];
+        for (int y = 0; y < size; y++)
+        {
+            for (int x = 0; x < size; x++)
+            {
+                float dx = x - c, dy = y - c, d = Mathf.Sqrt(dx * dx + dy * dy);
+                if (d > radius || d < radius - thick - 3f) continue;                   // 안쪽 3도트는 시계판 뒤로 들어감
+                float a = Mathf.Repeat(Mathf.Atan2(dx, dy) / (Mathf.PI * 2f), 1f);
+                bool day = a < frac;
+                float p = day ? a / frac : (a - frac) / (1f - frac);
+                float mid = Mathf.Round(Mathf.Sin(Mathf.PI * p) * steps) / steps;      // 0 = 경계, 1 = 구간 한가운데
+                Color col = day ? Color.Lerp(rc.clockDayEdgeColor, rc.clockDayZoneColor, mid) : Color.Lerp(rc.clockNightEdgeColor, rc.clockNightZoneColor, mid);
+                if (d > radius - 1f) col = rc.clockRingOutlineColor;
+                else if (d > radius - 2f) col = Color.Lerp(col, Color.white, rc.clockRingHighlight);
+                else if (d < radius - thick) col = Color.Lerp(col, rc.clockRingOutlineColor, rc.clockRingShade);
+                col.a = 1f;
+                pixels[y * size + x] = col;
+            }
+        }
+        texture.SetPixels(pixels);
+        texture.Apply(false, true);
+        return Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f), 100f, 0, SpriteMeshType.FullRect);
+    }
+
     // 공격 범위 표시용 원: 안쪽은 가운데로 갈수록 옅고, 가장자리에 또렷한 테두리 + 안쪽 가는 줄
     // (단색 원은 바닥에 스티커를 붙인 것처럼 투박해 보임). 흰색으로 만들어 쓰는 쪽에서 색을 곱함
     public static Sprite CreateRange()
