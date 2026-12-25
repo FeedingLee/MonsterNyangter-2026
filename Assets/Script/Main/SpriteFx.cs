@@ -2385,13 +2385,23 @@ public static partial class SpriteFx
         Play(Crop(S(StarRing), StarRing), position, 4f, 14f, null, false, 0.1f, 9);
     }
 
-    // 칼날 발사: 흰 칼날 궤적
-    public static void BossSlash(Vector3 position, Vector2 direction)
+    // 칼날 발사: 칼날과 같은 초승달 바람 두 겹이 칼날을 뒤따라 흘러가며 사라짐
+    // (창처럼 뾰족한 섬광·사선 불꽃은 제자리에 남아 칼날과 따로 놀아서 쓰지 않음)
+    // position = 칼날이 나가는 자리. 바람이 칼날보다 앞서지 않게 뒤로 물리고, 보스와 겹치는 동안은 몸 뒤에 그려 얼굴을 가리지 않음
+    public static void BossSlash(Vector3 position, Vector2 direction, float slashSize, float windSize, float windSpeed, float windFps, Color color)
     {
         Vector3 dir = direction.sqrMagnitude > 0.0001f ? (Vector3)direction.normalized : Vector3.right;
-        PlayDir(S(WhiteSlash), WhiteSlash, position, dir, 7.5f, 18f, null, 0.15f, 8);
-        PlayDir(S(VThrust), VThrust, position + dir * 1.5f, dir, 5.5f, 24f, null, 0.05f, 7);          // 쏘는 쪽으로 뻗는 바람 줄기
-        PlayDir(S(VDiagSpark), VDiagSpark, position + dir * 0.8f, dir, 3.2f, 22f, null, 0.05f, 9);   // 발사 불꽃
+        BladeWind(PlayDir(S(WhiteSlash), WhiteSlash, position - dir * slashSize * 0.3f, dir, slashSize, windFps, null, 0.08f, 6), dir * windSpeed, color);
+        BladeWind(PlayDir(S(VBlue), VBlue, position - dir * windSize * 0.4f, dir, windSize, windFps, null, 0.08f, 7), dir * windSpeed, color);
+    }
+
+    private static void BladeWind(GameObject wind, Vector3 velocity, Color color)
+    {
+        if (wind == null) return;
+        SpriteFxAnimator a = wind.GetComponent<SpriteFxAnimator>();
+        a.SetColor(color);
+        a.SetDrift(velocity);
+        BossDepthSort.Attach(wind, true);
     }
 
     // 칼날 연속 쏘기 준비: 입 앞으로 빛이 모여들고 발밑에 먼지가 일어남

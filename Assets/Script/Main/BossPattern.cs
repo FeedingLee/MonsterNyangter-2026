@@ -69,6 +69,11 @@ public class BossPattern : MonoBehaviour
     public bool logCycle; // 사이클 로그
     [Header("칼날 연속 쏘기 연출")]
     [Min(0f)] public float bladeWindup = 0.35f; // 첫 칼날 전 준비 시간 (입 앞에 빛이 모이고 먼지가 일어남)
+    [Min(0f)] public float bladeSlashSize = 3.6f;            // 칼날을 뒤따르는 큰 초승달 바람 크기
+    [Min(0f)] public float bladeWindSize = 3.2f;             // 칼날을 뒤따르는 작은 초승달 바람 크기 (칼날 폭 3.1과 비슷하게)
+    [Min(0f)] public float bladeWindSpeed = 6f;              // 뒤따르는 바람이 흘러가는 속도 (초당 월드 칸. 칼날 속도 OFireSpeed 6.5보다 조금 느리게)
+    [Min(1f)] public float bladeWindFps = 14f;               // 바람 그림 넘김 속도 (7장. 낮을수록 오래 따라감)
+    public Color bladeWindColor = new Color(1f, 1f, 1f, 0.55f);   // 바람 색·진하기
     [Min(0.01f)] public float bladeGhostInterval = 0.04f; // 날아가는 칼날이 잔상을 남기는 간격
     [Min(0.01f)] public float bladeGhostLife = 0.22f; // 잔상이 사라지는 시간
     [Min(0f)] public float bladeTrailTime = 1.5f; // 발사 뒤 잔상을 남기는 시간
@@ -903,7 +908,7 @@ public class BossPattern : MonoBehaviour
 
         // 발사체 발사 방향 계산
         dir.Normalize();
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossSlash(transform.position + BladeMuzzle + (Vector3)(dir * 1.2f), dir);   // 칼날 궤적
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossSlash(transform.position + BladeMuzzle, dir, bladeSlashSize, bladeWindSize, bladeWindSpeed, bladeWindFps, bladeWindColor);   // 칼날 바람
 
         // 발사체 생성 및 초기화
         Transform blade = SpawnFireActor(OBossBulletDamage, 2, BladeMuzzle, dir, OFireSpeed, false);

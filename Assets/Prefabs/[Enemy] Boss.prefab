@@ -251,6 +251,11 @@ MonoBehaviour:
   cycleMidCountMax: 2
   logCycle: 0
   bladeWindup: 0.35
+  bladeSlashSize: 3.6
+  bladeWindSize: 3.2
+  bladeWindSpeed: 6
+  bladeWindFps: 14
+  bladeWindColor: {r: 1, g: 1, b: 1, a: 0.55}
   bladeGhostInterval: 0.04
   bladeGhostLife: 0.22
   bladeTrailTime: 1.5
