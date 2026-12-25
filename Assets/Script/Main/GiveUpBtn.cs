@@ -34,6 +34,7 @@ public class GiveUpBtn : MonoBehaviour
         Option option = FindObjectOfType<Option>();
         if (option != null && option.continueButton != null) option.continueButton.onClick.Invoke();
         else GameManager.instance.Resume();
+        RewindCard.BlockRescue();                            // 포기는 되감기로 막지 않음
         GameManager.instance.health = 0;
     }
 }

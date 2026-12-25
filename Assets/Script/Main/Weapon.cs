@@ -228,7 +228,7 @@ public class Weapon : MonoBehaviour
 
     private void Update()
     {
-        if (!GameManager.instance.isLive || IsMain || MainWeaponController.SubWeaponsPaused || BossRoarPattern.PlayerLocked)   // 보스 포효 중 공격 정지
+        if (!GameManager.instance.isLive || IsMain || MainWeaponController.SubWeaponsPaused || Player.ControlLocked)   // 보스 포효·되감기 중 공격 정지
             return;
 
         switch (id)

@@ -124,8 +124,47 @@ public class AudioManager : MonoBehaviour
         if (catalog.lose.clip != null) catalog.lose.clip.LoadAudioData();
     }
 
+    // 배경음 잠깐 멈춤 (되감기): 테이프가 멈추듯 늘어지며 멈췄다가, 풀면 멈춘 자리부터 제 빠르기로 돌아옴
+    private bool bgmHeld;
+    private float bgmPitchSpeed;                             // 초당 빠르기 변화
+    public bool BgmHeld => bgmHeld;                          // 확인용
+
+    public void HoldBgm(float stopTime)
+    {
+        if (resultPlaying) return;
+        bgmHeld = true;
+        bgmPitchSpeed = 1f / Mathf.Max(0.01f, stopTime);
+    }
+
+    public void ReleaseBgm(float resumeTime)
+    {
+        if (!bgmHeld) return;
+        bgmHeld = false;
+        bgmPitchSpeed = 1f / Mathf.Max(0.01f, resumeTime);
+        if (!resultPlaying) bgmPlayer.UnPause();
+    }
+
+    private void UpdateHold()
+    {
+        if (bgmHeld)
+        {
+            if (!bgmPlayer.isPlaying) return;
+            bgmPlayer.pitch = Mathf.MoveTowards(bgmPlayer.pitch, 0f, bgmPitchSpeed * Time.unscaledDeltaTime);
+            if (bgmPlayer.pitch <= 0.01f) bgmPlayer.Pause();
+        }
+        else if (bgmPlayer.pitch < 1f)
+            bgmPlayer.pitch = Mathf.MoveTowards(bgmPlayer.pitch, 1f, bgmPitchSpeed * Time.unscaledDeltaTime);
+    }
+
+    private void ClearHold()
+    {
+        bgmHeld = false;
+        bgmPlayer.pitch = 1f;
+    }
+
     public void PlayBgm(bool isPlay)
     {
+        ClearHold();
         if (isPlay)
         {
             resultPlaying = false;
@@ -142,6 +181,7 @@ public class AudioManager : MonoBehaviour
     public void PlayResultBgm(bool win)
     {
         resultPlaying = true;
+        ClearHold();
         bgmPlayer.Stop();
         BgmCatalog.Track track = win ? BgmCatalog.Instance.win : BgmCatalog.Instance.lose;
         track.Play(resultBgmPlayer);
@@ -269,6 +309,8 @@ public class AudioManager : MonoBehaviour
     public void Update()
     {
         UpdateDuck();
+        UpdateHold();
+        if (bgmHeld) return;                                 // 멈춰 둔 동안 다음 곡으로 넘어가지 않게
         // Player가 On이고, GameResult가 OFF면 게임진행중이니 다시 랜덤 노래 재생
         if (!resultPlaying
             && Need_GameResult_Obj.gameObject.activeInHierarchy == false

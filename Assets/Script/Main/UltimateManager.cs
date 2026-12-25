@@ -257,7 +257,7 @@ public class UltimateManager : MonoBehaviour
     private void OnClickUltimate()
     {
         if (current == null || !GameManager.instance.isLive || HasNoUsesLeft || IsSealed || Time.time < busyEndTime
-            || BossRoarPattern.PlayerLocked)   // 보스 포효 중 필살기 사용 불가
+            || Player.ControlLocked)   // 보스 포효·되감기 중 필살기 사용 불가
             return;
 
         if (!Activate())

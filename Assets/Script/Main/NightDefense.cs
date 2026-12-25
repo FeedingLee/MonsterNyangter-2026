@@ -465,6 +465,7 @@ public class NightDefense : MonoBehaviour
         {
             // 기지 함락: 플레이어 사망과 같은 실패 처리 (Player가 체력 0을 보고 쓰러짐 → 게임 오버, 결과 보상 계산)
             if (DayNightCycle.Instance != null) DayNightCycle.Instance.ShowBanner("기지가 무너졌다냥...");
+            RewindCard.BlockRescue();                        // 기지 함락은 되감기로 막지 않음
             gm.health = 0f;
         }
     }

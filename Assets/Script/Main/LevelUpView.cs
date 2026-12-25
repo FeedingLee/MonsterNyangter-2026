@@ -489,6 +489,10 @@ public class LevelUpView : MonoBehaviour
                 return "체력 " + Mathf.RoundToInt(c.escapeHealthRatio * 100f) + "% 이하가 되면\n" + c.escapeInvincibleTime.ToString("0.#") + "초 무적 + 밀쳐내기\n(낮·밤마다 1회)";
             case ItemData.ItemType.LifeStrike:
                 return StepsInt(c.lifeKillsPer, level, "", "") + "마리 처치마다 최대 체력 +1%\n5초마다 다음 공격에 최대 체력의\n" + Steps(c.lifeStrikeRatio, level, "", "%") + " 추가 피해";
+            case ItemData.ItemType.Launch:
+                return "처치한 적이 날아가\n다른 적을 맞힙니다\n거리 " + Steps(c.launchDistance, level, "", "", 1f) + "\n맞히는 수 " + StepsInt(c.launchHits, level, "", "");
+            case ItemData.ItemType.Rewind:
+                return "쓰러지는 순간 " + c.rewindSeconds.ToString("0.#") + "초 전으로\n되돌아갑니다\n(한 판에 1회)";
             default:
                 return null;
         }

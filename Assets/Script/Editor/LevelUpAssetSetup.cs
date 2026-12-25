@@ -70,8 +70,10 @@ public static class LevelUpAssetSetup
         cat.slot = UiAssetSetup.Get(p1, "slot_light");
         cat.rerollIcon = UiAssetSetup.Get(i1, "icon_reset");
         cat.selectIcon = UiAssetSetup.Get(i1, "icon_check");
-        cat.icons = new Sprite[14];
+        cat.icons = new Sprite[GimmickCatalog.Order.Length];
         for (int i = 0; i < 14; i++) cat.icons[i] = UiAssetSetup.Get(icons, "gimmick_icon_" + i);
+        cat.icons[14] = cat.icons[0];                        // 날려 보내기: 밀어내기 그림
+        cat.icons[15] = AssetDatabase.LoadAssetAtPath<Sprite>(Img + "Rewind_Icon.png");   // 되감기: 거꾸로 도는 시계
 
         // 보호막·냉기 이펙트 (Shield&ice_effact: 위 줄 막 8장, 아래 줄 얼음 바닥 8장)
         List<MenuAssetSetup.Part> fx = new List<MenuAssetSetup.Part>();

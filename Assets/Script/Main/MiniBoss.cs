@@ -967,7 +967,7 @@ public class MiniBoss : MonoBehaviour
         if (knockback && Data.knockbackResist < 1f && Data.kind != MiniBossConfig.Kind.Wasp)
         {
             Vector2 away = (transform.position - player.position).normalized;
-            knockVelocity += away * 6f * (1f + ExtraCards.KnockbackBonus) * (1f - Data.knockbackResist) * config.knockbackTaken;
+            knockVelocity += away * 6f * (1f - Data.knockbackResist) * config.knockbackTaken;
         }
 
         if (Health <= 0f)

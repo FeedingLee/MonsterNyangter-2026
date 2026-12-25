@@ -63,7 +63,7 @@ public static class CombatUtil
                     HitFeedback.Muted = wasMuted || quietKill;
                     enemy.TakeDamage(d, knockChance);
                     HitFeedback.Muted = wasMuted;
-                    if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive, enemy.maxHealth);
+                    if (scaleWithBuff && wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive, enemy.maxHealth, enemy);
                     if (onKill != null && wasAlive && !enemy.IsAlive) onKill(enemy.transform.position, enemy.maxHealth);
                 }
                 continue;
@@ -130,7 +130,7 @@ public static class CombatUtil
                     bool wasAlive = enemy.IsAlive;
                     if (wasAlive) hits++;
                     enemy.TakeDamage(d, knockChance);
-                    if (wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive, enemy.maxHealth);
+                    if (wasAlive) GimmickCards.AfterHit(enemy.transform.position, d, !enemy.IsAlive, enemy.maxHealth, enemy);
                 }
                 continue;
             }

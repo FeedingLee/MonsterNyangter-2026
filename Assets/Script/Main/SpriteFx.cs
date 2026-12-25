@@ -2280,6 +2280,20 @@ public static partial class SpriteFx
         RingDust(center, radius, 8, radius * 0.4f, 0.6f);
     }
 
+    // 되감기 도착: 푸른 고리 두 겹이 퍼지고 별빛이 흩어짐
+    public static void RewindArrive(Vector3 center, float size, Color tint)
+    {
+        RoundRing(VShock, center, size, 20f, new Color(tint.r, tint.g, tint.b, 1f), 4);
+        RoundRing(VShock, center, size * 0.6f, 14f, new Color(1f, 1f, 1f, 0.8f), 5);
+        Play(Crop(S(PStar), PStar), center, size * 0.45f, 20f, null, false, 0.06f, 7);
+        for (int i = 0; i < 8; i++)
+        {
+            Vector3 side = Quaternion.Euler(0f, 0f, i * 45f + Random.Range(-12f, 12f)) * Vector3.right;
+            PlayTinted(Crop(Sheet3, Sparkle), center + side * size * Random.Range(0.3f, 0.5f), Random.Range(0.45f, 0.75f), 12f,
+                new Color(tint.r, tint.g, tint.b, 1f), null, 0.2f, 6);
+        }
+    }
+
     // 랜스 패링 성공: 반투명 방패 + 충격 고리 + 별 섬광 + 양옆 불꽃
     public static void Parry(Vector3 position, float size)
     {

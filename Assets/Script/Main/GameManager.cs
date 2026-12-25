@@ -149,6 +149,7 @@ public class GameManager : MonoBehaviour
     
     public void GameOver()
     {
+        LaunchedEnemy.ClearAll();                            // 날아가던 적 그림 정리
         StartCoroutine(GameOverRoutine());
     }
 
@@ -186,6 +187,8 @@ public class GameManager : MonoBehaviour
 
     public void GameVictory()
     {
+        LaunchedEnemy.ClearAll();                            // 날아가던 적 그림 정리
+        RewindCard.Stop();                                   // 되감는 중이었으면 끝냄 (회색 화면이 남지 않게)
         StartCoroutine(GameVictoryRoutine());
         wincheck = 1;
         DamageNumber.HideAll();

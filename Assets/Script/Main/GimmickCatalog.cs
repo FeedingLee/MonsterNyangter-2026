@@ -1,8 +1,8 @@
 ﻿using UnityEngine;
 
-// 레벨업 전투 기믹 카드 14종의 단계별 수치, 레벨업 선택 규칙 수치, 레벨업 화면 그림·배치
+// 레벨업 전투 기믹 카드의 단계별 수치, 레벨업 선택 규칙 수치, 레벨업 화면 그림·배치
 // Assets/Resources/GimmickCatalog 에셋을 실행 중에 불러와 사용한다. (메뉴 MonNyang > 레벨업 UI 에셋 설정 으로 생성·스프라이트 연결)
-// 밀어내기·관통 화살촉·한계 돌파 수치는 기존대로 RunConfig의 표를 쓴다.
+// 관통 화살촉·한계 돌파 수치는 기존대로 RunConfig의 표를 쓴다.
 [CreateAssetMenu(fileName = "GimmickCatalog", menuName = "Scriptble Object/GimmickCatalog")]
 public class GimmickCatalog : ScriptableObject
 {
@@ -25,7 +25,7 @@ public class GimmickCatalog : ScriptableObject
         }
     }
 
-    // 기믹 14종 (C 항목 번호 = 아이콘 순서)
+    // 기믹 순서 (C 항목 번호 = 아이콘 순서). Knockback(밀어내기)·Escape(위기 탈출)는 미사용: 자리만 남기고 카드는 만들지 않음
     public static readonly ItemData.ItemType[] Order =
     {
         ItemData.ItemType.Knockback, ItemData.ItemType.Pierce, ItemData.ItemType.LastStand,
@@ -33,6 +33,7 @@ public class GimmickCatalog : ScriptableObject
         ItemData.ItemType.ChainLightning, ItemData.ItemType.KillExplosion, ItemData.ItemType.HuntInstinct,
         ItemData.ItemType.TwinWeapon, ItemData.ItemType.Shield, ItemData.ItemType.FrostStep,
         ItemData.ItemType.Escape, ItemData.ItemType.LifeStrike,
+        ItemData.ItemType.Launch, ItemData.ItemType.Rewind,
     };
 
     [Header("# 레벨업 선택 규칙")]
@@ -43,7 +44,7 @@ public class GimmickCatalog : ScriptableObject
     [Min(1)] public int gimmickSlotLimit = 4;                     // 한 판에 가질 수 있는 기믹 카드 종류 수
 
     [Header("# 기믹 아이콘 (C 항목 번호 순서, Ingame_Levelup_icon)")]
-    public Sprite[] icons = new Sprite[14];
+    public Sprite[] icons = new Sprite[16];                       // 15 날려 보내기 = 밀어내기 그림, 16 되감기 = 위기 탈출 그림
 
     [Header("# 4. 회피 반격: 구르기 시작부터 일정 시간 동안 모든 적중 피해 증가")]
     public float[] dodgeCounterBonus = { 0.3f, 0.4f, 0.5f };
@@ -115,15 +116,15 @@ public class GimmickCatalog : ScriptableObject
     [Min(0.1f)] public float frostRadius = 2f;
     public Color frostColor = new Color(0.6f, 0.9f, 1f, 0.55f);
 
-    [Header("# 13. 위기 탈출: 체력이 기준 이하가 되면 무적 + 밀쳐내기 (낮·밤마다 1회)")]
-    public int escapeMaxLevel = 1;
-    [Range(0.01f, 1f)] public float escapeHealthRatio = 0.25f;
-    [Min(0f)] public float escapeInvincibleTime = 2f;
-    [Min(0.1f)] public float escapePushRadius = 3f;
-    [Min(0f)] public float escapePushForce = 8f;
-    [Min(1f)] public float escapeBlinkSpeed = 14f;
-    [Min(0f)] public float crisisPushRangeMul = 1.5f;            // 밀쳐내기 범위 배율 (escapePushRadius x 이 값)
-    [Min(0f)] public float crisisPushForceMul = 2.25f;            // 밀쳐내기 힘 배율 (escapePushForce x 이 값)
+    [Header("# 13. 위기 탈출: 미사용 (되감기로 바뀜). escapeBlinkSpeed만 되감기 무적 깜빡임에 씀")]
+    public int escapeMaxLevel = 1;                              // 미사용
+    [Range(0.01f, 1f)] public float escapeHealthRatio = 0.25f;       // 미사용
+    [Min(0f)] public float escapeInvincibleTime = 2f;              // 미사용
+    [Min(0.1f)] public float escapePushRadius = 3f;                // 미사용
+    [Min(0f)] public float escapePushForce = 8f;                   // 미사용
+    [Min(1f)] public float escapeBlinkSpeed = 14f;                 // 되감기 뒤 무적 동안 캐릭터가 깜빡이는 속도
+    [Min(0f)] public float crisisPushRangeMul = 1.5f;            // 미사용
+    [Min(0f)] public float crisisPushForceMul = 2.25f;            // 미사용
 
     [Header("# 14. 생명의 일격")]
     public int[] lifeKillsPer = { 100, 80, 60 };                // 처치 N마리마다 최대 체력 +lifeMaxHpStep
@@ -133,7 +134,59 @@ public class GimmickCatalog : ScriptableObject
     [Min(0.1f)] public float lifeStrikeInterval = 5f;
     public Color lifeStrikeGlow = new Color(1f, 0.35f, 0.3f, 1f);
 
-    [Header("# 넉백 (적중 시 확률로 발동, 거리 = knockbackBaseDist x (1 + 밀어내기 단계))")]
+    [Header("# 15. 날려 보내기: 플레이어 공격으로 죽은 일반·엘리트 몬스터가 날아가 다른 적을 맞힘")]
+    public float[] launchDistance = { 3f, 4f, 5f };             // 날아가는 거리
+    public int[] launchHits = { 1, 2, 3 };                      // 맞히는 적 수 (다 맞히면 그 자리에서 끝)
+    [Min(0.1f)] public float launchSpeed = 18f;                 // 날아가는 속도 (초당)
+    [Min(0.05f)] public float launchHitRadius = 0.6f;           // 부딪히는 반경
+    [Min(0f)] public float launchDamageMul = 1f;                // 메인무기 기준 피해 x 이 값
+    [Min(1)] public int launchMaxActive = 10;                   // 동시에 날아가는 수 (넘으면 날아가지 않고 평소처럼 쓰러짐)
+    [Min(0f)] public float launchSpin = 900f;                   // 날아가며 도는 속도 (도/초)
+    [Min(0.1f)] public float launchEndFxSize = 1.4f;            // 끝나는 자리 먼지·충격 이펙트 크기
+
+    [Header("# 16. 되감기: 쓰러지는 순간 몇 초 전 위치·체력으로 (한 판에 1회, 쓰면 카드가 사라짐)")]
+    [Min(0.02f)] public float rewindSampleInterval = 0.1f;      // 위치·체력을 기록하는 간격
+    [Min(0.1f)] public float rewindSeconds = 3f;                // 되돌아가는 시간 (기록이 짧으면 가장 오래된 기록)
+    [Range(0.01f, 1f)] public float rewindMinHealthRatio = 0.3f;   // 되돌아간 체력의 최솟값 (최대 체력 대비)
+    [Min(0f)] public float rewindInvincibleTime = 1f;           // 되돌아간 뒤 무적
+    [Min(0f)] public float rewindFreezeTime = 0.15f;            // 되짚어 가기 전에 멈칫하는 시간 (시계가 나타나고 화면이 회색으로, 조작 불가·무적)
+    [Min(0.05f)] public float rewindPlayTime = 0.65f;           // 기록을 거꾸로 되짚어 가는 시간 (이동 중 조작 불가·무적)
+    [Min(0.1f)] public float rewindBreakDistance = 8f;          // 기록 한 번 사이에 이보다 멀리 움직였으면 순간이동으로 보고 기록을 비움 (가장 긴 돌진 5보다 크게)
+    [Range(-100f, 0f)] public float rewindSaturation = -85f;    // 되짚어 가는 동안 화면 채도 (-100 = 완전 회색)
+    [Min(0f)] public float rewindGrayFade = 0.35f;              // 끝난 뒤 원래 색으로 돌아오는 시간
+    [Min(0.01f)] public float rewindGhostInterval = 0.04f;      // 잔상 간격
+    [Min(0.05f)] public float rewindGhostLife = 0.35f;          // 잔상이 사라지는 시간
+    public Color rewindTint = new Color(0.8f, 0.92f, 1f, 1f);   // 되짚어 가는 동안 화면에 곱하는 푸른 기운
+    [Range(0f, 1f)] public float rewindWarp = 0.3f;             // 화면이 휘는 정도
+    [Range(0f, 1f)] public float rewindAberration = 0.8f;       // 화면 가장자리 색 번짐
+    [Range(0f, 1f)] public float rewindVignette = 0.4f;         // 화면 가장자리 어두움
+    public Color rewindClockColor = new Color(0.55f, 0.88f, 1f, 0.9f);   // 시계 진하기(알파), 도착 고리·화면 빛 색
+    [Min(0.5f)] public float rewindClockSize = 5.5f;            // 시계 지름 (월드)
+    [Min(0f)] public float rewindClockTurns = 2.5f;             // 긴바늘이 거꾸로 도는 바퀴 수
+    [Min(0.05f)] public float rewindClockOutTime = 0.4f;        // 도착한 뒤 시계가 퍼지며 사라지는 시간
+    public Sprite rewindClock;                                  // 시계판 (128x128, 고리 반지름 50픽셀)
+    public Sprite rewindMinuteHand;                             // 긴바늘·짧은바늘 (위를 향함, 축은 아래에서 12픽셀)
+    public Sprite rewindHourHand;
+    public Sprite rewindPaw;                                    // 되짚어 갈 길에 찍히는 발자국 (위를 향함)
+    [Min(0.05f)] public float rewindPawSize = 0.8f;             // 발자국 크기 (월드, 도트가 고르게 보이는 크기로 맞춰짐)
+    [Min(0.1f)] public float rewindPawSpacing = 0.85f;          // 발자국 간격 (월드)
+    [Min(0f)] public float rewindPawSide = 0.22f;               // 왼발·오른발이 벌어진 정도 (월드)
+    [Min(0f)] public float rewindArriveSize = 3.2f;             // 도착할 때 퍼지는 고리 크기
+    [Range(0f, 1f)] public float rewindFlash = 0.22f;           // 도착할 때 화면이 옅게 밝아지는 정도
+    [Min(0f)] public float rewindShake = 0.07f;                 // 도착할 때 화면 흔들림
+    public AudioClip rewindSfx;                                 // 되감는 소리
+    [Range(0f, 1f)] public float rewindSfxVolume = 0.7f;
+    public AudioClip rewindEndSfx;                              // 도착 소리
+    [Range(0f, 1f)] public float rewindEndSfxVolume = 0.7f;
+    [Min(0f)] public float rewindBgmStopTime = 0.12f;           // 배경음이 늘어지며 멈추는 시간
+    [Min(0f)] public float rewindBgmResumeTime = 0.45f;         // 도착한 뒤 배경음이 제 빠르기로 돌아오는 시간
+    public string rewindText = "되감기!";
+    [Min(1)] public int rewindTextSize = 46;                    // 글자 크기 (100 = 월드 1)
+    public Color rewindTextColor = new Color(0.75f, 0.92f, 1f, 1f);
+    [Min(0.1f)] public float rewindTextTime = 1f;               // 글자가 떠 있는 시간
+    public float rewindTextHeight = 1.5f;                       // 캐릭터 위 높이
+
+    [Header("# 넉백 (적중 시 확률로 발동, 거리 = knockbackBaseDist)")]
     [Min(0f)] public float knockbackBaseDist = 1f;
     [Min(0.01f)] public float knockbackPushTime = 0.15f;          // 밀려나는 시간
     [Min(0f)] public float knockbackCooldown = 0.5f;             // 같은 몬스터가 다시 밀리기까지

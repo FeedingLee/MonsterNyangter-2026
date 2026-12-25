@@ -595,14 +595,14 @@ public class RunConfig : ScriptableObject
     // 상점 카드·가격·등급 수치는 Resources/StatCatalog 에셋
 
     [Header("# 레벨업 추가 카드: 능력치 (레벨별 누적값)")]
-    public float[] knockbackPerLevel = { 0.15f, 0.3f, 0.45f, 0.6f, 0.75f };      // 밀어내기: 적 넉백 증가 (보스 제외)
+    public float[] knockbackPerLevel = { 0.15f, 0.3f, 0.45f, 0.6f, 0.75f };      // 미사용 (밀어내기 카드: 날려 보내기로 바뀜)
     public float[] weaponMasteryPerLevel = { 0.2f, 0.4f, 0.6f, 0.8f, 1f };     // 무기 숙련: 메인 무기 전용 스킬 피해 증가
     public int[] piercePerLevel = { 1, 2, 3 };                                 // 관통 화살촉: 투사체 관통 수 증가
     public float[] lastStandPerLevel = { 0.2f, 0.3f, 0.4f };                   // 한계 돌파: 체력이 낮을 때 공격력 증가
     [Range(0.05f, 1f)] public float lastStandThreshold = 0.3f;                 // 한계 돌파 발동 체력 비율
-    public Sprite knockbackIcon;                                               // 비어 있으면 아래 원본에서 잘라 씀
-    public Sprite knockbackIconSource;                                         // Swing 원본 (한 장짜리 스프라이트)
-    public Rect knockbackIconRect = new Rect(231f, 238f, 1029f, 663f);         // 원본에서 잘라 쓸 영역 (픽셀, 왼쪽 아래 기준, 여백 제외)
+    public Sprite knockbackIcon;                                               // 미사용 (밀어내기 카드)
+    public Sprite knockbackIconSource;                                         // 미사용 (밀어내기 카드)
+    public Rect knockbackIconRect = new Rect(231f, 238f, 1029f, 663f);         // 미사용 (밀어내기 카드)
     public Sprite masteryIcon;
     public Sprite pierceIcon;
     public Sprite lastStandIcon;

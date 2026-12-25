@@ -2,7 +2,7 @@
 using UnityEngine;
 
 // 레벨업 추가 카드 (씬에 배치하지 않고 실행 중에 기존 카드를 복제해 만든다)
-// 능력치 카드: 밀어내기, 무기 숙련, 관통 화살촉, 배수진
+// 능력치 카드: 무기 숙련, 관통 화살촉, 배수진 (밀어내기는 미사용)
 // 소모성 카드: 코인 주머니(즉시), 폭탄 통 / 마비 두꺼비 / 음식 섭취(보관 슬롯 1칸, 클릭 또는 Q로 사용)
 // 수치 기준: 레벨업 카드 1장 = 상점 1회 구매 = 30코인 ≈ 상시 공격력 +6%
 public static class ExtraCards
@@ -53,7 +53,7 @@ public static class ExtraCards
         RunConfig c = Config;
         List<Item> all = new List<Item>(existing);
         int id = 14;
-        all.Add(Create(template, id++, ItemData.ItemType.Knockback, "밀어내기", KnockbackIcon(c), c.knockbackPerLevel.Length));
+        id++;                                                // 밀어내기 자리 (미사용: 카드를 만들지 않음)
         all.Add(Create(template, id++, ItemData.ItemType.WeaponMastery, "무기 숙련", c.masteryIcon, c.weaponMasteryPerLevel.Length));
         all.Add(Create(template, id++, ItemData.ItemType.Pierce, "관통 화살촉", c.pierceIcon, c.piercePerLevel.Length));
         all.Add(Create(template, id++, ItemData.ItemType.LastStand, "한계 돌파", c.lastStandIcon, c.lastStandPerLevel.Length));
@@ -63,43 +63,25 @@ public static class ExtraCards
         all.Add(Create(template, id++, ItemData.ItemType.Food, "음식 섭취", c.foodIcon, 1));
 
         // 전투 기믹 카드 (아이콘은 Ingame_Levelup_icon, C 항목 번호 순서)
-        string[] names = { "회피 반격", "반격 본능", "집중", "연쇄 번개", "처치 폭발", "사냥 본능", "쌍둥이 무기", "보호막", "냉기 발자국", "위기 탈출", "생명의 일격" };
+        // 이름이 null인 자리는 미사용 카드(위기 탈출)라 만들지 않음 → 선택지·테스트 모드에도 안 나옴
+        string[] names = { "회피 반격", "반격 본능", "집중", "연쇄 번개", "처치 폭발", "사냥 본능", "쌍둥이 무기", "보호막", "냉기 발자국", null, "생명의 일격", "날려 보내기", "되감기" };
         for (int i = 0; i < names.Length; i++)
         {
             ItemData.ItemType type = ItemData.ItemType.DodgeCounter + i;
+            if (names[i] == null)
+            {
+                id++;
+                continue;
+            }
             all.Add(Create(template, id++, type, names[i], GimmickCards.Icon(type), GimmickCards.MaxLevel(type)));
         }
-        // 기존 기믹(밀어내기·관통 화살촉·한계 돌파)도 같은 아이콘 묶음으로
-        foreach (ItemData.ItemType type in new[] { ItemData.ItemType.Knockback, ItemData.ItemType.Pierce, ItemData.ItemType.LastStand })
+        // 기존 기믹(관통 화살촉·한계 돌파)도 같은 아이콘 묶음으로
+        foreach (ItemData.ItemType type in new[] { ItemData.ItemType.Pierce, ItemData.ItemType.LastStand })
         {
             Sprite icon = GimmickCards.Icon(type);
             if (icon != null && cards.TryGetValue(type, out Item item)) item.data.itemIcon = icon;
         }
         return all.ToArray();
-    }
-
-    // 밀어내기 아이콘: 지정한 아이콘이 없으면 Swing 원본에서 한 프레임을 잘라 사용
-    private static Sprite knockbackCrop;
-
-    private static Sprite KnockbackIcon(RunConfig c)
-    {
-        if (c.knockbackIcon != null)
-            return c.knockbackIcon;
-        if (c.knockbackIconSource == null)
-            return null;
-
-        if (knockbackCrop == null)
-        {
-            Texture2D texture = c.knockbackIconSource.texture;
-            Rect rect = c.knockbackIconRect;
-            rect.xMin = Mathf.Clamp(rect.xMin, 0f, texture.width);
-            rect.yMin = Mathf.Clamp(rect.yMin, 0f, texture.height);
-            rect.xMax = Mathf.Clamp(rect.xMax, rect.xMin + 1f, texture.width);
-            rect.yMax = Mathf.Clamp(rect.yMax, rect.yMin + 1f, texture.height);
-            knockbackCrop = Sprite.Create(texture, rect, new Vector2(0.5f, 0.5f), c.knockbackIconSource.pixelsPerUnit);
-            knockbackCrop.name = "Swing (Knockback Icon)";
-        }
-        return knockbackCrop;
     }
 
     private static Item Create(Item template, int id, ItemData.ItemType type, string name, Sprite icon, int maxLevel)
@@ -148,7 +130,7 @@ public static class ExtraCards
     // ---------------------------------------------------------------
     // 효과 수치 (각 스크립트에서 읽음)
     // ---------------------------------------------------------------
-    public static float KnockbackBonus => Table(Config.knockbackPerLevel, Level(ItemData.ItemType.Knockback));
+    public const float KnockbackBonus = 0f;                  // 밀어내기 카드 미사용: 넉백 거리는 항상 기본값
     public static float WeaponSkillBonus => Table(Config.weaponMasteryPerLevel, Level(ItemData.ItemType.WeaponMastery));
     public static float WeaponSkillScale => (1f + WeaponSkillBonus) * RunStats.Get(RunStat.SkillPower);   // 무기 숙련 x 상점 「스킬 위력」
 
@@ -253,7 +235,16 @@ public static class ExtraCards
         if (type == ItemData.ItemType.TwinWeapon && !HasTwinTarget())
             return false;                                       // 쌍둥이 무기: 보조 활·헤비보우건·쌍검이 있을 때만
 
+        if (type == ItemData.ItemType.Rewind && RewindCard.Used)
+            return false;                                       // 되감기: 한 판에 한 번 쓰면 다시 안 나옴
+
         return true;
+    }
+
+    // 되감기 발동: 카드를 0단계로 되돌림 (보유 칸도 비워짐)
+    public static void RemoveCard(ItemData.ItemType type)
+    {
+        if (cards.TryGetValue(type, out Item item) && item != null) item.level = 0;
     }
 
     // 쌍둥이 무기 대상: 메인무기가 아닌 쌍검(0)·활(1)·헤비보우건(2) (시작 나무 막대기 제외)

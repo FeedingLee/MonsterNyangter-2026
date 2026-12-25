@@ -502,7 +502,9 @@ public class SynergyProjectile : MonoBehaviour
         {
             if (hitTargets.Add(enemy))
             {
+                bool wasAlive = enemy.IsAlive;
                 enemy.TakeDamage(GimmickCards.SynergyDamage(damage, enemy.HuntKind));   // 피해 증가만
+                if (countsChainHit && wasAlive && !enemy.IsAlive) LaunchedEnemy.TryLaunch(enemy);   // 기본 공격으로 나가는 탄(칼날 중량탄)만 날려 보내기
                 CountHit(enemy.transform.position);
             }
             return;

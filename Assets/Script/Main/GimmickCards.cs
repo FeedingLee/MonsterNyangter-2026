@@ -36,6 +36,7 @@ public static class GimmickCards
             case ItemData.ItemType.FrostStep: return c.frostSlow.Length;
             case ItemData.ItemType.Escape: return Mathf.Max(1, c.escapeMaxLevel);
             case ItemData.ItemType.LifeStrike: return Mathf.Min(c.lifeKillsPer.Length, c.lifeStrikeRatio.Length);
+            case ItemData.ItemType.Launch: return Mathf.Min(c.launchDistance.Length, c.launchHits.Length);
             default: return 1;
         }
     }
@@ -126,8 +127,6 @@ public static class GimmickCards
     private static int lifeKills;
     private static float shieldReadyTime;
     private static bool shieldUp;
-    private static float escapeEnd;
-    private static bool escapeUsed;
     private static readonly HashSet<Enemy> slowed = new HashSet<Enemy>();
 
     // 테스트 모드 「전투 기믹 카드 초기화」: 얻은 기믹 카드를 모두 0단계로 되돌리고 진행 중이던 효과·횟수도 지움
@@ -170,9 +169,9 @@ public static class GimmickCards
         lifeKills = 0;
         shieldReadyTime = 0f;
         shieldUp = false;
-        escapeEnd = 0f;
-        escapeUsed = false;
         slowed.Clear();
+        LaunchedEnemy.ClearAll();
+        RewindCard.ResetRun();
         GimmickRunner.Ensure();
     }
 
@@ -231,8 +230,6 @@ public static class GimmickCards
     }
 
     public static bool LifeStrikeReady => lifeReady && Level(ItemData.ItemType.LifeStrike) > 0;
-    public static bool EscapeInvincible => Time.time < escapeEnd;
-    public static bool EscapeAvailable => !escapeUsed;            // 이번 낮·밤에 아직 안 씀 (표시용)
     public static bool CounterInstinctActive => Time.time < counterInstinctEnd;
     public static bool ShieldUp => shieldUp && Level(ItemData.ItemType.Shield) > 0;
 
@@ -340,9 +337,10 @@ public static class GimmickCards
         }
     }
 
-    // 피해가 들어간 뒤: 연쇄 번개 적중 수, 처치 폭발
+    // 피해가 들어간 뒤: 연쇄 번개 적중 수, 날려 보내기, 처치 폭발
     // maxHealth: 맞은 적의 최대 체력 (처치 폭발 완성 피해 기준. 처치 폭발이 없는 보스·둥지는 0)
-    public static void AfterHit(Vector3 position, float damage, bool killed, float maxHealth)
+    // mob: 맞은 일반·엘리트 몬스터 (죽었으면 날려 보내기). 중간보스·둥지·최종 보스는 넣지 않음
+    public static void AfterHit(Vector3 position, float damage, bool killed, float maxHealth, Enemy mob = null)
     {
         float lifeBonus = lastLifeBonus;                 // 처치 폭발 기준에서 생명의 일격 추가분은 뺌
         lastLifeBonus = 0f;
@@ -353,6 +351,13 @@ public static class GimmickCards
 
         if (!killed)
             return;
+        LaunchedEnemy.TryLaunch(mob);
+        KillBlast(position, damage - lifeBonus, maxHealth);
+    }
+
+    // 처치 폭발 판정 1회 (플레이어 공격·날아온 적에 맞아 죽은 적)
+    private static void KillBlast(Vector3 position, float damage, float maxHealth)
+    {
         if (CompletionActive(ItemData.ItemType.KillExplosion))
         {
             AddChainBlast(position, maxHealth, 0);
@@ -361,7 +366,7 @@ public static class GimmickCards
         int ke = Level(ItemData.ItemType.KillExplosion);
         if (ke > 0 && Random.value < Table(Cat.explodeChance, ke))
         {
-            blasts.Add(new Blast { position = position, damage = Mathf.Max(0f, damage - lifeBonus) * Cat.explodeDamageMul, time = Time.time });
+            blasts.Add(new Blast { position = position, damage = Mathf.Max(0f, damage) * Cat.explodeDamageMul, time = Time.time });
         }
     }
 
@@ -526,6 +531,33 @@ public static class GimmickCards
         else if (target is BossPattern b) b.TakeDamage(damage);
     }
 
+    // 날려 보내기: 날아온 적(LaunchedEnemy)에 부딪힌 적 1명의 피해. 사냥 본능만 합산 (회피 반격·생명의 일격·연쇄 번개 적중 수 없음)
+    // 일반·엘리트는 날아가던 방향으로 넉백 1회, 중간보스·대장·둥지·최종 보스는 피해만. 흔들림·히트스톱 없음
+    internal static void LaunchHit(Component target, Vector2 direction)
+    {
+        float damage = MainBaseDamage() * Cat.launchDamageMul * PlayerBuff.Damage;
+        if (damage <= 0f)
+            return;
+        Vector3 position = target.transform.position;
+        bool wasMuted = HitFeedback.Muted;
+        HitFeedback.Muted = true;
+        if (target is Enemy e)
+        {
+            damage = AddIncrease(damage, HuntBonus(e.HuntKind));
+            e.TakeDamage(damage, 1f, direction);
+            if (!e.IsAlive) KillBlast(position, damage, e.maxHealth);
+        }
+        else if (target is MiniBoss m)
+        {
+            damage = AddIncrease(damage, HuntBonus(TargetKind.MiniBoss));
+            m.TakeDamage(damage);
+            if (!m.IsLive) KillBlast(position, damage, m.MaxHealth);
+        }
+        else if (target is ColonyNest n) n.TakeDamage(damage);
+        else if (target is BossPattern b) b.TakeDamage(damage);
+        HitFeedback.Muted = wasMuted;
+    }
+
     private static float CurrentHealth(Component target)
     {
         if (target is Enemy e) return e.health;
@@ -598,7 +630,7 @@ public static class GimmickCards
     }
 
     // 충돌체의 살아 있는 적 (몬스터, 중간보스, 군락 둥지, 최종 보스). 없으면 null
-    private static Component LiveTarget(Collider2D col)
+    internal static Component LiveTarget(Collider2D col)
     {
         Enemy e = col.GetComponentInParent<Enemy>();
         if (e != null && e.IsAlive) return e;
@@ -641,7 +673,6 @@ public static class GimmickCards
     // ---------------------------------------------------------------
     private static float lastHealth = -1f;
     private static float lastMaxHealth = -1f;
-    private static bool lastNight;
 
     internal static void Tick(GimmickRunner runner)
     {
@@ -657,20 +688,6 @@ public static class GimmickCards
             lastHitTakenTime = Time.time;
         }
 
-        // 위기 탈출: 체력이 기준 이하로 떨어진 순간 (낮·밤마다 1회)
-        bool night = DayNightCycle.IsNight;
-        if (night != lastNight)
-        {
-            escapeUsed = false;
-            lastNight = night;
-        }
-        if (Level(ItemData.ItemType.Escape) > 0 && !escapeUsed && gm.isLive && gm.health > 0f &&
-            gm.health <= gm.maxHealth * c.escapeHealthRatio && (lastHealth < 0f || lastHealth > gm.maxHealth * c.escapeHealthRatio))
-        {
-            escapeUsed = true;
-            escapeEnd = Time.time + c.escapeInvincibleTime;
-            runner.EscapePush(gm.player.transform.position);
-        }
         lastHealth = gm.health;
         lastMaxHealth = gm.maxHealth;
 
@@ -698,6 +715,13 @@ public static class GimmickCards
             }
         }
         runner.UpdateVisuals(slowed);
+    }
+
+    // 되감기: 체력을 되돌려도 쓰러뜨린 공격은 피격으로 셈 (집중 중첩 초기화)
+    internal static void OnRewind()
+    {
+        lastHitTakenTime = Time.time;
+        lastHealth = -1f;
     }
 
     internal static void OnPlayerHealthReset()

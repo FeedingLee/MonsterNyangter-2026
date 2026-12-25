@@ -39,7 +39,10 @@ public class Player : MonoBehaviour
     private RigidbodyConstraints2D defaultConstraints;     // 고정 전 Rigidbody 제약
 
     // 회피 무적 상태 여부 (테스트 모드의 피격 판정 OFF 포함)
-    public bool IsInvincible => Time.time < invincibleEndTime || TestMode.NoHit || GimmickCards.EscapeInvincible;   // 위기 탈출 무적 포함
+    public bool IsInvincible => Time.time < invincibleEndTime || TestMode.NoHit || RewindCard.Invincible;   // 되감기 무적 포함 (구르기 무적 시간과 따로 셈)
+
+    // 조작 정지: 보스 포효 중(QTE 입력만), 되감는 중
+    public static bool ControlLocked => BossRoarPattern.PlayerLocked || RewindCard.Playing;
 
     // 회피나 메인무기 돌진처럼 조작 없이 강제로 이동 중인지 여부
     public bool IsForcedMoving => isDodging;
@@ -91,7 +94,7 @@ public class Player : MonoBehaviour
 
         if (isDead || !GameManager.instance.isLive)
             return;               
-        if (BossRoarPattern.PlayerLocked)   // 보스 포효 중: 이동·회피 입력 무시 (QTE 입력만)
+        if (ControlLocked)   // 보스 포효 중(QTE 입력만)·되감는 중: 이동·회피 입력 무시
         {
             inputVec = Vector2.zero;
             return;
@@ -131,7 +134,7 @@ public class Player : MonoBehaviour
     // 무거운 보스(질량 100000)가 몸으로 밀면 두께 1짜리 바깥 벽을 뚫고 나갈 수 있어, 보스전 동안 벽 안쪽 면 밖으로 나가면 안쪽으로 되돌림
     private void KeepInsideWalls()
     {
-        if (BossPattern.Current == null || !OffscreenSpawn.TryGetWallInner(out Rect inner))
+        if (BossPattern.Current == null || RewindCard.Playing || !OffscreenSpawn.TryGetWallInner(out Rect inner))
             return;
         if (bodyCollider == null) bodyCollider = GetComponent<Collider2D>();
         if (bodyCollider == null)
@@ -150,7 +153,7 @@ public class Player : MonoBehaviour
     private void FixedUpdate()
     {
         if (GameManager.instance.isLive) KeepInsideWalls();
-        if (!GameManager.instance.isLive || !ismove || BossRoarPattern.PlayerLocked)
+        if (!GameManager.instance.isLive || !ismove || ControlLocked)
             return;
 
         if (isDodging)
@@ -245,8 +248,11 @@ public class Player : MonoBehaviour
     {
         if (isDead)
             return;
+        if (RewindCard.TryIntercept(this))                   // 되감기: 사망 대신 3초 전으로
+            return;
 
         isDead = true;
+        RewindCard.Stop();                                   // 되감는 중 기지 함락·포기: 되감기를 끝내고 쓰러짐
         gameObject.GetComponent<CapsuleCollider2D>().enabled = false;
         anim.ResetTrigger("Damage");
         anim.SetTrigger("Dead");
@@ -267,7 +273,7 @@ public class Player : MonoBehaviour
 
                 EndDodge();                   // 무적이 끝난 뒤 맞으면 남은 회피 이동을 취소하고 넉백
                 ismove = false;
-                StartCoroutine(PlayerKnockBack(collision));
+                knockRoutine = StartCoroutine(PlayerKnockBack(collision));
                 collision.gameObject.GetComponent<BossPattern>().BossStop();
             }
         }
@@ -326,7 +332,7 @@ public class Player : MonoBehaviour
     // 회피 시작 (게임 정지, 넉백 중, 회피 중, 고정 중, 쿨타임 중에는 무시)
     public void TryDodge()
     {
-        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || Time.time < dodgeReadyTime || MainWeaponController.Scoping || MainWeaponController.SubWeaponsPaused || BossRoarPattern.PlayerLocked)   // 대검 모으는 중에는 이동만 (회피는 전과 같이 불가)
+        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || Time.time < dodgeReadyTime || MainWeaponController.Scoping || MainWeaponController.SubWeaponsPaused || ControlLocked)   // 대검 모으는 중에는 이동만 (회피는 전과 같이 불가)
             return;
 
         isDodging = true;
@@ -362,7 +368,7 @@ public class Player : MonoBehaviour
 
     public bool ForceMove(Vector2 direction, float distance, float moveTime, float invincibleTime, bool faceKeep = false)
     {
-        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || direction == Vector2.zero || BossRoarPattern.PlayerLocked)
+        if (!GameManager.instance.isLive || !ismove || isDodging || isRooted || direction == Vector2.zero || ControlLocked)
             return false;
 
         keepFacing = faceKeep;
@@ -412,9 +418,38 @@ public class Player : MonoBehaviour
     // 보스 포효 실패 충격파: from 반대쪽으로 speed로 밀려나고 time초 이동 불가 (돌진 넉백과 같은 방식)
     public void KnockBackFrom(Vector2 from, float speed, float time)
     {
-        if (isDead) return;
+        if (isDead || RewindCard.Playing) return;
         EndDodge();
-        StartCoroutine(KnockBackRoutine(from, speed, time));
+        knockRoutine = StartCoroutine(KnockBackRoutine(from, speed, time));
+    }
+
+    private Coroutine knockRoutine;                          // 진행 중인 넉백 (되감기 때 취소)
+
+    // 되감기 시작: 회피·넉백을 취소하고, 몬스터·지형에 걸리지 않게 몸 충돌만 끔 (물리는 유지: 끄면 'Area' 이탈로 몬스터가 옮겨짐)
+    public void BeginRewind()
+    {
+        EndDodge();
+        if (knockRoutine != null)
+        {
+            StopCoroutine(knockRoutine);
+            knockRoutine = null;
+            ismove = true;
+        }
+        rigid.linearVelocity = Vector2.zero;
+        anim.ResetTrigger("Damage");
+        GetComponent<CapsuleCollider2D>().enabled = false;
+    }
+
+    public void RewindTo(Vector2 position)
+    {
+        rigid.linearVelocity = Vector2.zero;
+        rigid.position = position;
+        transform.position = new Vector3(position.x, position.y, transform.position.z);
+    }
+
+    public void EndRewind()
+    {
+        GetComponent<CapsuleCollider2D>().enabled = true;
     }
 
     private IEnumerator KnockBackRoutine(Vector2 from, float speed, float time)

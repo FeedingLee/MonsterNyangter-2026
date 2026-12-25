@@ -32,6 +32,8 @@ MonoBehaviour:
   - {fileID: 437475737, guid: 8eaef733af0ffe5439a809eb32db6a2d, type: 3}
   - {fileID: 1029707754, guid: 8eaef733af0ffe5439a809eb32db6a2d, type: 3}
   - {fileID: 1873431228, guid: 8eaef733af0ffe5439a809eb32db6a2d, type: 3}
+  - {fileID: 1338723762, guid: 8eaef733af0ffe5439a809eb32db6a2d, type: 3}
+  - {fileID: 21300000, guid: e44904d566867b044b3752e00a86affc, type: 3}
   dodgeCounterBonus:
   - 0.3
   - 0.4
@@ -116,6 +118,57 @@ MonoBehaviour:
   - 0.35
   lifeStrikeInterval: 5
   lifeStrikeGlow: {r: 1, g: 0.35, b: 0.3, a: 1}
+  launchDistance:
+  - 3
+  - 4
+  - 5
+  launchHits: 010000000200000003000000
+  launchSpeed: 18
+  launchHitRadius: 0.6
+  launchDamageMul: 1
+  launchMaxActive: 10
+  launchSpin: 900
+  launchEndFxSize: 1.4
+  rewindSampleInterval: 0.1
+  rewindSeconds: 3
+  rewindMinHealthRatio: 0.3
+  rewindInvincibleTime: 1
+  rewindFreezeTime: 0.15
+  rewindPlayTime: 0.65
+  rewindBreakDistance: 8
+  rewindSaturation: -85
+  rewindGrayFade: 0.35
+  rewindGhostInterval: 0.04
+  rewindGhostLife: 0.35
+  rewindTint: {r: 0.8, g: 0.92, b: 1, a: 1}
+  rewindWarp: 0.3
+  rewindAberration: 0.8
+  rewindVignette: 0.4
+  rewindClockColor: {r: 0.55, g: 0.88, b: 1, a: 0.9}
+  rewindClockSize: 5.5
+  rewindClockTurns: 2.5
+  rewindClockOutTime: 0.4
+  rewindClock: {fileID: 21300000, guid: d7966156560d6f145bfb8baca5451951, type: 3}
+  rewindMinuteHand: {fileID: 21300000, guid: 7163ab39a19280d40a27100fc7acdf17, type: 3}
+  rewindHourHand: {fileID: 21300000, guid: 08b3a8f698f9918409e83e5938975348, type: 3}
+  rewindPaw: {fileID: 21300000, guid: 4fc3226015f857e44aaad0c41f7a9391, type: 3}
+  rewindPawSize: 0.8
+  rewindPawSpacing: 0.85
+  rewindPawSide: 0.22
+  rewindArriveSize: 3.2
+  rewindFlash: 0.22
+  rewindShake: 0.07
+  rewindSfx: {fileID: 8300000, guid: 52092beb1aa8a164b83933ad0f2fc9fe, type: 3}
+  rewindSfxVolume: 0.7
+  rewindEndSfx: {fileID: 8300000, guid: 4bdca8300e19f3d4586834c13ecba1ea, type: 3}
+  rewindEndSfxVolume: 0.7
+  rewindBgmStopTime: 0.12
+  rewindBgmResumeTime: 0.45
+  rewindText: "\uB418\uAC10\uAE30!"
+  rewindTextSize: 46
+  rewindTextColor: {r: 0.75, g: 0.92, b: 1, a: 1}
+  rewindTextTime: 1
+  rewindTextHeight: 1.5
   knockbackBaseDist: 1
   knockbackPushTime: 0.15
   knockbackCooldown: 0.5

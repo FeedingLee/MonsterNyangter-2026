@@ -514,6 +514,7 @@ public static class MorningChoice
     {
         GameManager gm = GameManager.instance;
         float lastHp = gm.health, lastMax = gm.maxHealth;
+        int lastRewind = RewindCard.UseCount;
         MorningQuest.Quest q = new MorningQuest.Quest
         {
             name = "욕심쟁이의 가방",
@@ -606,8 +607,10 @@ public static class MorningChoice
                 }
             }
             // 최대 체력 변화로 깎인 것은 피격이 아님
-            if (gm.health < lastHp - 0.001f && Mathf.Abs(gm.maxHealth - lastMax) < 0.001f)
+            // 되감기로 체력이 바로 되돌아와도 쓰러뜨린 공격은 피격
+            if ((gm.health < lastHp - 0.001f && Mathf.Abs(gm.maxHealth - lastMax) < 0.001f) || RewindCard.UseCount != lastRewind)
                 MorningQuest.FailNow(q);
+            lastRewind = RewindCard.UseCount;
             lastHp = gm.health;
             lastMax = gm.maxHealth;
         };

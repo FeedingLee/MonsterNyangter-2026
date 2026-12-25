@@ -178,6 +178,7 @@ public class Enemy : MonoBehaviour
         rigid.bodyType = RigidbodyType2D.Dynamic;             // 밤 웨이브에서 바꾼 물리를 원래대로
         rigid.useFullKinematicContacts = false;
         rigid.interpolation = RigidbodyInterpolation2D.None;
+        spriter.enabled = true;                               // 몸을 숨긴 채(두 동강·날려 보내기) 쓰러지던 중 치워졌어도 다시 보이게
         spriter.sortingOrder = 2;
         anim.SetBool("Dead", false);
         health = maxHealth;
@@ -384,37 +385,19 @@ public class Enemy : MonoBehaviour
             return;                                          // 같은 적 재타격 간격 안
         float damage = GimmickCards.ModifyHit(bullet.HitDamage * bullet.VolleyScale(gameObject), !bullet.SubWeapon, HuntKind, bullet);   // 전투 기믹
         TakeDamage(damage, bullet.ResolveKnockChance());
-        GimmickCards.AfterHit(transform.position, damage, !isLive, maxHealth);
+        GimmickCards.AfterHit(transform.position, damage, !isLive, maxHealth, this);
         bullet.RegisterHit(gameObject);                      // 한 방에 죽어도 관통 횟수가 줄도록
         bullet.NotifyHit(gameObject);
     }
 
-    // 위기 탈출 밀쳐내기 (잠깐 이동을 멈추고 밀려남)
-    private float pushedUntil;
-
-    public void Push(Vector2 direction, float force)
-    {
-        if (!isLive)
-            return;
-        if (BossUnit)
-            return;                                          // 대장 몬스터: 밀쳐내기도 면역
-        if (NightWave)
-        {
-            GimmickCatalog gc = GimmickCatalog.Instance;
-            PathKnockback(gc.knockbackBaseDist * RunConfig.Instance.nightKnockbackMul, 0.25f);
-            return;
-        }
-        pushedUntil = Time.time + 0.25f;
-        pushing = true;
-        rigid.linearVelocity = Vector2.zero;
-        rigid.AddForce(direction * force, ForceMode2D.Impulse);
-    }
+    private float pushedUntil;                               // 넉백으로 밀리는 동안 이동을 멈춤
 
     // 넉백: 공격별 확률로 발동, 같은 몬스터는 knockbackCooldown 안에 다시 밀리지 않음
     private float nextKnockTime;
     private bool pushing;
 
-    private void TryKnockback(float chance)
+    // direction: 밀리는 방향 (없으면 플레이어 반대쪽). 밤 웨이브는 언제나 길을 거슬러 밀림
+    private void TryKnockback(float chance, Vector2? direction = null)
     {
         GimmickCatalog c = GimmickCatalog.Instance;
         if (chance <= 0f || !isLive || Time.time < nextKnockTime || Random.value >= chance)
@@ -422,8 +405,8 @@ public class Enemy : MonoBehaviour
         if (BossUnit)
             return;                                          // 대장 몬스터: 넉백 면역
         nextKnockTime = Time.time + c.knockbackCooldown;
-        Vector2 away = ((Vector2)(transform.position - GameManager.instance.player.transform.position)).normalized;
-        float distance = c.knockbackBaseDist * (1f + ExtraCards.KnockbackBonus);   // 밀어내기 카드 단계만큼 멀리
+        Vector2 away = direction ?? ((Vector2)(transform.position - GameManager.instance.player.transform.position)).normalized;
+        float distance = c.knockbackBaseDist;
         float time = Mathf.Max(0.01f, c.knockbackPushTime);
         if (NightWave)
         {
@@ -436,8 +419,8 @@ public class Enemy : MonoBehaviour
     }
 
     // 피해 처리 (발사체 충돌, 화살비처럼 범위 안에 있는 동안 반복해서 주는 피해 공용)
-    // knockChance: 넉백 확률 (0 이하면 넉백 없음)
-    public void TakeDamage(float hitDamage, float knockChance = 0f)
+    // knockChance: 넉백 확률 (0 이하면 넉백 없음), knockDirection: 넉백 방향 (없으면 플레이어 반대쪽)
+    public void TakeDamage(float hitDamage, float knockChance = 0f, Vector2? knockDirection = null)
     {
         if (!isLive)
             return;
@@ -457,7 +440,7 @@ public class Enemy : MonoBehaviour
         }
         HitFeedback.Play(HitGrade.Weak, transform.position, spriter);   // 흰 플래시·찌그러짐
         SpriteFx.HitSpark(transform.position);                 // 맞은 자리에 작은 별
-        if (health > 0) TryKnockback(knockChance);
+        if (health > 0) TryKnockback(knockChance, knockDirection);
 
         if (health > 0)
         {
@@ -548,7 +531,14 @@ public class Enemy : MonoBehaviour
         yield return wait;
         Vector3 playerPos = GameManager.instance.player.transform.position;
         Vector3 dirVec = transform.position - playerPos;
-        rigid.AddForce(dirVec.normalized * 2 * (1f + ExtraCards.KnockbackBonus), ForceMode2D.Impulse);   // 밀어내기 카드만큼 넉백 증가
+        rigid.AddForce(dirVec.normalized * 2, ForceMode2D.Impulse);
+    }
+
+    // 날려 보내기: 날아가는 그림(LaunchedEnemy)이 대신 보이는 동안 쓰러지는 몸을 숨김 (Dead에서 다시 켬)
+    public SpriteRenderer HideBody()
+    {
+        spriter.enabled = false;
+        return spriter;
     }
 
     private void Dead()

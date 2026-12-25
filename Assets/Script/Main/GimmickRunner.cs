@@ -4,7 +4,7 @@ using UnityEngine;
 // 전투 기믹 카드의 매 프레임 처리와 표시 (씬 배치 없이 GimmickCards.ResetRun에서 자동 생성)
 // - 보호막: 캐릭터 둘레 푸른 막 (랜스 패링과 다른 모양)
 // - 냉기 발자국: 느려진 몬스터 발밑 서리 고리
-// - 위기 탈출: 밀쳐내기 충격파 + 무적 동안 캐릭터 깜빡임
+// - 되감기: 되돌아간 뒤 무적 동안 캐릭터 깜빡임 (되감기 본체는 같은 오브젝트의 RewindCard)
 // - 생명의 일격: 준비되면 메인무기가 붉게 빛남
 public class GimmickRunner : MonoBehaviour
 {
@@ -15,6 +15,7 @@ public class GimmickRunner : MonoBehaviour
         if (instance == null)
         {
             instance = new GameObject("Gimmick Runner").AddComponent<GimmickRunner>();
+            instance.gameObject.AddComponent<RewindCard>();
         }
     }
 
@@ -43,7 +44,7 @@ public class GimmickRunner : MonoBehaviour
         }
         GimmickCards.Tick(this);
         UpdateShield();
-        UpdateEscapeBlink();
+        UpdateRewindBlink();
         UpdateLifeGlow();
         UpdateCounterAura();
         UpdateCompletionPopup();
@@ -214,33 +215,15 @@ public class GimmickRunner : MonoBehaviour
         foreach (Enemy e in removeList) frost.Remove(e);
     }
 
-    // 위기 탈출: 주변 몬스터를 밀쳐냄 + 충격파
-    internal void EscapePush(Vector3 center)
-    {
-        GimmickCatalog c = GimmickCatalog.Instance;
-        float radius = c.escapePushRadius * c.crisisPushRangeMul;
-        float force = c.escapePushForce * c.crisisPushForceMul;
-        SpriteFx.BossDustBurst(center + Vector3.down * 0.3f, radius * 1.2f);
-        SpriteFx.StarBurst(center, radius * 0.8f);
-        foreach (Collider2D col in Physics2D.OverlapCircleAll(center, radius))
-        {
-            Enemy e = col.GetComponentInParent<Enemy>();
-            if (e != null && e.IsAlive)
-            {
-                e.Push(((Vector2)(e.transform.position - center)).normalized, force);
-            }
-        }
-    }
-
-    // 무적 동안 캐릭터 깜빡임
+    // 되감기 뒤 무적 동안 캐릭터 깜빡임
     private bool blinking;
 
-    private void UpdateEscapeBlink()
+    private void UpdateRewindBlink()
     {
         SpriteRenderer ps = PlayerSprite;
         if (ps == null)
             return;
-        if (GimmickCards.EscapeInvincible)
+        if (RewindCard.Invincible && !RewindCard.Playing)
         {
             blinking = true;
             Color col = ps.color;

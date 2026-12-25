@@ -2,10 +2,10 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// 활성 기믹 표시: 한계 돌파·위기 탈출·생명의 일격·집중·회피 반격·반격 본능 중 보유한 것만 아이콘으로 가로 나열
+// 활성 기믹 표시: 한계 돌파·되감기·생명의 일격·집중·회피 반격·반격 본능 중 보유한 것만 아이콘으로 가로 나열
 // - 위치: 머리 위 우클릭 쿨타임 표시(OverheadChargeUI)가 보이면 그 바로 위, 없으면 캐릭터 위 buffHeadOffsetY
 // - 상태는 아이콘 진하기로 (기믹 상태는 읽기만 하고 효과는 바꾸지 않음)
-//   발동(진함) / 비발동(흐림) 두 단계만. 집중 = 1중첩 이상 / 생명의 일격 = 준비 / 위기 탈출 = 이번 낮밤 사용 가능
+//   발동(진함) / 비발동(흐림) 두 단계만. 집중 = 1중첩 이상 / 생명의 일격 = 준비 / 되감기 = 보유하는 동안 항상 진함 (쓰면 사라짐)
 //   한계 돌파 = 체력 조건 충족(발동 중) 진함 / 회피 반격 = 구르기 후 지속 중 진함 / 반격 본능 = 발동 중 진함
 //   회피 반격은 남은 초를 아이콘 위에 숫자로 함께 표시
 //   비발동은 흐리고 회색, 발동 중은 진하고 살짝 크게
@@ -15,7 +15,7 @@ public class GimmickBuffBar : MonoBehaviour
 
     private static readonly ItemData.ItemType[] Types =
     {
-        ItemData.ItemType.LastStand, ItemData.ItemType.Escape, ItemData.ItemType.LifeStrike, ItemData.ItemType.Focus,
+        ItemData.ItemType.LastStand, ItemData.ItemType.Rewind, ItemData.ItemType.LifeStrike, ItemData.ItemType.Focus,
         ItemData.ItemType.DodgeCounter, ItemData.ItemType.CounterInstinct,
     };
 
@@ -128,8 +128,6 @@ public class GimmickBuffBar : MonoBehaviour
                 return GimmickCards.FocusStacks > 0 ? 1f : 0f;
             case ItemData.ItemType.LifeStrike:
                 return GimmickCards.LifeStrikeReady ? 1f : 0f;
-            case ItemData.ItemType.Escape:
-                return GimmickCards.EscapeAvailable ? 1f : 0f;
             case ItemData.ItemType.LastStand:
                 return ExtraCards.LastStandActive ? 1f : 0f;              // 체력 조건을 채워 발동 중일 때만 진하게
             case ItemData.ItemType.DodgeCounter:

@@ -175,7 +175,7 @@ public class StatPanel : MonoBehaviour
 
     private void UseSlot()
     {
-        if (BossRoarPattern.PlayerLocked)   // 보스 포효 중 아이템 사용 불가
+        if (Player.ControlLocked)   // 보스 포효·되감기 중 아이템 사용 불가
             return;
         if (ExtraCards.UseStored())
         {
@@ -314,7 +314,6 @@ public class StatPanel : MonoBehaviour
         Bonus("보조무기 피해", RunStats.Get(RunStat.SubWeaponDamage) - 1f, Icon(RunStat.SubWeaponDamage));
         Bonus("받는 피해", RunStats.Get(RunStat.DamageTaken) - 1f, Icon(RunStat.DamageTaken));
         Bonus("무기·총알 크기", RunStats.Get(RunStat.WeaponSize) - 1f, Icon(RunStat.WeaponSize));
-        Bonus("넉백", ExtraCards.KnockbackBonus, config.knockbackIcon);
         if (ExtraCards.PierceBonus > 0)
         {
             Add("관통\t+" + ExtraCards.PierceBonus, config.pierceIcon);
