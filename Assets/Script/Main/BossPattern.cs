@@ -112,9 +112,9 @@ public class BossPattern : MonoBehaviour
     [Min(0f)] public float pinWallGap = 0.2f; // 플레이어가 밀리는 쪽으로 이 거리 안에 벽이 있으면 보스가 더 나아가지 않음
     [Min(0f)] public float shakeDuration = 0.3f; // 몸 털기 시간
     [Min(0f)] public float shakeWidth = 0.12f; // 몸 털기 좌우 폭
-    [Min(0f)] public float auraScale = 6f; // 붉은 오라 크기 (월드 단위 폭)
-    public float auraOffsetY = -2.5f; // 붉은 오라 위치 (보스 중심 기준, 발밑)
-    public Color auraColor = new Color(1f, 0.15f, 0.15f, 0.75f); // 붉은 오라 색
+    [Min(0f)] public float auraScale = 8f; // 광폭화 때 발밑 땅의 붉은 빛 크기 (월드 단위 폭)
+    public float auraOffsetY = -2.7f; // 발밑 붉은 빛 위치 (보스 중심 기준)
+    public Color auraColor = new Color(1f, 0.2f, 0.1f, 0.5f); // 발밑 붉은 빛 색 (가장 셀 때)
 
     public Coroutine repeatActionCoroutine;  // 실행 중인 코루틴을 저장할 변수
 
@@ -132,10 +132,10 @@ public class BossPattern : MonoBehaviour
     public static int RunningCount { get; internal set; }   // 확인용: 지금 실행 중인 패턴 수 (1을 넘으면 겹침)
     public static int MaxRunningCount;                      // 확인용: 측정 동안 동시에 실행된 최대 패턴 수
     [HideInInspector] public bool holdStill; // 패턴 중 제자리 정지 (포효·화염의 벽)
-    private SpriteFxAnimator enrageAura;
     private IBossPattern previousPattern;
     private readonly System.Collections.Generic.List<IBossPattern> patterns = new System.Collections.Generic.List<IBossPattern>();
     public int Phase => phase;
+    public bool Breathing => breathing;
     public SpriteRenderer Body => spriter;                 // 보스 그림 (바닥 이펙트 앞뒤 정렬 기준)
     public float FeetY => transform.position.y - 2.5f;     // 발 높이 (이펙트가 이보다 위에 있으면 보스 뒤)
     public System.Collections.Generic.IReadOnlyList<IBossPattern> Patterns => patterns;
@@ -183,7 +183,6 @@ public class BossPattern : MonoBehaviour
         BossRigid.simulated = true;
         BossRigid.constraints = defaultConstraints;
         spriter.color = Color.white;
-        if (enrageAura != null) { enrageAura.gameObject.SetActive(false); enrageAura = null; }
         spriter.sortingOrder = 2;
         anim.SetBool("Dead", false);
         anim.SetBool("isBossDash", false);
@@ -278,7 +277,8 @@ public class BossPattern : MonoBehaviour
             if (breathing) { yield return StartCoroutine(Breather()); continue; }
             // 패턴 간격 (지정 실행이 들어오면 대기를 끊고 바로 실행)
             float wait = patternInterval * (phase == 2 ? enrageIntervalMul : 1f), waited = 0f;
-            while (waited < wait && manualIndex < 0 && !breathing) { waited += TimeStop.Boss.deltaTime; yield return null; }
+            // 광폭화는 남은 간격을 기다리지 않고 바로 시작
+            while (waited < wait && manualIndex < 0 && !breathing && !phaseRoarPending) { waited += TimeStop.Boss.deltaTime; yield return null; }
             if (breathing) continue;                         // 테스트 모드 '보스 숨고르기 시작': 간격 대기 중이면 바로 숨고르기
             if (manualIndex >= 0)
             {
@@ -379,7 +379,7 @@ public class BossPattern : MonoBehaviour
     }
 
     // 입 위치 (정면 그림: 가운데보다 조금 아래)
-    private Vector3 MouthPoint()
+    public Vector3 MouthPoint()
     {
         Bounds b = spriter.bounds;
         return b.center + Vector3.down * (b.size.y * breathMouthDrop);
@@ -784,11 +784,21 @@ public class BossPattern : MonoBehaviour
         if (repo != null) repo.HoldAfterDash();   // 돌진으로 멀어져도 바로 도약하지 않게
     }
 
-    // 2페이즈 진입 시 확정 시전할 포효 (보스에 BossRoarPattern이 없으면 null = 바로 다음 패턴)
+    // 2페이즈 진입: 광폭화 연출(BossEnrageFx) → 확정 포효 (BossRoarPattern이 없으면 연출 뒤 바로 다음 패턴)
     public IEnumerator OnEnragePhase()
     {
         BossRoarPattern roar = GetComponent<BossRoarPattern>();
-        return roar != null ? roar.Run(this) : null;
+        BossEnrageFx rage = GetComponent<BossEnrageFx>();
+        if (rage == null) return roar != null ? roar.Run(this) : null;
+        return EnrageThenRoar(rage, roar);
+    }
+
+    private IEnumerator EnrageThenRoar(BossEnrageFx rage, BossRoarPattern roar)
+    {
+        yield return StartCoroutine(rage.Enter());
+        if (roar == null || !isBossLive) yield break;
+        roar.skipYell = true;                                // 폭발하는 순간 이미 외쳤으므로 같은 소리를 겹치지 않음
+        yield return StartCoroutine(roar.Run(this));
     }
     public void StartBreatherForTest() { breathing = true; breatherDamage = 0f; }
     public void RunPatternOnce(int index)
@@ -1079,13 +1089,6 @@ public class BossPattern : MonoBehaviour
                 {
                     phase = 2;
                     phaseRoarPending = true;
-                    using (new TimeStop.FxScope(TimeStop.Boss)) enrageAura = SpriteFx.EliteAura(transform, auraColor, auraScale, auraOffsetY);   // 발밑 붉은 오라
-                    if (enrageAura != null && enrageAura.TryGetComponent(out SpriteRenderer auraRenderer))
-                    {
-                        // 보스 몸 바로 뒤에 그림 (다리를 덮지 않게)
-                        auraRenderer.sortingLayerID = spriter.sortingLayerID;
-                        auraRenderer.sortingOrder = spriter.sortingOrder - 1;
-                    }
                 }
             }
             else

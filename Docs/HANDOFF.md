@@ -12,7 +12,7 @@
 - 포탑 사거리 원 표시 — 삭제 조건: 포탑 사거리 확인이 끝나면.
   - `TestMode.cs`의 '포탑 사거리 원 표시 (임시)' 토글, `TurretSystem.ShowRange`, `Turret.cs`의 사거리 원 코드
 - 보스 임시 연출 — 삭제 조건: Boss1_effect 시트를 칸별로 잘라 연결하면.
-  - 2페이즈 붉은 오라 = `SpriteFx.EliteAura`를 `auraColor`로 칠해 발밑(`auraOffsetY` -2.5, 폭 `auraScale` 6, 보스 바로 뒤 층)에 둠 (`BossPattern.Breather`, `TakeDamage`의 2페이즈 진입). 목표 그림: Boss1_effect_1 맨 아래 줄 먼지, Boss1_effect_5 두 번째 줄 붉은 고리.
+  - 2페이즈 발밑 붉은 빛 = 납작한 원(`SpriteFx.RageHeat`)을 `auraColor`로 칠해 보스 바로 뒤 층에 둠 (`BossEnrageFx`). 목표 그림: Boss1_effect_1 맨 아래 줄 먼지, Boss1_effect_5 두 번째 줄 붉은 고리.
 - 추적 불폭발 땅 구르기 임시 연출 — 삭제 조건: 보스 땅 구르기 그림·애니가 생기면.
   - `BossFireTrailPattern.Run` 시작의 `BossFire` 애니 트리거 + `SpriteFx.BossStepDust`(크기 1.4) + `CameraShake.Play(0.05, 0.12)`.
 - 중간급 패턴 임시 연출 — 삭제 조건: 포효·레이저 전용 그림이 생기면 (기획서 6장 에셋).
@@ -59,7 +59,8 @@
 - 몸 충돌: 보스 질량 `bossMass` 100000(플레이어 15)이라 플레이어가 몸으로 밀어도 움직이지 않음. 이동을 멈춘 동안(패턴 정지·숨고르기·재배치 대기)은 매 물리 프레임 속도를 0으로 둠. 돌진·이동은 속도·`MovePosition`이라 영향 없음. 걸어가며 미는 플레이어가 그 방향으로 벽(`Wall` 태그)에 막혀 있으면(`pinTouchGap` 0.12 안에서 닿음 + `pinWallGap` 0.2 안에 벽) 보스가 더 나아가지 않음(`PlayerPinned`). 그래도 보스전 중 플레이어가 바깥 벽 안쪽 면(`OffscreenSpawn.TryGetWallInner`)을 `wallEscapeSlack` 0.08 넘게 벗어나면 안쪽으로 되돌림(`Player.KeepInsideWalls`, `wallEscapeMax` 4보다 멀면 건드리지 않음).
 - 간격 `patternInterval` 4초, 2페이즈 x`enrageIntervalMul` 0.75(=3초). 패턴 내부 예고 시간에는 배율 없음. `RunStat.BossInterval`은 곱하지 않음(쓰는 카드 없음). 기존 `interval` 필드는 사용 안 함.
 - 숨고르기(대형급 뒤): 제자리 대기(이동·재배치 없음). 1페이즈 최대 `breatherMaxTime` 6초·누적 피해 `breatherBreakDamage` 200, 2페이즈 `enrageBreatherMaxTime` 4초·`enrageBreatherBreakDamage` 150(둘 다 가값). 누적은 1회 상한 적용 뒤 실제 피해(상한 무시 피해·지속 피해 포함). 피해로 풀리면 몸 털기(`shakeDuration` 0.3초, `shakeWidth` 0.12). 입김 `breathInterval` 1.7초마다 입 아래로 옅은 김 한 덩이(`SpriteFx.BossBreath`, 크기 `breathSize` 1.1, 입 위치 = 그림 가운데에서 높이 x`breathMouthDrop` 0.24 아래). 제자리에 `stillFrameDelay` 0.12초 넘게 서 있으면(숨고르기·포효·패턴 대기 모두) 걷는 그림(`stillFramePrefixes` Anjanath_move_/tired_)을 첫 장 00으로 고정해 다리가 움직이지 않음(`HoldStillFrame`, 위치 변화로 판단). 고정된 동안(패턴 자세 중에는 제외): 숨쉬기 = 셰이더에서 발과 그림 맨 위는 그대로 두고 몸통만 옆으로 `stillChestWiden` 0.02·위로 `stillBodyRise` 0.006만큼, 들이쉼 → 내쉼 → 쉼(`breathRestRate` 0.22) 순서로 `stillBreathPeriod` 3.6초 주기(숨고르기 중 x`tiredBreathScale` 1.3 빠르게, `HitFeedback.SetBreath`), 눈 깜빡임 = `blinkInterval` 2.2~4.5초마다 `blinkTime` 0.13초 동안 눈 감은 그림. 숨고르기 동안 눈 감은 그림(`Boss_Anjanath_EyesClosed`, 같은 이름 칸으로 LateUpdate에서 교체) + 머리 위 기절 표시(`BossFxArt.StunOn` → `DizzyStars`: 게임 이펙트와 같은 그림체의 반짝임 `stunStarCount` 3개가 납작한 원(`stunOrbitFlatten` 0.3)을 `stunOrbitSpeed` 200도/초로 돎, 보스는 그림 위 끝에서 높이 x`stunBossHeadDrop` 0.3 내려온 곳. 옛 노란 만화 별 그림은 쓰지 않음). 숨고르기가 공격 중단·사망으로 끊기면 LateUpdate가 눈·별을 바로 되돌림.
-- 2페이즈: 체력 `enragePhaseRatio` 0.5 이하 순간 1회. 기존 처리(지침 애니, 이동속도 절반, `BossBerserkMode`의 발사 수·돌진 수치 교체)는 그대로, 붉은 오라(발밑 `auraOffsetY` -2.5, 폭 `auraScale` 6, 보스 바로 뒤 층, `auraColor`), 다음 차례에 `OnEnragePhase`로 포효 확정 시전 1회(사이클 횟수에 안 넣음, 직전 패턴으로 기록).
+- 2페이즈: 체력 `enragePhaseRatio` 0.5 이하 순간 1회. 기존 처리(지침 애니, 이동속도 절반, `BossBerserkMode`의 발사 수·돌진 수치 교체)는 그대로, 하던 패턴·숨고르기가 끝나면 패턴 간격을 기다리지 않고 `OnEnragePhase` = 광폭화 연출(`BossEnrageFx`) → 포효 확정 시전 1회(사이클 횟수에 안 넣음, 직전 패턴으로 기록).
+- 광폭화 연출(`BossEnrageFx`, 보스 프리팹): ① 모으기 `gatherTime` 0.9초(머리를 낮추고 떪, 불티가 몸으로 모임, 주변 어두워짐 `dimColor`) → ② 폭발(외침, 화면 흔들림 `burstShake` 0.35, 붉은 고리 `ringSize` 11, 양옆 불기둥 `pillarCount` 3쌍) 뒤 `burstHoldTime` 0.9초 버팀 → 포효(외침 소리는 `skipYell`로 생략) → ③ 2페이즈 내내 몸이 붉게 일렁임(`glowMin` 0.22~`glowMax` 0.5, 주기 `glowPeriod` 1.6초), 불티 `emberInterval` 0.12초, 뜨거운 김 `hotBreathInterval` 2.4초, 발밑 붉은 빛(`auraScale` 8, `auraOffsetY` -2.7, `auraColor`). 숨고르기 중에는 빛 x`restRate` 0.35, 불티·김 멈춤. 쓰러지면 꺼짐. 판정·피해·무적 없음(연출 중에도 보스는 맞음). 몸 빛은 `HitSprite.shader`의 `_Glow`(`HitFeedback.SetGlow`).
 - 2페이즈 발자국 동시 발동: 화염의 벽 2·중앙 회전 불길·추적 불폭발을 시작할 때 `stompComboChance` 0.5 확률로 연속 발자국 찍기를 함께 실행(`BossStompPattern.StartCombo`, 사용자 지시). `stompComboDelay` 0.2초 뒤 시작하고 재배치·회전 불길 점프 중이면 착지까지 기다림. 동시 실행 발자국은 보스 정지(`holdStill`)를 건드리지 않음. 조준 레이저는 대상 아님(사용자 결정 '화염의 벽 2만').
 - 2페이즈 연계: 화염의 벽 2가 끝났을 때 불길이 남아 있으면 간격 없이 견제 패턴 1회를 바로 실행(사이클 횟수에 안 넣음, 로그 '연계견제'), 그 뒤는 평소 간격.
 - 점프 착지 패턴은 거리 재배치와 같은 루틴을 공격 중단·재시작 없이 호출(`BossReposition.RunLandingPattern`). 거리 재배치(13 초과·쿨타임 20초)는 이동 수단으로 유지. 돌진·광폭 연속 돌진·중앙 회전 불길 직후에는 `afterDashGrace` 5초 동안 재배치 안 함(`BossReposition.HoldAfterDash`). 도약 중 착지 예고 = 그림자의 자식으로 붙은 붉은 범위 원(`BossLandingMark`, 가로 `landingMarkDiameter` 5 x 세로 비율 `landingMarkFlatten` 0.6, 색 `landingMarkColor`) + 바깥에서 `landingMarkPulse` 0.7초마다 조여드는 고리. 옛 고리 그림 예고(`landingWarnSize`)는 쓰지 않음. 그림자·예고 원 = 발이 닿는 자리. 몸 가운데는 그보다 `landingFeetDrop` 2.5 위에 착지(중앙 회전 불길의 고정 목표는 몸 가운데가 목표에 옴). 착지 흙·파편·불꽃은 발끝 높이에 두고 불꽃은 양발 바깥에서 솟음. 착지 돌은 발밑(0,-2.5)에서 퍼짐. 울타리 회피로 착지점을 옮기면 그림자·예고·실제 착지점을 함께 이동.
@@ -297,7 +298,7 @@
   - '기지 체력 -10': 기지 체력을 10 깎음
   - '대장 몬스터 즉시 소환 (밤)': 밤에 대장을 바로 소환
   - '보스 즉시 소환': 메인 보스를 바로 소환
-  - '보스 체력 50%로': 2페이즈 진입 확인용
+  - '보스 체력 50%로 (광폭화 보기)': 2페이즈 진입·광폭화 연출 확인용
   - '보스 숨고르기 시작': 지금 패턴이 끝나면(간격 대기 중이면 바로) 숨고르기 시작
   - '보스 패턴 지정 실행': 등록된 패턴 목록에서 골라 1회 실행(사이클 위치는 그대로). 사이클이 간격 대기 중이면 바로, 패턴·숨고르기 중이면 끝난 직후 실행해 패턴이 겹치지 않음(`BossPattern.RunningCount`로 확인)
 - 몬스터 (전투 갈래, 배율 `fastScale` 5)

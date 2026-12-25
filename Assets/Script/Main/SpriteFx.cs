@@ -2423,13 +2423,91 @@ public static partial class SpriteFx
     }
 
     // 보스 숨고르기 입김: 입 아래로 옅은 김 한 덩이가 천천히 내려가며 사라짐 (크고 진하면 콧바람처럼 보임)
-    public static void BossBreath(Vector3 mouth, float size)
+    public static void BossBreath(Vector3 mouth, float size) { BossBreath(mouth, size, new Color(1f, 1f, 1f, 0.36f)); }
+    public static void BossBreath(Vector3 mouth, float size, Color color)
     {
-        GameObject fx = PlayTinted(Crop(S(SPuff), SPuff), mouth + Vector3.down * size * 0.25f, size * Random.Range(0.9f, 1.1f), 9f,
-            new Color(1f, 1f, 1f, 0.36f), null, 0.3f, 6);
+        GameObject fx = PlayTinted(Crop(S(SPuff), SPuff), mouth + Vector3.down * size * 0.25f, size * Random.Range(0.9f, 1.1f), 9f, color, null, 0.3f, 6);
         if (fx == null) return;
         fx.GetComponent<SpriteRenderer>().flipX = Random.value < 0.5f;
         fx.GetComponent<SpriteFxAnimator>().SetDrift(new Vector3(Random.Range(-0.12f, 0.12f), -size * 0.4f, 0f));
+    }
+
+    // 광폭화 모으기: 둘레에서 몸으로 빨려 드는 불티 1개
+    public static void RageGather(Vector3 center, float radius, float size, Color color)
+    {
+        Vector2 from = Random.insideUnitCircle.normalized * radius * Random.Range(0.75f, 1.1f);
+        float time = Random.Range(0.3f, 0.45f);
+        GameObject fx = PlayTinted(Crop(Sheet3, Sparkle), center + (Vector3)from, size * Random.Range(0.7f, 1.3f), Sparkle.Length / time, color, null, 0.05f, 6);
+        if (fx != null) fx.GetComponent<SpriteFxAnimator>().SetDrift(-(Vector3)from * 0.8f / time);
+    }
+
+    // 광폭화 폭발: 붉은 고리 + 큰 땅 터짐 + 땅 금 + 양발 돌 파편 (고리·땅은 보스 몸 뒤)
+    public static void RageBurst(Vector3 feet, float ringSize, Color color)
+    {
+        RageRing(feet, ringSize, color);
+        BossDepthSort.Attach(Play(Crop(S(VCrack), VCrack), feet, ringSize * 0.75f, 12f, null, false, 0.35f, Ground), true);
+        BossDepthSort.Attach(Play(Crop(S(GroundBurstFrames), GroundBurstFrames), feet, ringSize * 0.85f, 16f, null, false, 0.25f, 1), true);
+        for (int s = -1; s <= 1; s += 2)
+            Play(Crop(S(DustPuff), DustPuff), feet + new Vector3(s * ringSize * 0.32f, -0.2f, 0f), ringSize * 0.42f, 10f, null, s > 0, 0.2f, 0);
+    }
+
+    public static void RageRing(Vector3 feet, float size, Color color)
+    {
+        BossDepthSort.Attach(RoundRing(VShock, feet, size, 15f, color, 1), true);
+    }
+
+    // 광폭화 불기둥: 보스 양옆 땅에서 한 쌍
+    public static void RagePillars(Vector3 feet, float side, float size)
+    {
+        for (int s = -1; s <= 1; s += 2)
+            Play(Crop(S(RedPillar), RedPillar), feet + new Vector3(s * side, 0f, 0f), size, 13f, null, s < 0, 0.12f, 4);
+    }
+
+    // 광폭화 유지: 몸 둘레에서 피어오르는 불티 1개
+    public static void RageEmber(Bounds body, float size, float rise, Color color)
+    {
+        Vector3 at = new Vector3(body.center.x + Random.Range(-0.42f, 0.42f) * body.size.x, Mathf.Lerp(body.min.y, body.max.y, Random.Range(0.1f, 0.75f)), 0f);
+        GameObject fx = PlayTinted(Crop(Sheet3, Sparkle), at, size * Random.Range(0.6f, 1.2f), 6f, color, null, 0.25f, 6);
+        if (fx != null) fx.GetComponent<SpriteFxAnimator>().SetDrift(new Vector3(Random.Range(-0.4f, 0.4f), rise * Random.Range(0.7f, 1.2f), 0f));
+    }
+
+    // 광폭화 때 주변을 어둡게 하는 판 (보스 바로 뒤)
+    public static SpriteRenderer RageDim(SpriteRenderer body)
+    {
+        if (dimSprite == null) dimSprite = Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), new Vector2(0.5f, 0.5f), 4f);
+        SpriteRenderer r = CreateRenderer(body.transform.position, null, false, 0);
+        r.name = "Boss Enrage Dim";
+        r.sprite = dimSprite;
+        r.sortingLayerID = body.sortingLayerID;
+        r.sortingOrder = body.sortingOrder - 2;
+        return r;
+    }
+
+    private static Sprite dimSprite, heatSprite;
+
+    // 광폭화 유지: 보스 발밑 땅이 붉게 달아오른 빛 (납작한 원, 보스 몸 바로 뒤). 도트 그림에 맞게 단계로 끊어 옅어짐
+    public static SpriteRenderer RageHeat(SpriteRenderer body)
+    {
+        if (heatSprite == null)
+        {
+            const int w = 96, h = 40;
+            Texture2D tex = new Texture2D(w, h, TextureFormat.RGBA32, false) { filterMode = FilterMode.Point, wrapMode = TextureWrapMode.Clamp };
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    float dx = (x + 0.5f) / w * 2f - 1f, dy = (y + 0.5f) / h * 2f - 1f;
+                    float a = Mathf.Clamp01(1f - Mathf.Sqrt(dx * dx + dy * dy));
+                    tex.SetPixel(x, y, new Color(1f, 1f, 1f, Mathf.Ceil(Mathf.SmoothStep(0f, 1f, a * 1.3f) * 6f) / 6f));
+                }
+            tex.Apply();
+            heatSprite = Sprite.Create(tex, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), w);   // 가로 1칸
+        }
+        SpriteRenderer r = CreateRenderer(body.transform.position, body.transform, false, 0);
+        r.name = "Boss Enrage Heat";
+        r.sprite = heatSprite;
+        r.sortingLayerID = body.sortingLayerID;
+        r.sortingOrder = body.sortingOrder - 1;
+        return r;
     }
 
     // 땅 튀김 (보스 돌진 출발, 점프)

@@ -36,6 +36,7 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
     public static KeyCode ExpectedKey { get; private set; }    // 확인용: 지금 눌러야 할 키
     public static System.Func<KeyCode, bool> KeyDownSource;    // 상태값 측정용 입력 대체 (null = 실제 키보드 Input.GetKeyDown)
 
+    [System.NonSerialized] public bool skipYell;                    // 다음 포효 1번은 외침 소리 생략 (광폭화 연출이 이미 냄)
     public string PatternName => "포효";
     public BossPatternTier Tier => BossPatternTier.Mid;
 
@@ -91,7 +92,8 @@ public class BossRoarPattern : MonoBehaviour, IBossPattern
 
         // 준비 자세 (전용 그림 없음: 발사 애니 + 외침 + 흔들림 임시 사용)
         boss.GetComponent<Animator>().SetTrigger("BossFire");
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
+        if (!skipYell) AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling);
+        skipYell = false;
         CameraShake.Play(0.2f, 0.4f);
         using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossDustBurst(boss.Feet, 1.2f, true);
 

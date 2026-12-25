@@ -9,6 +9,7 @@ Shader "MonNyang/Hit Sprite"
         [HideInInspector] _Solid ("단색 실루엣 (대검 후광)", Range(0, 1)) = 0
         [HideInInspector] _Squash ("찌그러짐: 기준 x, 기준 y, 가로 증가, 세로 증가 (월드)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _Offset ("그림 위치 이동 (월드, 충돌체는 그대로)", Vector) = (0, 0, 0, 0)
+        [HideInInspector] _Glow ("몸에서 나는 빛 (보스 광폭화: 색, a = 세기)", Vector) = (0, 0, 0, 0)
         [HideInInspector] _BreathRect ("숨쉬기: 그림의 UV 영역 (u최소, v최소, u최대, v최대)", Vector) = (0, 0, 1, 1)
         [HideInInspector] _Breath ("숨쉬기: 몸통 넓어짐, 위로 올라감 (그림 크기 대비)", Vector) = (0, 0, 0, 0)
     }
@@ -41,6 +42,7 @@ Shader "MonNyang/Hit Sprite"
                 float4 _Offset;
                 float4 _BreathRect;
                 float4 _Breath;
+                float4 _Glow;
             CBUFFER_END
 
             Varyings vert (Attributes v)
@@ -68,6 +70,10 @@ Shader "MonNyang/Hit Sprite"
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, _BreathRect.xy + saturate(n) * size);
                 c.rgb = lerp(c.rgb, 1, _Solid);                                      // 단색 실루엣 (그림 색 대신 SpriteRenderer.color)
                 c *= i.color;
+                // 달아오른 몸: 다른 색을 죽여 붉게 물들이고, 밝은 곳(비늘 가장자리·이빨)일수록 빛을 더함. 반투명 바닥 그림자는 제외
+                half heat = smoothstep(0.5, 0.9, c.a) * _Glow.a;
+                half lum = dot(c.rgb, half3(0.3, 0.59, 0.11));
+                c.rgb = lerp(c.rgb, c.rgb * saturate(_Glow.rgb + 0.35), saturate(heat)) + _Glow.rgb * (heat * (0.12 + 0.9 * lum));
                 c.rgb = lerp(c.rgb, 1, _FlashAmount * smoothstep(0.5, 0.9, c.a));   // 흰색 섞기 (투명도는 유지, 그림에 함께 그려진 반투명 바닥 그림자는 제외)
                 c.rgb *= c.a;
                 return c;

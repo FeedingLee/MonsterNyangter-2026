@@ -24,6 +24,7 @@ GameObject:
   - component: {fileID: 7943032684787395345}
   - component: {fileID: 8715442076298920400}
   - component: {fileID: 4096274007597945994}
+  - component: {fileID: 1386057025577173714}
   m_Layer: 6
   m_Name: '[Enemy] Boss'
   m_TagString: Boss
@@ -293,9 +294,9 @@ MonoBehaviour:
   pinWallGap: 0.2
   shakeDuration: 0.3
   shakeWidth: 0.12
-  auraScale: 6
-  auraOffsetY: -2.5
-  auraColor: {r: 1, g: 0.15, b: 0.15, a: 0.75}
+  auraScale: 8
+  auraOffsetY: -2.7
+  auraColor: {r: 1, g: 0.2, b: 0.1, a: 0.5}
   holdStill: 0
 --- !u!114 &-6791970273465413145
 MonoBehaviour:
@@ -322,6 +323,7 @@ MonoBehaviour:
   landingMarkFlatten: 0.6
   landingMarkColor: {r: 1, g: 0.28, b: 0.2, a: 0.9}
   landingMarkPulse: 0.7
+  landingFeetDrop: 2.5
   bossPattern: {fileID: 0}
   LBulletCount: 30
   LBossBulletDamage: 15
@@ -762,3 +764,45 @@ MonoBehaviour:
   - {fileID: 464521089, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
   - {fileID: -1357046013, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
   - {fileID: 2009598476, guid: cc61934e83d758e4894ff02ff5992960, type: 3}
+--- !u!114 &1386057025577173714
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5800947392654503384}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0e1aba820c02b2c4d97fefc292bfd7b5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BossEnrageFx
+  gatherTime: 0.9
+  gatherRadius: 5.5
+  gatherEmberInterval: 0.035
+  gatherDustInterval: 0.2
+  gatherShake: 0.05
+  trembleWidth: 0.4
+  trembleSpeed: 45
+  dimColor: {r: 0.08, g: 0, b: 0.02, a: 0.45}
+  dimFadeTime: 0.6
+  burstHoldTime: 0.9
+  burstShake: 0.35
+  ringSize: 11
+  ringColor: {r: 1, g: 0.52, b: 0.36, a: 0.85}
+  pillarCount: 3
+  pillarGap: 1.35
+  pillarSize: 2.4
+  pillarDelay: 0.09
+  glowColor: {r: 1, g: 0.16, b: 0.05, a: 1}
+  glowMin: 0.22
+  glowMax: 0.5
+  glowBurst: 1.5
+  glowPeriod: 1.6
+  restRate: 0.35
+  emberInterval: 0.12
+  emberSize: 0.42
+  emberRise: 1.8
+  emberColor: {r: 1, g: 0.45, b: 0.15, a: 0.95}
+  hotBreathInterval: 2.4
+  hotBreathSize: 1.5
+  hotBreathColor: {r: 1, g: 0.5, b: 0.35, a: 0.5}

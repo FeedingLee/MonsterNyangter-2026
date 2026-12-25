@@ -121,6 +121,7 @@ public class HitFeedback : MonoBehaviour
     private static readonly int BreathRectId = Shader.PropertyToID("_BreathRect");
     private static readonly int BreathId = Shader.PropertyToID("_Breath");
     private static readonly int OffsetId = Shader.PropertyToID("_Offset");
+    private static readonly int GlowId = Shader.PropertyToID("_Glow");
     private static readonly int MainTexId = Shader.PropertyToID("_MainTex");
 
     // 메인 보스 몸: 플래시·찌그러짐을 배율만큼 줄임 (bossFlashRate, bossSquashRate)
@@ -128,7 +129,7 @@ public class HitFeedback : MonoBehaviour
     public static void RegisterBoss(SpriteRenderer body) { bossBody = body; }
 
     // 숨쉬기 (보스가 서 있을 때): 같은 셰이더로 몸통만 조금 넓어지고 올라감. 피격 연출과 함께 써도 서로 지우지 않게 여기서 한데 모아 넣음
-    private class Idle { public Vector4 rect = new Vector4(0f, 0f, 1f, 1f); public Vector2 amount, offset; }
+    private class Idle { public Vector4 rect = new Vector4(0f, 0f, 1f, 1f); public Vector2 amount, offset; public Color glow; }
     private readonly Dictionary<SpriteRenderer, Idle> idles = new Dictionary<SpriteRenderer, Idle>();
 
     public static bool Animating(SpriteRenderer target)
@@ -170,10 +171,24 @@ public class HitFeedback : MonoBehaviour
         fb.Release(target, idle);
     }
 
+    // 몸에서 나는 빛 (보스 광폭화): 색, a = 세기. 0이면 해제
+    public static void SetGlow(SpriteRenderer target, Color glow)
+    {
+        if (target == null || (instance == null && glow.a <= 0f)) return;
+        HitFeedback fb = Instance;
+        if (!fb.idles.TryGetValue(target, out Idle idle))
+        {
+            if (glow.a <= 0f) return;
+            fb.idles[target] = idle = new Idle();
+        }
+        idle.glow = glow;
+        fb.Release(target, idle);
+    }
+
     // 남은 값이 있으면 다시 넣고, 없으면 지움
     private void Release(SpriteRenderer target, Idle idle)
     {
-        bool empty = idle.amount == Vector2.zero && idle.offset == Vector2.zero;
+        bool empty = idle.amount == Vector2.zero && idle.offset == Vector2.zero && idle.glow.a <= 0f;
         if (empty) idles.Remove(target);
         if (Animating(target)) return;
         if (!empty) Write(target, 0f, Vector4.zero);
@@ -194,6 +209,7 @@ public class HitFeedback : MonoBehaviour
             block.SetVector(BreathRectId, idle.rect);
             block.SetVector(BreathId, idle.amount);
             block.SetVector(OffsetId, idle.offset);
+            block.SetVector(GlowId, idle.glow);
         }
         target.SetPropertyBlock(block);
     }

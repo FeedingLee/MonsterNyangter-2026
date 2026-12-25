@@ -690,7 +690,7 @@ public class TestMode : MonoBehaviour
         if (GUILayout.Button(gm != null && gm.isBossSpawn ? "보스 소환됨" : "보스 즉시 소환")) SpawnBoss();
         BossPattern boss = BossPattern.Current;
         GUI.enabled = live && boss != null;
-        if (GUILayout.Button("보스 체력 50%로")) BossHalfHealth();
+        if (GUILayout.Button("보스 체력 50%로 (광폭화 보기)")) BossHalfHealth();
         GUILayout.EndHorizontal();
         GUI.enabled = live && boss != null;
         if (GUILayout.Button("보스 체력 " + testHealth.ToString("0") + "로 (주는 피해 측정용)")) BossBigHealth();
