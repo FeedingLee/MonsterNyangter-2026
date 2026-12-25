@@ -282,7 +282,9 @@ public class GimmickCatalog : ScriptableObject
     public Sprite header;             // 제목 띠 (잎 장식)
     public Sprite box;                // 양피지 칸 묶음 판
     public Sprite card;               // 카드 (위 이름판, 아래 단계판 포함)
-    public Sprite slot;               // 무기·기믹 칸
+    public Sprite slot;               // 무기·기믹 칸 (무늬 없는 네모)
+    public Vector4 slotBorder = new Vector4(12f, 12f, 12f, 12f);   // 칸·칸 묶음 판 테두리 9분할 (그림에 경계가 없을 때)
+    public Color boxTint = new Color(0.9f, 0.82f, 0.74f, 1f);      // 칸 묶음 판 색 (칸보다 조금 어둡게 해 칸과 장비가 돋보이게)
     public Sprite levelTag;           // 칸 아래 레벨 표시 (작은 갈색 판)
     public Sprite badgeWeapon;        // 무기 묶음 표시 (교차한 검)
     public Sprite badgeGimmick;       // 기믹 묶음 표시 (발바닥)
@@ -310,7 +312,13 @@ public class GimmickCatalog : ScriptableObject
     [Min(1)] public int gimmickColumns = 4;
     public Vector2 gimmickSlotSize = new Vector2(80f, 80f);
     public Vector2 gimmickSlotGap = new Vector2(14f, 34f);
-    [Min(1)] public int slotLevelFontSize = 20;
+    [Min(1)] public int slotLevelFontSize = 24;
+    [Min(10f)] public float slotLevelHeight = 34f;               // 칸 아래 레벨 판 높이
+    public Color slotLevelTint = new Color(0.55f, 0.47f, 0.44f, 1f);   // 레벨 판을 어둡게 (밝은 글자가 또렷하게)
+    public Color slotLevelColor = new Color(1f, 0.97f, 0.88f, 1f);     // 레벨 글자 색
+    public Color slotLevelMaxColor = new Color(1f, 0.85f, 0.35f, 1f);  // 끝까지 올렸을 때(MAX·완성) 글자 색
+    [Range(0.4f, 1f)] public float slotIconFill = 0.74f;         // 칸 안 장비 그림 크기 / 칸 크기
+    public Vector2 dividerSize = new Vector2(700f, 45f);         // 카드 위 구분선 크기 (그림 원래 크기라 눌리지 않음)
     public Vector2 cardSize = new Vector2(300f, 430f);
     public float cardY = -260f;
     public float cardSpacing = 322f;

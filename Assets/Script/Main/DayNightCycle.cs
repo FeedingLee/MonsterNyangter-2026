@@ -116,6 +116,7 @@ public class DayNightCycle : MonoBehaviour
 
         BuildOverlay();
         DaySky.Create();
+        GroundLook.Create();                                 // 풀밭 얼룩·캠프 둘레 그늘·색감
         BuildHud();
 
         // 화면 왼쪽 능력치 현황 + 보관 슬롯

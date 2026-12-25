@@ -94,11 +94,20 @@ public class MainWeaponGuide : MonoBehaviour
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
         text.verticalOverflow = VerticalWrapMode.Overflow;
         text.raycastTarget = false;
+        if (RunConfig.Instance != null && RunConfig.Instance.morningBoxLight != null) RunUI.PanelHalo(text);   // 반투명 판이라 뒤가 비쳐도 읽히게
     }
 
     // 게임이 멈춰 있어도 정해진 시간 뒤에 사라지도록 실제 시간 기준으로 처리
     private void Update()
     {
+        // 레벨업·아침 선택지·상점 창이 열려 있으면 겹치지 않게 숨기고, 닫힌 뒤에 이어서 보여 줌
+        bool covered = MorningChoice.IsOpen || UpgradeShop.IsOpen || GameResultView.Shown || (LevelUp.instance != null && !LevelUp.instance.LevelUpFinish);
+        if (covered)
+        {
+            group.alpha = 0f;
+            return;
+        }
+        group.alpha = 1f;
         elapsed += Time.unscaledDeltaTime;
         if (elapsed <= duration)
             return;

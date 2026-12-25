@@ -87,6 +87,16 @@ public class CampLoiterPenalty : MonoBehaviour
         }
     }
 
+    // 캠프 바닥 타일 전체 범위 (화면 다듬기용). 아직 캠프가 없거나 타일을 못 찾으면 false
+    public static bool TryGetFloor(out Rect floor)
+    {
+        floor = default;
+        if (Instance == null || Instance.rc == null || CampZone.Instance == null) return false;
+        if (!Instance.tileZoneReady) Instance.FindTileZone();
+        floor = Instance.tileZone;
+        return Instance.tileZoneFound;
+    }
+
     // 울타리 주변에서 이름이 loiterZoneTilePrefix로 시작하는 타일들을 감싸는 사각형 (한 번만 계산)
     private void FindTileZone()
     {

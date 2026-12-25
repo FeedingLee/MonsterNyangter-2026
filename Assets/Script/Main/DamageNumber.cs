@@ -11,10 +11,15 @@ public class DamageNumberSettings
     [Min(0f)] public float fadeTime = 0.5f;             // 사라지는 데 걸리는 시간(초)
     [Min(0f)] public float floatSpeed = 1.5f;           // 사라지는 동안 위로 떠오르는 속도
     public float heightOffset = 0.3f;                   // 몬스터 머리 위 간격
+    [Min(0.5f)] public float maxRise = 2.2f;            // 큰 몬스터(보스)는 몸 가운데에서 이 높이까지만 올림 (등 뒤 멀리 뜨지 않게, 월드)
+    [Min(0f)] public float screenPad = 1.6f;            // 화면 위쪽 끝에서 이만큼 안쪽에 둠 (화면 밖으로 나가 안 보이지 않게, 월드)
     [Min(0.1f)] public float fontSize = 8f;
     public Color color = new Color(1f, 0.9f, 0.2f, 1f);
+    public Color noticeColor = new Color(0.82f, 0.87f, 0.95f, 1f); // '무적' 글자 색
     public Color outlineColor = Color.black;
     [Range(0f, 1f)] public float outlineWidth = 0.25f;
+    [Range(0f, 0.5f)] public float faceDilate = 0.2f;   // 획을 굵게 (테두리가 획 안쪽까지 덮어 글자가 가늘어지는 것을 메움)
+    public string sortingLayer = "JOY STICK";           // 캐릭터·먼지에 가려지지 않게 맨 위 층 (비우면 몬스터와 같은 층)
     public int sortingOrder = 20;
     public Font font;                                   // neodgm 같은 일반 폰트 지정 가능, 비워두면 기본 폰트 사용
 }
@@ -35,6 +40,7 @@ public class DamageNumber : MonoBehaviour
     private float idleTime;
     private float fadeElapsed;
     private bool isFading;
+    private bool notice;                                 // 숫자 대신 글자 ('무적')
     private bool big;                                    // 시간 정지가 풀리며 한꺼번에 들어간 피해 (합계 하나를 크게)
 
     // true이면 데미지 숫자를 표시하지 않음 (보스 처치로 클리어가 확정된 뒤)
@@ -59,7 +65,7 @@ public class DamageNumber : MonoBehaviour
             return;
 
         bool big = TimeStop.Applying;
-        if (activeNumbers.TryGetValue(target, out DamageNumber number) && number != null && number.big != big)
+        if (activeNumbers.TryGetValue(target, out DamageNumber number) && number != null && (number.big != big || number.notice))
         {
             number.BeginFade();                          // 평소 숫자와 합계 숫자는 합치지 않음
             number = null;
@@ -68,11 +74,33 @@ public class DamageNumber : MonoBehaviour
         {
             number = Spawn();
             number.big = big;
+            number.notice = false;
             number.Begin(target);
             activeNumbers[target] = number;
         }
 
         number.AddDamage(amount);
+    }
+
+    // 피해가 들어가지 않은 이유를 글자로 표시 (맞는 동안 하나만 유지)
+    public static void Notice(SpriteRenderer target, string message)
+    {
+        if (Suppressed) return;
+        if (activeNumbers.TryGetValue(target, out DamageNumber number) && number != null && !number.notice)
+        {
+            number.BeginFade();
+            number = null;
+        }
+        if (number == null)
+        {
+            number = Spawn();
+            number.big = false;
+            number.notice = true;
+            number.Begin(target);
+            activeNumbers[target] = number;
+        }
+        number.idleTime = 0f;
+        number.text.text = message;
     }
 
     private static DamageNumber Spawn()
@@ -110,13 +138,14 @@ public class DamageNumber : MonoBehaviour
             text.font = fontAsset;
         }
         text.fontSize = settings.fontSize * (big ? GimmickCatalog.Instance.timeStopNumberScale : 1f);
-        text.color = settings.color;
+        text.color = notice ? settings.noticeColor : settings.color;
         text.alpha = 1f;
         ApplyOutline();
 
         // 몬스터와 같은 정렬 레이어의 앞쪽에 표시
         Renderer textRenderer = text.GetComponent<Renderer>();
         textRenderer.sortingLayerID = target.sortingLayerID;
+        if (!string.IsNullOrEmpty(settings.sortingLayer)) textRenderer.sortingLayerName = settings.sortingLayer;
         textRenderer.sortingOrder = settings.sortingOrder;
 
         FollowTarget();
@@ -153,6 +182,7 @@ public class DamageNumber : MonoBehaviour
         material.EnableKeyword("OUTLINE_ON");
         material.SetColor("_OutlineColor", settings.outlineColor);
         material.SetFloat("_OutlineWidth", settings.outlineWidth);
+        material.SetFloat("_FaceDilate", settings.faceDilate);
         text.UpdateMeshPadding();
     }
 
@@ -189,7 +219,10 @@ public class DamageNumber : MonoBehaviour
     private void FollowTarget()
     {
         Bounds bounds = target.bounds;
-        transform.position = new Vector3(bounds.center.x, bounds.max.y + settings.heightOffset, 0f);
+        float y = Mathf.Min(bounds.max.y + settings.heightOffset, bounds.center.y + settings.maxRise);
+        Rect screen = SynergyAwakening.ScreenRect();
+        if (bounds.min.y < screen.yMax) y = Mathf.Min(y, screen.yMax - settings.screenPad);
+        transform.position = new Vector3(bounds.center.x, y, 0f);
     }
 
     // 사라지기 시작하면 공격이 끊긴 것이므로, 이후의 타격은 새 숫자로 표시됨

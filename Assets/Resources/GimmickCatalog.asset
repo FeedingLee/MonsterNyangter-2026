@@ -273,9 +273,11 @@ MonoBehaviour:
   frostOffsetY: -0.12
   frame: {fileID: 1647925747, guid: ec420505ab1d26247acb64659c87889a, type: 3}
   header: {fileID: -519366721, guid: ec420505ab1d26247acb64659c87889a, type: 3}
-  box: {fileID: -1865966948, guid: ec420505ab1d26247acb64659c87889a, type: 3}
+  box: {fileID: 130058501, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
   card: {fileID: 119947486, guid: ec420505ab1d26247acb64659c87889a, type: 3}
-  slot: {fileID: -1866612527, guid: e4ba266698031664399c916dd223e2c4, type: 3}
+  slot: {fileID: 130058501, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
+  slotBorder: {x: 12, y: 12, z: 12, w: 12}
+  boxTint: {r: 0.9, g: 0.82, b: 0.74, a: 1}
   levelTag: {fileID: 1749793838, guid: ec420505ab1d26247acb64659c87889a, type: 3}
   badgeWeapon: {fileID: 1513586132, guid: ec420505ab1d26247acb64659c87889a, type: 3}
   badgeGimmick: {fileID: -679875205, guid: ec420505ab1d26247acb64659c87889a, type: 3}
@@ -301,7 +303,13 @@ MonoBehaviour:
   gimmickColumns: 4
   gimmickSlotSize: {x: 80, y: 80}
   gimmickSlotGap: {x: 14, y: 34}
-  slotLevelFontSize: 20
+  slotLevelFontSize: 24
+  slotLevelHeight: 34
+  slotLevelTint: {r: 0.55, g: 0.47, b: 0.44, a: 1}
+  slotLevelColor: {r: 1, g: 0.97, b: 0.88, a: 1}
+  slotLevelMaxColor: {r: 1, g: 0.85, b: 0.35, a: 1}
+  slotIconFill: 0.74
+  dividerSize: {x: 700, y: 45}
   cardSize: {x: 300, y: 430}
   cardY: -260
   cardSpacing: 322

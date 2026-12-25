@@ -29,6 +29,29 @@ public static class RunUI
         return sliced;
     }
 
+    // 줄여서 쓰는 도트 버튼 그림을 매끈하게: 도트 방식(Point)으로 어중간하게 줄이면 테두리 굵기가 들쭉날쭉해져, 부드럽게 줄어드는 복사본을 만들어 씀
+    private static readonly System.Collections.Generic.Dictionary<Sprite, Sprite> smoothCache = new System.Collections.Generic.Dictionary<Sprite, Sprite>();
+    public static Sprite Smooth(Sprite source)
+    {
+        if (source == null || source.texture == null) return source;
+        if (smoothCache.TryGetValue(source, out Sprite made) && made != null) return made;
+        Rect r = source.packed ? source.textureRect : source.rect;
+        int w = Mathf.RoundToInt(r.width), h = Mathf.RoundToInt(r.height);
+        Texture2D from = source.texture;
+        RenderTexture rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB), before = RenderTexture.active;
+        Graphics.Blit(from, rt, new Vector2(r.width / from.width, r.height / from.height), new Vector2(r.x / from.width, r.y / from.height));
+        RenderTexture.active = rt;
+        Texture2D copy = new Texture2D(w, h, TextureFormat.RGBA32, true) { name = source.name + " (Smooth)", filterMode = FilterMode.Trilinear, wrapMode = TextureWrapMode.Clamp };
+        copy.ReadPixels(new Rect(0f, 0f, w, h), 0, 0);
+        copy.Apply(true, true);
+        RenderTexture.active = before;
+        RenderTexture.ReleaseTemporary(rt);
+        made = Sprite.Create(copy, new Rect(0f, 0f, w, h), new Vector2(0.5f, 0.5f), source.pixelsPerUnit, 0, SpriteMeshType.FullRect);
+        made.name = copy.name;
+        smoothCache[source] = made;
+        return made;
+    }
+
     // 기지 체력·능력치 판 글꼴 (RunConfig.panelFont, 비어 있으면 그대로)
     public static void ApplyPanelFont(Text text)
     {
@@ -38,6 +61,16 @@ public static class RunUI
             text.font = f;
             text.fontStyle = RunConfig.Instance.panelFontStyle;   // 노토 산스 가변 글꼴은 기본 굵기가 가늘어 굵게
         }
+    }
+
+    // 반투명 양피지 판 위 짙은 글자: 뒤로 몬스터·울타리가 비쳐도 읽히게 글자 둘레에 밝은 테두리
+    public static void PanelHalo(Text text)
+    {
+        RunConfig rc = RunConfig.Instance;
+        if (text == null || rc == null || rc.panelTextHalo.a <= 0f || rc.panelTextHaloSize <= 0f) return;
+        SoftOutline halo = text.gameObject.AddComponent<SoftOutline>();
+        halo.color = rc.panelTextHalo;
+        halo.distance = rc.panelTextHaloSize;
     }
 
     // 에셋 판넬 (스프라이트가 없으면 둥근 기본 판넬)

@@ -255,6 +255,15 @@ public class RunConfig : ScriptableObject
     public Vector2 markerShadowOffset = new Vector2(2f, -4f);    // 그림자 위치
     [Range(0.8f, 2f)] public float markerSpacing = 1.1f;         // 표시끼리 겹치지 않게 벌리는 거리 (두 표시 크기의 평균 대비)
     [Range(0.5f, 1.5f)] public float markerEdgePad = 0.85f;      // 화면 가장자리에서 안쪽으로 띄우는 거리 (표시 크기 대비)
+    public Vector2 markerKeepLeft = new Vector2(0.115f, 0.49f);  // 왼쪽 위(처치 수·코인·시계)를 비켜 가는 폭·높이 (화면 대비, 위에서부터)
+    public Vector2 markerKeepRight = new Vector2(0.2f, 0.54f);   // 오른쪽 위(기지 체력·능력치 판)를 비켜 가는 폭·높이
+    [Range(0f, 0.5f)] public float markerSlideTime = 0.08f;      // 자리가 크게 바뀔 때 미끄러지는 시간 (초, 클수록 느긋함, 0이면 바로 이동)
+    [Min(0f)] public float markerSlideSpeed = 1500f;             // 미끄러지는 최대 속도 (초당 UI 픽셀, 0이면 제한 없음)
+    [Range(0f, 20f)] public float markerCornerBlend = 8f;        // HUD 모서리에서 자리가 건너뛰지 않게 앞뒤로 섞는 각도 (도)
+    [Range(0f, 0.9f)] public float markerOrderHold = 0.4f;       // 거의 같은 방향의 표시끼리 순서를 유지하려는 정도 (0이면 바로 바뀜)
+    [Range(0f, 0.1f)] public float markerHideInset = 0.02f;      // 대상이 화면 안으로 이만큼 들어와야 표시를 끔 (화면 대비)
+    [Min(0f)] public float markerRankHold = 3f;                  // 중간보스가 표시 개수보다 많을 때, 이미 표시 중인 대상을 이 거리만큼 가깝게 쳐서 자주 바뀌지 않게
+    [Range(0f, 0.4f)] public float markerTopKeep = 0.145f;       // 위쪽은 경험치 바·시간·HR 글자 아래에 놓이게 비워 두는 높이 (화면 높이 대비)
     public Color markerColonyColor = new Color(0.88f, 0.74f, 0.45f, 1f);     // 군락 둥지: 금색
     public Color markerMiniBossColor = new Color(0.8f, 0.45f, 0.39f, 1f);  // 중간보스: 빨강
     public Color markerBaseColor = new Color(0.52f, 0.7f, 0.52f, 1f);     // 기지: 초록
@@ -375,6 +384,25 @@ public class RunConfig : ScriptableObject
     [Header("# 아침 선택지 카드 수치 (1119_아침선택지_재구성)")]
     public MorningCardValues morningCards = new MorningCardValues();
 
+    [Header("# 화면 바탕 다듬기 (GroundLook)")]
+    [Range(-50f, 50f)] public float gradeContrast = 8f;                         // 전체 대비 (0 = 원래)
+    [Range(-50f, 50f)] public float gradeSaturation = 10f;                      // 전체 채도 (0 = 원래)
+    [Range(0f, 0.5f)] public float groundToneAlpha = 0.05f;                     // 풀밭 얼룩 진하기 (0 = 끔)
+    [Min(0.5f)] public float groundToneSize = 7f;                               // 얼룩 크기 (월드)
+    [Range(1f, 8f)] public float groundTonePixels = 4f;                         // 얼룩 도트 (1칸당 점 수)
+    public Color groundDarkColor = new Color(0.12f, 0.26f, 0.1f, 1f);           // 짙은 풀·캠프 둘레 그늘 색
+    public Color groundLightColor = new Color(1f, 0.96f, 0.55f, 1f);            // 햇빛 받은 풀 색
+    [Range(0f, 0.6f)] public float campEdgeAlpha = 0.14f;                       // 캠프 둘레 그늘 진하기 (0 = 끔)
+    [Min(0.1f)] public float campEdgeWidth = 2.4f;                              // 그늘 폭 (월드)
+    public Color campFloorBlend = new Color(0.56f, 0.7f, 0.36f, 0.16f);         // 캠프 바닥에 옅게 섞는 색 (투명도 0 = 끔)
+    public string playerShadowLayer = "ForeGround";                             // 캐릭터 그림자 층 (비우면 그대로)
+    public int playerShadowOrder = 5;
+    public Sprite expBarBack;                                                   // 경험치 바 홈 (비우면 예전 그림)
+    public Sprite expBarFill;                                                   // 경험치 바 채움
+    [Min(0.1f)] public float expBarSlice = 8.75f;                               // 경험치 바 테두리 두께 배율 (클수록 얇음)
+    public Color panelTextHalo = new Color(1f, 0.95f, 0.85f, 0.6f);             // 반투명 판 글자 둘레의 밝은 테두리 (투명도 0 = 끔)
+    [Min(0f)] public float panelTextHaloSize = 2f;
+
     [Header("# 낮 하늘 (보이지 않는 태양·구름 그림자·노을, DaySky)")]
     [Min(0f)] public float sunsetTime = 20f;                                    // 밤이 되기 전 노을이 시작되는 시간 (초)
     public Color sunsetColor = new Color(1f, 0.55f, 0.3f, 0.13f);              // 노을 색 (a = 가장 짙을 때 투명도, 옅게)
@@ -455,6 +483,8 @@ public class RunConfig : ScriptableObject
     public Sprite tentSprite;                                    // 이 스프라이트를 쓰는 맵의 텐트를 상점으로 사용
 
     [Header("# 타이틀 화면 (레터박스, 흩날리는 나뭇잎, 태양 빛)")]
+    public bool titleFillScreen = true;                          // 배경 그림을 키워 좌우 빈 띠 없이 화면을 꽉 채움 (끄면 예전처럼 좌우 띠)
+    [Range(1f, 1.2f)] public float titleFillMargin = 1.02f;      // 꽉 채울 때 여유 배율 (픽셀 맞춤으로 가장자리에 틈이 남지 않게)
     public Color titleLetterboxColor = Color.black;              // 배경 그림 좌우 바깥
     public Sprite[] titleLeafFrames;                             // 나뭇잎 회전 프레임 (leaf_effect 초록 줄)
     [Min(0)] public int titleLeafCount = 6;                      // 화면에 동시에 있는 나뭇잎 수 (과하지 않게)
@@ -623,7 +653,8 @@ public class RunConfig : ScriptableObject
     public AudioClip placeSound;                                               // 폭탄 통/마비 두꺼비 설치 소리 (비우면 선택 효과음)
     public AudioClip uiPickSound;                                              // 레벨업 카드, 아침 선택지 고를 때 (기존 선택음은 옵션/상점 전용)
     public AudioClip skillActivateSound;                                       // 메인무기 전용 스킬 발동 (연사 모드, 모아 베기, 돌진 모드)
-    [Range(0f, 1f)] public float emptySlotAlpha = 0.25f;                       // 빈 보관 슬롯 투명도
+    [Range(0f, 1f)] public float emptySlotAlpha = 0.5f;                       // 빈 보관 슬롯 투명도
+    public Color emptySlotTextColor = new Color(0.82f, 0.82f, 0.8f, 1f);       // '빈 슬롯' 글자 색
 
     [Min(0.5f)] public float bombDelay = 3f;                                   // 폭탄 통: 설치 후 폭발까지
     [Min(0.1f)] public float bombRadius = 2.5f;

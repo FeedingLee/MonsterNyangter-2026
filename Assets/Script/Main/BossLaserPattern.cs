@@ -61,7 +61,7 @@ public class BossLaserPattern : MonoBehaviour, IBossPattern
         // 조준 예고 = 케스킹 돌진 화살표 (플레이어를 따라감)
         Vector2 dir = ((Vector2)BossFireTrailPattern.PlayerPoint() - Origin(boss)).normalized;
         BossWarnLine aim = BossWarnLine.Create(Origin(boss), dir, laserLength, laserWarnWidth, 0f, boss.GetComponent<SpriteRenderer>());
-        aim.DrawOverBody();   // 입에서 나오는 것이 보이게
+        aim.AvoidBody(boss.transform, boss.warnBodyHalf, boss.warnBodyGap);
 
         // 조준하는 동안: 몸을 낮춘 자세 → 방향이 고정되면 코가 빛나는 자세 + 입 앞으로 빛이 모임 + 발밑 먼지 (가만히 서 있기만 하면 멍해 보임)
         using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BeamCharge(boss.transform, (Vector3)laserMouthOffset, laserAimTime + laserLockTime);

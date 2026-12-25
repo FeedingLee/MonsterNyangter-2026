@@ -40,7 +40,7 @@ public class ColonySystem : MonoBehaviour
     private Canvas canvas;
     private Text warning;
     private float warningUntil;
-    private readonly List<EdgeMarker> markers = new List<EdgeMarker>();   // 화면 밖 둥지 방향 표시
+    private readonly EdgeMarkerSet<ColonyNest> markers = new EdgeMarkerSet<ColonyNest>();   // 화면 밖 둥지 방향 표시 (둥지마다 하나)
 
     // [임시] 생성 제외 구역 표시 (테스트 후 삭제)
     public static bool ShowZones;
@@ -306,26 +306,21 @@ public class ColonySystem : MonoBehaviour
         {
             foreach (ColonyNest n in ColonyNest.Alive)
             {
-                if (EdgeMarker.OffScreen(cam, n.transform.position)) targets.Add(n);   // 화면 안이면 숨김
+                if (EdgeMarker.OffScreen(cam, n.transform.position, markers.Has(n))) targets.Add(n);   // 화면 안이면 숨김
             }
         }
         float sz = mc.indicatorBaseSize * rc.colonyIndicatorScale;
-        while (markers.Count < targets.Count)
-        {
-            markers.Add(EdgeMarker.Create("Colony Indicator", canvas.transform, sz, rc.markerColonyColor, rc.colonyIndicatorAlpha));
-        }
+        markers.Keep(targets);
         RectTransform area = (RectTransform)canvas.transform;
-        for (int i = 0; i < markers.Count; i++)
+        for (int i = 0; i < targets.Count; i++)
         {
-            bool show = i < targets.Count;
-            markers[i].Show(show);
-            if (!show) continue;
             ColonyNest n = targets[i];
             float distance = Vector2.Distance(gm.player.transform.position, n.transform.position);
             float k = Mathf.InverseLerp(mc.indicatorDistNear, mc.indicatorDistFar, distance);
             float appearPulse = Time.unscaledTime < pulseUntil ? 1f + 0.25f * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 6f)) : 1f;   // 등장 직후 강조
-            markers[i].Place(cam, area, n.transform.position, Mathf.Lerp(mc.indicatorScaleNear, mc.indicatorScaleFar, k) * appearPulse);
-            markers[i].SetIcon(n.Icon, Color.white, rc.colonyIndicatorIconScale);
+            EdgeMarker marker = markers.For(n, () => EdgeMarker.Create("Colony Indicator", canvas.transform, sz, rc.markerColonyColor, rc.colonyIndicatorAlpha));
+            marker.Place(cam, area, n.transform.position, Mathf.Lerp(mc.indicatorScaleNear, mc.indicatorScaleFar, k) * appearPulse);
+            marker.SetIcon(n.Icon, Color.white, rc.colonyIndicatorIconScale);
         }
     }
 

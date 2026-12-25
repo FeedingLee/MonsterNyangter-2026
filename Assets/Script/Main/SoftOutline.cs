@@ -10,6 +10,7 @@ public class SoftOutline : BaseMeshEffect
 {
     public Color color = Color.black;
     [Min(0f)] public float distance = 2f;
+    [Range(4, 24)] public int directions = 8;                // 복사하는 방향 수 (작은 글씨는 16이 더 매끈함)
     public bool useGraphicAlpha = true;                      // 글자가 서서히 사라질 때 테두리도 함께
 
     private static readonly List<UIVertex> source = new List<UIVertex>();
@@ -23,23 +24,13 @@ public class SoftOutline : BaseMeshEffect
         vh.GetUIVertexStream(source);
         int count = source.Count;
         result.Clear();
-        if (result.Capacity < count * 9) result.Capacity = count * 9;
+        int copies = Mathf.Max(4, directions);
+        if (result.Capacity < count * (copies + 1)) result.Capacity = count * (copies + 1);
 
-        float d = distance, k = distance * 0.7071f;
-        for (int dir = 0; dir < 8; dir++)
+        for (int dir = 0; dir < copies; dir++)
         {
-            Vector3 offset;
-            switch (dir)
-            {
-                case 0: offset = new Vector3(d, 0f); break;
-                case 1: offset = new Vector3(-d, 0f); break;
-                case 2: offset = new Vector3(0f, d); break;
-                case 3: offset = new Vector3(0f, -d); break;
-                case 4: offset = new Vector3(k, k); break;
-                case 5: offset = new Vector3(k, -k); break;
-                case 6: offset = new Vector3(-k, k); break;
-                default: offset = new Vector3(-k, -k); break;
-            }
+            float turn = dir * Mathf.PI * 2f / copies;
+            Vector3 offset = new Vector3(Mathf.Cos(turn), Mathf.Sin(turn)) * distance;
             for (int i = 0; i < count; i++)
             {
                 UIVertex v = source[i];

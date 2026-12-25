@@ -92,12 +92,30 @@ public class TitleAmbience : MonoBehaviour
         return rt;
     }
 
+    private Vector3 backgroundScale = Vector3.zero;
+
+    // 배경 그림이 화면보다 좁으면 비율을 지켜 키우고 가운데로 옮겨, 좌우 빈 띠가 없게
+    private void FillScreen(Camera cam)
+    {
+        if (!rc.titleFillScreen || !cam.orthographic || background.sprite == null) return;
+        Transform t = background.transform;
+        if (backgroundScale == Vector3.zero) backgroundScale = t.localScale;
+        Vector2 now = background.bounds.size;
+        Vector2 original = new Vector2(now.x * backgroundScale.x / t.localScale.x, now.y * backgroundScale.y / t.localScale.y);
+        Vector3 min = cam.ViewportToWorldPoint(Vector3.zero), max = cam.ViewportToWorldPoint(Vector3.one);   // 픽셀 카메라가 바꾼 실제 화면 크기
+        float k = Mathf.Max(1f, (max.x - min.x) / original.x, (max.y - min.y) / original.y) * rc.titleFillMargin;
+        t.localScale = new Vector3(backgroundScale.x * k, backgroundScale.y * k, backgroundScale.z);
+        Vector3 shift = (min + max) * 0.5f - background.bounds.center;
+        t.position += new Vector3(shift.x, shift.y, 0f);
+    }
+
     // 배경 그림의 화면 영역 계산 → 레터박스, 태양 위치
     private void UpdateLayout()
     {
         Camera cam = Camera.main;
         if (background != null && cam != null)
         {
+            FillScreen(cam);
             Bounds b = background.bounds;
             Vector3 min = cam.WorldToScreenPoint(b.min), max = cam.WorldToScreenPoint(b.max);
             bgRect = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
@@ -108,6 +126,8 @@ public class TitleAmbience : MonoBehaviour
         }
 
         float left = Mathf.Max(0f, bgRect.xMin), right = Mathf.Max(0f, Screen.width - bgRect.xMax);
+        leftBar.gameObject.SetActive(left > 0f);               // 빈 띠가 없으면 가장자리 1픽셀 검은 줄도 남기지 않음
+        rightBar.gameObject.SetActive(right > 0f);
         leftBar.anchoredPosition = Vector2.zero;
         leftBar.sizeDelta = new Vector2(left + 1f, Screen.height);
         rightBar.anchoredPosition = new Vector2(Screen.width - right - 1f, 0f);

@@ -82,7 +82,7 @@ public class MiniBossDirector : MonoBehaviour
 
     // UI
     private Canvas canvas;
-    private readonly List<EdgeMarker> markers = new List<EdgeMarker>();   // 화면 밖 중간보스 방향 표시
+    private readonly EdgeMarkerSet<MiniBoss> markers = new EdgeMarkerSet<MiniBoss>();   // 화면 밖 중간보스 방향 표시 (대상마다 하나)
 
     // 새 판 시작 시 (GameManager.GameStart)
     public static void Begin()
@@ -382,38 +382,31 @@ public class MiniBossDirector : MonoBehaviour
             {
                 if (b == null || !b.IsLive || b.Data.kind == MiniBossConfig.Kind.Wasp)
                     continue;
-                Vector3 vp = cam.WorldToViewportPoint(b.transform.position);
-                if (vp.x >= 0f && vp.x <= 1f && vp.y >= 0f && vp.y <= 1f)
+                if (!EdgeMarker.OffScreen(cam, b.transform.position, markers.Has(b)))
                     continue;                                    // 화면 안이면 숨김
                 targets.Add(b);
             }
-            targets.Sort((p, q) => ((Vector2)p.transform.position - playerPos).sqrMagnitude.CompareTo(((Vector2)q.transform.position - playerPos).sqrMagnitude));
+            float hold = RunConfig.Instance.markerRankHold;
+            targets.Sort((p, q) => (Vector2.Distance(p.transform.position, playerPos) - (markers.Has(p) ? hold : 0f)).CompareTo(Vector2.Distance(q.transform.position, playerPos) - (markers.Has(q) ? hold : 0f)));
         }
 
         int count = Mathf.Min(targets.Count, config.indicatorMax);
         float size = config.indicatorBaseSize;
-        while (markers.Count < count)
-        {
-            // 군락·기지와 같은 모양 (EdgeMarker), 테두리 색만 빨강
-            markers.Add(EdgeMarker.Create("Mini Boss Indicator", canvas.transform, size, RunConfig.Instance.markerMiniBossColor));
-        }
-
+        if (targets.Count > count) targets.RemoveRange(count, targets.Count - count);
+        markers.Keep(targets);
         RectTransform area = (RectTransform)canvas.transform;
-        for (int i = 0; i < markers.Count; i++)
+        for (int i = 0; i < count; i++)
         {
-            bool show = i < count;
-            markers[i].Show(show);
-            if (!show)
-                continue;
-
             MiniBoss b = targets[i];
             // 가까울수록 크게
             float distance = Vector2.Distance(gm.player.transform.position, b.transform.position);
             float k = Mathf.InverseLerp(config.indicatorDistNear, config.indicatorDistFar, distance);
-            Vector2 dir = markers[i].Place(cam, area, b.transform.position, Mathf.Lerp(config.indicatorScaleNear, config.indicatorScaleFar, k));
+            // 군락·기지와 같은 모양 (EdgeMarker), 테두리 색만 빨강
+            EdgeMarker marker = markers.For(b, () => EdgeMarker.Create("Mini Boss Indicator", canvas.transform, size, RunConfig.Instance.markerMiniBossColor));
+            Vector2 dir = marker.Place(cam, area, b.transform.position, Mathf.Lerp(config.indicatorScaleNear, config.indicatorScaleFar, k));
             // 안쪽 그림 = 그 보스 초상화 (보스 쪽을 바라보게), 없으면 해골 아이콘
             bool portrait = b.Data.portrait != null;
-            markers[i].SetIcon(portrait ? b.Data.portrait : config.indicatorIcon, portrait ? b.Data.tint : RunConfig.Instance.parchmentTextColor,
+            marker.SetIcon(portrait ? b.Data.portrait : config.indicatorIcon, portrait ? b.Data.tint : RunConfig.Instance.parchmentTextColor,
                 RunConfig.Instance.markerIconRate, portrait && b.Data.facesRight == (dir.x < 0f), true);
         }
     }

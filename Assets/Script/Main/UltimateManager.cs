@@ -124,7 +124,7 @@ public class UltimateManager : MonoBehaviour
     private Image iconImage;
     private Image overlay;
     private Text labelText;
-    private Outline labelOutline;
+    private SoftOutline labelOutline;
     private GameObject buffAura;     // 가쟈부 / 흔들흔들 버프 오라
     private Image countBox;          // 버튼 안 오른쪽 아래 남은 횟수 칸
     private Text countText;
@@ -528,7 +528,8 @@ public class UltimateManager : MonoBehaviour
         labelText.horizontalOverflow = HorizontalWrapMode.Overflow;
         labelText.verticalOverflow = VerticalWrapMode.Overflow;
         labelText.raycastTarget = false;
-        labelOutline = labelRect.gameObject.AddComponent<Outline>();
+        labelOutline = labelRect.gameObject.AddComponent<SoftOutline>();
+        labelOutline.directions = 16;                        // 대각선 4방향 테두리는 작은 글씨에서 모서리가 깨져 보임
 
         // 남은 횟수: 버튼 안 오른쪽 아래 작은 어두운 칸
         RectTransform boxRect = CreateRect("Count Box", root);
@@ -554,7 +555,7 @@ public class UltimateManager : MonoBehaviour
         rect.sizeDelta = new Vector2(circleSize, circleSize);
         rect.localScale = Vector3.one * buttonScale;
 
-        Sprite shape = buttonSprite != null ? buttonSprite : circleSprite;
+        Sprite shape = buttonSprite != null ? RunUI.Smooth(buttonSprite) : circleSprite;   // 테두리 도트가 깨져 보이지 않게
         background.sprite = shape;
         overlay.sprite = shape;
 
@@ -569,8 +570,8 @@ public class UltimateManager : MonoBehaviour
         labelText.rectTransform.anchoredPosition = labelOffset;
 
         labelOutline.enabled = labelOutlineWidth > 0f;
-        labelOutline.effectColor = labelOutlineColor;
-        labelOutline.effectDistance = new Vector2(labelOutlineWidth, -labelOutlineWidth);
+        labelOutline.color = labelOutlineColor;
+        labelOutline.distance = labelOutlineWidth * 1.25f;   // 예전 대각선 두께(1.41배)에 가깝게
 
         // 남은 횟수: 아이콘과 겹치지 않게 버튼 오른쪽 아래 모서리 바깥쪽에 흰 글자 + 검은 외곽선
         // 남은 횟수: 버튼 안 오른쪽 아래 모서리에 흰 글자 (외곽선 없이)

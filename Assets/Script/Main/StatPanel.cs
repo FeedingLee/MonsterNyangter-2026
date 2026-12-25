@@ -75,6 +75,7 @@ public class StatPanel : MonoBehaviour
         header.rectTransform.pivot = new Vector2(0f, 1f);
         header.rectTransform.anchoredPosition = new Vector2(16f + config.statIconSize + config.statIconGap, -10f);
         RunUI.ApplyPanelFont(header);
+        RunUI.PanelHalo(header);
         Image paw = RunUI.Icon("Header Icon", panel.transform, config.pawSprite, new Vector2(0f, 1f),
             new Vector2(16f + config.statIconSize * 0.5f, -10f - 16f), Vector2.one * config.statIconSize);   // 레퍼런스: 머리글 앞 발바닥
         paw.preserveAspect = true;
@@ -98,7 +99,11 @@ public class StatPanel : MonoBehaviour
 
         slotIcon = RunUI.Icon("Icon", slot.transform, null, new Vector2(0.5f, 0.5f), Vector2.zero, Vector2.one * (config.storageSlotSize * 0.7f));
         slotLabel = RunUI.Label("Label", slot.transform, "", 20, Color.white, TextAnchor.MiddleCenter,
-            new Vector2(0.5f, 0f), new Vector2(0f, -18f), new Vector2(config.storageSlotSize * 2f, 30f), 2f);
+            new Vector2(0.5f, 0f), new Vector2(0f, -18f), new Vector2(config.storageSlotSize * 2f, 30f), 0f);
+        SoftOutline labelEdge = slotLabel.gameObject.AddComponent<SoftOutline>();   // 오른쪽 버튼 글자와 같은 매끈한 테두리
+        labelEdge.directions = 16;
+        labelEdge.distance = 2.4f;
+        RunUI.ApplyPanelFont(slotLabel);                         // 오른쪽 버튼 글자와 같은 글꼴
     }
 
     private void Update()
@@ -165,7 +170,7 @@ public class StatPanel : MonoBehaviour
         float slotScale = Mathf.Max(0.0001f, slot.parent.lossyScale.y);
         Vector3 p = slot.TransformPoint(slot.rect.center);
         slot.position += new Vector3(0f, worldY - p.y, 0f);
-        float size = worldSize / slotScale;
+        float size = Mathf.Round(worldSize / slotScale);
         if (Mathf.Abs(slot.sizeDelta.x - size) > 0.5f)
         {
             slot.sizeDelta = Vector2.one * size;
@@ -197,7 +202,7 @@ public class StatPanel : MonoBehaviour
             slotIcon.color = new Color(0.45f, 0.45f, 0.45f, 1f);
             slotLabel.text = TimeStop.Active ? "정지 중" : TimeStop.CooldownLeft > 0f ? Mathf.CeilToInt(TimeStop.CooldownLeft) + "초" : TimeStop.Blocked ? "봉인 중" : slotLabel.text;
         }
-        slotLabel.color = stored != null ? Color.white : new Color(1f, 1f, 1f, 0.6f);
+        slotLabel.color = stored != null ? Color.white : config.emptySlotTextColor;   // 글자와 테두리를 함께 반투명하게 하면 번져 보여 색만 낮춤
 
         // 비어 있으면 슬롯 틀을 투명하게 (게임 화면을 가리지 않도록)
         Color frame = slotBaseColor;
@@ -236,6 +241,7 @@ public class StatPanel : MonoBehaviour
                 t.supportRichText = true;
                 t.raycastTarget = false;
                 RunUI.ApplyPanelFont(t);
+                RunUI.PanelHalo(t);
                 rowTexts.Add(t);
                 Text v = RunUI.Label("Value", rowsRoot, "", config.statFontSize, config.parchmentTextColor, TextAnchor.UpperRight,
                     new Vector2(0f, 1f), Vector2.zero, new Vector2(width, 30f), 0f);
@@ -243,6 +249,7 @@ public class StatPanel : MonoBehaviour
                 v.supportRichText = true;
                 v.raycastTarget = false;
                 RunUI.ApplyPanelFont(v);
+                RunUI.PanelHalo(v);
                 rowValues.Add(v);
             }
             Sprite sprite = entries[i].Key;

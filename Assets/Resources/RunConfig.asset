@@ -186,6 +186,15 @@ MonoBehaviour:
   markerShadowOffset: {x: 2, y: -4}
   markerSpacing: 1.1
   markerEdgePad: 0.85
+  markerKeepLeft: {x: 0.115, y: 0.49}
+  markerKeepRight: {x: 0.2, y: 0.54}
+  markerSlideTime: 0.08
+  markerSlideSpeed: 1500
+  markerCornerBlend: 8
+  markerOrderHold: 0.4
+  markerHideInset: 0.02
+  markerRankHold: 3
+  markerTopKeep: 0.145
   markerColonyColor: {r: 0.88, g: 0.74, b: 0.45, a: 1}
   markerMiniBossColor: {r: 0.8, g: 0.45, b: 0.39, a: 1}
   markerBaseColor: {r: 0.52, g: 0.7, b: 0.52, a: 1}
@@ -445,6 +454,23 @@ MonoBehaviour:
   sunGlowColor: {r: 1, g: 0.92, b: 0.7, a: 1}
   sunGlowAlpha: 0
   sunShadeAlpha: 0
+  gradeContrast: 8
+  gradeSaturation: 10
+  groundToneAlpha: 0.05
+  groundToneSize: 7
+  groundTonePixels: 4
+  groundDarkColor: {r: 0.12, g: 0.26, b: 0.1, a: 1}
+  groundLightColor: {r: 1, g: 0.96, b: 0.55, a: 1}
+  campEdgeAlpha: 0.14
+  campEdgeWidth: 2.4
+  campFloorBlend: {r: 0.56, g: 0.7, b: 0.36, a: 0.16}
+  playerShadowLayer: ForeGround
+  playerShadowOrder: 5
+  expBarBack: {fileID: 1207175746, guid: e4ba266698031664399c916dd223e2c4, type: 3}
+  expBarFill: {fileID: -1210286383, guid: e4ba266698031664399c916dd223e2c4, type: 3}
+  expBarSlice: 8.75
+  panelTextHalo: {r: 1, g: 0.95, b: 0.85, a: 0.6}
+  panelTextHaloSize: 2
   dayDimMax: 0.12
   cloudCount: 14
   cloudAlpha: 0.22
@@ -500,6 +526,8 @@ MonoBehaviour:
   coinCounterOffset: {x: 118, y: -132}
   questLabelOffset: {x: 245, y: -200}
   tentSprite: {fileID: -1761059572, guid: 8dc629185bf56f9418938a2fd27851eb, type: 3}
+  titleFillScreen: 1
+  titleFillMargin: 1.02
   titleLetterboxColor: {r: 0, g: 0, b: 0, a: 1}
   titleLeafFrames:
   - {fileID: -554568775591600893, guid: a613f00bf7f969244b6c7f0043e9b8de, type: 3}
@@ -804,7 +832,8 @@ MonoBehaviour:
   placeSound: {fileID: 8300000, guid: 0ffb9602471e746c4a188f4ff2b2c39c, type: 3}
   uiPickSound: {fileID: 0}
   skillActivateSound: {fileID: 0}
-  emptySlotAlpha: 0.25
+  emptySlotAlpha: 0.5
+  emptySlotTextColor: {r: 0.82, g: 0.82, b: 0.8, a: 1}
   bombDelay: 3
   bombRadius: 2.5
   bombDamage: 600

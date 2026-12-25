@@ -5,7 +5,7 @@ using UnityEngine;
 // 1) 모으기: 머리를 낮추고 떨며 붉은 불티가 몸으로 빨려 들고 주변이 어두워짐
 // 2) 폭발: 귀를 세우고 외치며 붉은 충격 고리·땅 터짐·양옆 불기둥. 그대로 잠깐 버틴 뒤 포효 패턴으로 이어짐
 // 3) 2페이즈 내내: 몸이 붉게 달아올라 일렁이고, 불티가 피어오르고, 입에서 뜨거운 김이 나옴
-// 피해·판정·무적은 없음. 연출 중에도 보스는 그대로 맞음
+// 플레이어에게 주는 피해는 없음. 1)~2) 동안 보스는 피해를 받지 않음 (사용자 지시, BossPattern.Invincible)
 public class BossEnrageFx : MonoBehaviour
 {
     [Header("1. 분노 모으기")]
@@ -47,6 +47,8 @@ public class BossEnrageFx : MonoBehaviour
     private SpriteRenderer dim;
     private float glow, dimAlpha, emberClock, breathClock, pulseClock;
     private bool gathering;
+    private int playStamp = -10;
+    public bool Playing => boss != null && boss.isBossLive && Time.frameCount - playStamp <= 1;   // 광폭화 동작 중 (매 프레임 갱신이라 중간에 끊겨도 무적이 남지 않음)
 
     public bool Raging { get; private set; }               // 확인용: 폭발한 뒤 2페이즈 모습이 켜져 있음
     public float Glow => glow;                             // 확인용: 지금 빛 세기
@@ -74,6 +76,7 @@ public class BossEnrageFx : MonoBehaviour
         bool right = false;
         while (t < gatherTime && boss.isBossLive)
         {
+            playStamp = Time.frameCount;
             float dt = TimeStop.Boss.deltaTime;
             t += dt; ember += dt; dust += dt; shake += dt;
             float k = Mathf.Clamp01(t / gatherTime);
@@ -103,6 +106,7 @@ public class BossEnrageFx : MonoBehaviour
         bool second = false;
         while (t < burstHoldTime && boss.isBossLive)
         {
+            playStamp = Time.frameCount;
             boss.ShowPose(5f);                             // 귀를 세우고 외치는 자세
             using (new TimeStop.FxScope(TimeStop.Boss))
             {
@@ -154,6 +158,7 @@ public class BossEnrageFx : MonoBehaviour
     private void ApplyHeat()
     {
         float a = boss.auraColor.a * Mathf.Clamp01(glow / Mathf.Max(0.01f, glowMax));
+        if (boss.Airborne) a = 0f;                         // 뛰어오른 동안에는 땅에 없음
         if (a <= 0.001f) { if (heat != null) heat.enabled = false; return; }
         if (heat == null) heat = SpriteFx.RageHeat(boss.Body);
         heat.enabled = true;

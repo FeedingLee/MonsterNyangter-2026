@@ -15,6 +15,25 @@ public class HUD : MonoBehaviour
     {
         myText = GetComponent<Text>();
         mySlider = GetComponent<Slider>();
+        if (type == InfoType.Exp) SkinExpBar();
+    }
+
+    // 경험치 바를 다른 UI와 같은 금테 막대 그림으로 (그림이 없으면 예전 그대로)
+    private void SkinExpBar()
+    {
+        RunConfig rc = RunConfig.Instance;
+        if (rc == null || mySlider == null || rc.expBarBack == null || rc.expBarFill == null) return;
+        Transform back = transform.Find("Background");
+        Skin(back != null ? back.GetComponent<Image>() : null, rc.expBarBack, rc.expBarSlice);
+        Skin(mySlider.fillRect != null ? mySlider.fillRect.GetComponent<Image>() : null, rc.expBarFill, rc.expBarSlice);
+    }
+
+    private static void Skin(Image image, Sprite sprite, float slice)
+    {
+        if (image == null) return;
+        image.sprite = sprite;
+        image.type = Image.Type.Sliced;
+        image.pixelsPerUnitMultiplier = slice * image.canvas.referencePixelsPerUnit / sprite.pixelsPerUnit;   // 막대가 얇아도 테두리가 찌그러지지 않게
     }
 
     private void LateUpdate() 

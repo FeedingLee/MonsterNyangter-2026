@@ -6,7 +6,7 @@ public class BossReposition : MonoBehaviour
     [Header("#BossReposion")]
     public float fallingWaitTime;       // 낙하하기 전 대기 시간
     public float fallingDistance;       // 이 이상 플레이어와 멀어지면 낙하 시작
-    public float fallingSpeed;          // 낙하 속도
+    public float fallingSpeed;          // 사용 안 함 (landFallTime으로 정함)
     public Transform targetTransform;   // 플레이어 트랜스폼
     public bool isBossMove;             // 보스 이동 관련 bool 변수
     public bool IsBossFalling;          // 보스 순간이동 관련 bool 변수 
@@ -37,6 +37,16 @@ public class BossReposition : MonoBehaviour
         time = Mathf.Min(time, WaitReposition - afterDashGrace);
     }
 
+    [Header("도약·착지 동작 (그림을 늘이지 않고 자세와 높이만 바꿈)")]
+    [Min(0f)] public float jumpCrouchTime = 0.45f;   // 뛰기 전 머리를 낮추고 웅크리는 시간
+    [Min(0f)] public float jumpCrouchDrop = 0.35f;   // 웅크릴 때 몸이 내려가는 거리 (그림만)
+    [Min(0.05f)] public float jumpRiseTime = 0.55f;  // 솟구쳐 화면 밖으로 나가기까지
+    [Range(0.5f, 3f)] public float jumpRiseCurve = 1.6f; // 솟구치는 모양 (1 = 일정한 속도, 클수록 무겁게 떠서 점점 빨라짐)
+    [Min(1f)] public float jumpHeight = 18f;         // 최소 높이 (화면 위쪽 끝이 더 멀면 거기까지)
+    [Min(0.05f)] public float landFallTime = 0.6f;   // 내려오는 시간 (떨어질수록 빨라짐)
+    [Range(0f, 1f)] public float jumpShadowShrink = 0.35f; // 가장 높이 떴을 때 뛰어오른 자리의 그림자 크기
+    [Min(0f)] public float landHoldTime = 0.35f;     // 착지한 뒤 웅크린 채 버티는 시간 (착지 뒤 정지 0.5초 안)
+
     [Header("# Landing Firing")]        // 착지 전방향 발사 관련 변수
     public int LBulletCount;            // 발사 갯수 20
     public float LBossBulletDamage;     // 발사 데미지
@@ -64,15 +74,23 @@ public class BossReposition : MonoBehaviour
         // 낙하가 시작되면 쿨타임이나 공격 상태와 관계없이 선정된 위치까지 반드시 내려감
         if (isDescending)
         {
-            Vector2 nextPos = Vector2.MoveTowards(bossRigid.position, landingPos, fallingSpeed * TimeStop.Boss.fixedDeltaTime);
-            bossRigid.MovePosition(nextPos);
+            // 떨어질수록 빨라지게
+            fallClock += TimeStop.Boss.fixedDeltaTime;
+            float k = Mathf.Clamp01(fallClock / landFallTime);
+            bossRigid.MovePosition(landingPos + Vector2.up * (fallHeight * (1f - k * k)));
 
-            if (nextPos == landingPos)
+            if (k >= 1f)
             {
                 Land();
             }
             return;
         }
+
+        // 공격 시작: 예전에는 거리 재배치로 착지한 뒤에만 시작해, 보스가 플레이어 가까이(fallingDistance 안)에 나오면
+        // 멀어질 때까지 패턴도 숨고르기도 돌지 않았음. 멀리 나왔으면 아래에서 먼저 도약하고 착지한 뒤 시작
+        if (!bossPattern.AttackRunning && bossPattern.isBossLive && isBossMove && !IsBossFalling
+            && (time < WaitReposition || Vector2.Distance(bossPattern.TargetPosition, bossTransform.position) <= fallingDistance))
+            bossPattern.StartAttack();
 
         // Reposition 쿨타임 계산
         time += TimeStop.Boss.deltaTime;
@@ -103,23 +121,70 @@ public class BossReposition : MonoBehaviour
         }
     }
 
+    private float fallClock, fallHeight;
+
+    // 내려오는 동안 매 프레임 뛰는 그림 유지
+    private void Update()
+    {
+        if (isDescending) bossPattern.AirPose(landingPos, 0f);
+    }
+
+    // 화면 위쪽 끝을 완전히 벗어나는 높이
+    private float SkyHeight(Vector2 ground)
+    {
+        return Mathf.Max(jumpHeight, SynergyAwakening.ScreenRect().yMax - ground.y + 5f);
+    }
+
     private bool skipLandingRocks;   // 이번 착지에 돌 사방 발사를 생략 (중앙 회전 불길 점프)
 
     private IEnumerator StartBossReposition(bool fromPattern = false, Vector2? fixedTarget = null)
     {
-        // 점프 사운드 재생
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
-        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst(bossPattern.Feet, 8f, true);   // 뛰어오르는 자리 땅 튀김 (크게)
-
-        // 하강중에는 충돌 판정을 줄임
-        gameObject.GetComponent<CapsuleCollider2D>().size = new Vector2(1.2f, 1.2f);
-
         // 보스 공격 패턴 중지
         if (!fromPattern) bossPattern.StopAttack();
 
         // 보스 이동 제한
         isBossMove = false;
+
+        // 1) 웅크림: 머리를 낮추고 몸을 내리며 힘을 모음 (이동안은 평소처럼 맞음)
+        float t = 0f;
+        bool dusted = false;
+        while (t < jumpCrouchTime && bossPattern.isBossLive)
+        {
+            float k = t / jumpCrouchTime;
+            bossPattern.ShowPose(0f);
+            bossPattern.LeanTo(Vector2.down * jumpCrouchDrop * Mathf.SmoothStep(0f, 1f, k * 1.5f));
+            if (!dusted && k > 0.45f)
+            {
+                dusted = true;
+                using (new TimeStop.FxScope(TimeStop.Boss)) { SpriteFx.BossStepDust(bossPattern.Foot(false), 1.5f, false); SpriteFx.BossStepDust(bossPattern.Foot(true), 1.5f, true); }
+            }
+            t += TimeStop.Boss.deltaTime;
+            yield return null;
+        }
+        if (!bossPattern.isBossLive) { isBossMove = true; landingComplete = true; yield break; }
+
+        // 2) 솟구침: 땅을 박차고 화면 위로. 뛰어오른 자리에 남은 그림자가 작아짐
         IsBossFalling = true;
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Jump);
+        using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.GroundBurst(bossPattern.Feet, 8f, true);   // 뛰어오르는 자리 땅 튀김 (크게)
+        CameraShake.Play(0.12f, 0.2f);
+        CapsuleCollider2D capsule = gameObject.GetComponent<CapsuleCollider2D>();
+        capsule.size = new Vector2(1.2f, 1.2f);              // 하강중에는 충돌 판정을 줄임
+        capsule.enabled = false;                             // 땅을 떠난 뒤에는 닿지 않음 (예전에는 이 순간 바로 하늘로 옮겨져 있었음)
+        Vector3 takeoff = bossTransform.position;
+        float sky = SkyHeight(takeoff);
+        t = 0f;
+        while (t < jumpRiseTime && bossPattern.isBossLive)
+        {
+            t += TimeStop.Boss.deltaTime;
+            float k = Mathf.Clamp01(t / jumpRiseTime);
+            bossTransform.position = takeoff + Vector3.up * (sky * Mathf.Pow(k, jumpRiseCurve));
+            bossPattern.AirPose(takeoff, Mathf.Lerp(1f, jumpShadowShrink, k));
+            yield return null;
+        }
+        bossTransform.position = takeoff;
+        if (!bossPattern.isBossLive) { IsBossFalling = false; landingComplete = true; yield break; }   // 뛰는 중에 쓰러짐: 뛰어오른 자리에 남음
+        capsule.enabled = true;
 
         // Player와 Boss 의 방향벡터 계산
         Vector3 targetPosition = fixedTarget.HasValue ? (Vector3)fixedTarget.Value : (Vector3)bossPattern.TargetPosition;
@@ -162,8 +227,10 @@ public class BossReposition : MonoBehaviour
         // 그림자 추적 종료 후 0.5초 뒤 하강 시작
         yield return TimeStop.Boss.Wait(0.5f);
 
-        // Boss 위치 그림자 위로 설정
-        bossTransform.position = (Vector3)landingPos + new Vector3(0, 50, 0);
+        // Boss 위치 그림자 위로 설정 (화면 위쪽 바깥)
+        fallHeight = SkyHeight(landingPos);
+        fallClock = 0f;
+        bossTransform.position = (Vector3)landingPos + new Vector3(0, fallHeight, 0);
 
         // 하강 중에는 플레이어나 벽에 막히지 않도록 충돌을 끄고 그림자 위치를 목표로 고정
         // landingPos는 그림자와 바닥 예고를 옮길 때 이미 안전한 착지 지점으로 고정함
@@ -197,8 +264,18 @@ public class BossReposition : MonoBehaviour
 
     private IEnumerator WaitAnim(float waitTime)
     {
-        // 착지 애니메이션이 재생중인 동안 대기
-        yield return TimeStop.Boss.Wait(waitTime);
+        // 착지 애니메이션이 재생중인 동안 대기. 앞부분은 웅크린 채 충격을 버티다 일어섬
+        float t = 0f;
+        while (t < waitTime)
+        {
+            if (t < landHoldTime && bossPattern.isBossLive)
+            {
+                bossPattern.ShowPose(0f);
+                bossPattern.LeanTo(Vector2.down * jumpCrouchDrop * (1f - t / landHoldTime));
+            }
+            t += TimeStop.Boss.deltaTime;
+            yield return null;
+        }
 
         // 보스 이동 제한 해제
         isBossMove = true;

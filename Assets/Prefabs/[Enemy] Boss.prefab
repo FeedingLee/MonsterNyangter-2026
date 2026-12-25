@@ -219,9 +219,8 @@ MonoBehaviour:
   BossDashDelay: 4
   dashTime: 2.3
   dashWarnWidth: 3
-  dashWarnHead: {x: 0, y: -1.4}
-  dashWarnBlend: 6
-  dashWarnGap: 0.3
+  warnBodyHalf: {x: 2.6, y: 3.8}
+  warnBodyGap: 0.1
   footDrop: 3.2
   footSpread: 2.1
   bossMass: 100000
@@ -247,6 +246,7 @@ MonoBehaviour:
   enrageBreatherMaxTime: 4
   enrageBreatherBreakDamage: 150
   enragePhaseRatio: 0.5
+  enrageMoveMul: 0.7
   cycleSideCount: 2
   cycleMidCountMin: 1
   cycleMidCountMax: 2
@@ -324,6 +324,14 @@ MonoBehaviour:
   landingMarkColor: {r: 1, g: 0.28, b: 0.2, a: 0.9}
   landingMarkPulse: 0.7
   landingFeetDrop: 2.5
+  jumpCrouchTime: 0.45
+  jumpCrouchDrop: 0.35
+  jumpRiseTime: 0.55
+  jumpRiseCurve: 1.6
+  jumpHeight: 18
+  landFallTime: 0.6
+  jumpShadowShrink: 0.35
+  landHoldTime: 0.35
   bossPattern: {fileID: 0}
   LBulletCount: 30
   LBossBulletDamage: 15

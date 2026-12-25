@@ -153,6 +153,7 @@ public class HitFeedback : MonoBehaviour
     {
         if (target == null || instance == null || !instance.idles.TryGetValue(target, out Idle idle)) return;
         idle.amount = Vector2.zero;
+        idle.rect = new Vector4(0f, 0f, 1f, 1f);          // 영역도 되돌림: 몸빛·위치 이동 때문에 값이 남아 있으면, 다음 그림이 옛 영역 밖이라 몸 전체가 잘려 안 보임
         instance.Release(target, idle);
     }
 

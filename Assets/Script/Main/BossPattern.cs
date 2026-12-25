@@ -28,9 +28,8 @@ public class BossPattern : MonoBehaviour
     public float BossDashDelay;              // 보스 돌진 대기 시간
     [Min(0.1f)] public float dashTime = 2.3f;  // 돌진 최대 시간 (예고 화살표 길이 = 속도 x 시간). 속도 30% 올리며 거리는 그대로 두려고 3 → 2.3
     [Min(0.1f)] public float dashWarnWidth = 3f; // 돌진 예고 화살표 크기 (월드, 몸 판정 폭)
-    public Vector2 dashWarnHead = new Vector2(0f, -1.4f);   // 돌진 화살표가 나오는 머리 위치 (보스 중심 기준. 돌진·광폭 연속 돌진 공용)
-    [Min(0.1f)] public float dashWarnBlend = 6f;            // 머리에서 나온 화살표가 실제 돌진 경로와 합쳐지는 거리 (월드)
-    [Min(0f)] public float dashWarnGap = 0.3f;              // 첫 화살표를 머리에서 띄우는 거리 (월드)
+    public Vector2 warnBodyHalf = new Vector2(2.6f, 3.8f);  // 예고 화살표가 비켜 갈 보스 몸 크기의 절반 (가로, 세로. 돌진·광폭 돌진·레이저·회전 불길 공용)
+    [Min(0f)] public float warnBodyGap = 0.1f;              // 몸 가장자리와 첫 화살표 사이 간격 (월드)
     [Header("# 발 위치 (발밑 먼지·땅 튀김·착지 불꽃을 두는 자리)")]
     [Min(0f)] public float footDrop = 3.2f;                 // 몸 가운데에서 발끝까지 거리 (월드). 2.5는 주둥이 높이라 이펙트가 얼굴을 가림
     [Min(0f)] public float footSpread = 2.1f;               // 몸 가운데에서 양발까지 가로 거리 (월드)
@@ -63,6 +62,7 @@ public class BossPattern : MonoBehaviour
     [Min(0f)] public float enrageBreatherMaxTime = 4f; // 2페이즈 숨고르기 최대 시간
     [Min(0f)] public float enrageBreatherBreakDamage = 150f; // 2페이즈 숨고르기 종료 피해
     [Range(0f, 1f)] public float enragePhaseRatio = 0.5f; // 광폭화 진입 체력 비율
+    [Range(0.1f, 2f)] public float enrageMoveMul = 0.7f; // 체력 절반 아래에서 걷는 속도 배율 (예전 0.5)
     [Min(0)] public int cycleSideCount = 2; // 견제 패턴 횟수
     [Min(0)] public int cycleMidCountMin = 1; // 중간급 최소 횟수
     [Min(0)] public int cycleMidCountMax = 2; // 중간급 최대 횟수
@@ -136,12 +136,15 @@ public class BossPattern : MonoBehaviour
     private readonly System.Collections.Generic.List<IBossPattern> patterns = new System.Collections.Generic.List<IBossPattern>();
     public int Phase => phase;
     public bool Breathing => breathing;
+    private BossEnrageFx enrageFx;
+    public bool Invincible => enrageFx != null && enrageFx.Playing;   // 광폭화 동작(모으기~폭발) 동안만 피해를 받지 않음
     public SpriteRenderer Body => spriter;                 // 보스 그림 (바닥 이펙트 앞뒤 정렬 기준)
     public float FeetY => transform.position.y - 2.5f;     // 발 높이 (이펙트가 이보다 위에 있으면 보스 뒤)
     public System.Collections.Generic.IReadOnlyList<IBossPattern> Patterns => patterns;
 
     private void Awake()
     {
+        enrageFx = GetComponent<BossEnrageFx>();
         coll = GetComponent<Collider2D>();
         anim = GetComponent<Animator>();
         spriter = GetComponent<SpriteRenderer>();
@@ -205,6 +208,7 @@ public class BossPattern : MonoBehaviour
 
     private void OnDisable()
     {
+        repeatActionCoroutine = null;                        // 꺼지면 코루틴도 멈추므로 다시 켜졌을 때 새로 시작
         ClearHazards(false);
         if (slamShadow != null) slamShadow.enabled = false;
         if (spriter != null) HitFeedback.SetOffset(spriter, Vector2.zero);
@@ -576,6 +580,20 @@ public class BossPattern : MonoBehaviour
 
         Vector2 offset = lean;
         bool shadowOn = false;
+        if (Airborne && fxArt != null && fxArt.slamFrame != null)
+        {
+            // 도약·낙하: 뛰는 그림으로 고정하고 그림자는 뛰어오른 자리에 남음 (착지 자리에는 따로 그림자가 있음)
+            spriter.sprite = fxArt.slamFrame;
+            posing = true; poseValue = 0f;                   // 착지 뒤에는 머리를 낮춘 그림부터 이어감
+            if (airShadow > 0f)
+            {
+                float px = transform.lossyScale.y / fxArt.slamFrame.pixelsPerUnit;
+                shadowOn = true;
+                PlaceSlamShadow(px, airShadow);
+                slamShadow.transform.position = airGround + new Vector3(slamShadowOffset.x * px, slamShadowOffset.y * px, 0f);
+                slamShadow.color = new Color(1f, 1f, 1f, airShadow);
+            }
+        }
         Sprite first = fxArt != null && fxArt.dashReadyFrames != null && fxArt.dashReadyFrames.Length > 0 ? fxArt.dashReadyFrames[0] : null;
         if (slamming && fxArt != null && fxArt.slamFrame != null && first != null)
         {
@@ -609,6 +627,19 @@ public class BossPattern : MonoBehaviour
         HitFeedback.SetOffset(spriter, offset);
     }
 
+    private int airStamp = -10;
+    private Vector3 airGround;
+    private float airShadow;
+    public bool Airborne => Time.frameCount - airStamp <= 1;
+
+    // 도약·낙하 중 자세. 매 프레임 알려 줌. ground: 뛰어오른 자리, shadow: 그 자리에 남는 그림자 크기 (0이면 없음)
+    public void AirPose(Vector3 ground, float shadow)
+    {
+        airStamp = Time.frameCount;
+        airGround = ground;
+        airShadow = shadow;
+    }
+
     private BossReposition reposition;
     private bool SlamCrouching => slamming && slamClock <= slamAirTime + slamCrouchTime && slamClock > slamAirTime;
 
@@ -623,6 +654,7 @@ public class BossPattern : MonoBehaviour
             slamShadow.sharedMaterial = spriter.sharedMaterial;
         }
         slamShadow.sprite = fxArt.shadowSprite;
+        slamShadow.color = Color.white;
         slamShadow.sortingLayerID = spriter.sortingLayerID;
         slamShadow.sortingOrder = spriter.sortingOrder - 1;
         slamShadow.transform.position = transform.position + new Vector3(slamShadowOffset.x * px, slamShadowOffset.y * px, 0f);
@@ -760,7 +792,7 @@ public class BossPattern : MonoBehaviour
         IsBossDashing = true; isBossAttacking = true; anim.SetBool("isBossDashReady", true); AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_DashYelling); using (new TimeStop.FxScope(TimeStop.Boss)) SpriteFx.BossWarning(transform, BossDashDelay);
         // 예고: 케스킹 돌진과 같은 화살표 줄이 예고 동안 플레이어 쪽을 따라감 (돌진 방향은 예고가 끝날 때 정함)
         BossWarnLine warn = BossWarnLine.Create(BossRigid.position, Vector2.right, DashSpeed * dashTime, dashWarnWidth, BossDashDelay, spriter);
-        warn.FromHead(dashWarnHead, dashWarnBlend, dashWarnGap);
+        warn.AvoidBody(transform, warnBodyHalf, warnBodyGap);
         float t = 0f, dust = dashReadyDustInterval * 0.5f;
         int foot = 0;
         while (t < BossDashDelay && isBossLive)
@@ -851,6 +883,7 @@ public class BossPattern : MonoBehaviour
         try { yield return StartCoroutine(run); }
         finally { RunningCount = Mathf.Max(0, RunningCount - 1); isBossAttacking = false; }
     }
+    public bool AttackRunning => repeatActionCoroutine != null;   // 패턴 사이클이 돌고 있는지
     public void StartAttack()
     {
         if (repeatActionCoroutine == null) // 이미 실행 중인 경우 중복 실행 방지
@@ -1055,6 +1088,12 @@ public class BossPattern : MonoBehaviour
     {
         if (!isBossLive)
             return;
+        if (Invincible)
+        {
+            TimeStop.NotStored();
+            DamageNumber.Notice(spriter, "무적");
+            return;
+        }
         TimeStop.NotStored();                                // 시간 정지 중에도 움직이므로 바로 입음
 
         {
@@ -1079,8 +1118,8 @@ public class BossPattern : MonoBehaviour
                     isBossTired = true;
                     anim.SetBool("isBossTired", true);
 
-                    // 이동속도 반으로 감소
-                    BossSpeed /= 2f;
+                    // 이동속도 감소 (지친 걸음)
+                    BossSpeed *= enrageMoveMul;
 
                     // 광폭화
                     gameObject.GetComponent<BossBerserkMode>().Init();

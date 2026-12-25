@@ -72,7 +72,7 @@ public class BossRushPattern : MonoBehaviour, IBossPattern
             anim.SetBool("isBossDash", false);
             anim.SetBool("isBossDashReady", true);
             BossWarnLine warn = BossWarnLine.Create(rb.position, dir, rushDistance, width, pause + lockWait, sprite);
-            warn.FromHead(boss.dashWarnHead, boss.dashWarnBlend, boss.dashWarnGap);
+            warn.AvoidBody(boss.transform, boss.warnBodyHalf, boss.warnBodyGap);
             float wt = 0f;
             do
             {

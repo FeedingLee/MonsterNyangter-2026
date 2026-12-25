@@ -89,7 +89,7 @@ public class BossSpinFlamePattern : MonoBehaviour, IBossPattern
         for (int i = 0; i < spinArmCount; i++)
         {
             float a = i * step * Mathf.Deg2Rad;
-            BossWarnLine.Create(center, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), beamLength, spinBeamWidth, spinPrepTime, body);
+            BossWarnLine.Create(center, new Vector2(Mathf.Cos(a), Mathf.Sin(a)), beamLength, spinBeamWidth, spinPrepTime, body).AvoidBody(boss.transform, boss.warnBodyHalf, boss.warnBodyGap);
         }
         t = 0f;
         boss.SlamAt(spinPrepTime, spinSlamHeight, () => SlamHit(boss));   // 불길이 켜지는 순간에 맞춰 땅을 찍음

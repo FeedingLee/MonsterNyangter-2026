@@ -948,6 +948,7 @@ public static class MorningChoice
         {
             image.sprite = sprite;
             image.type = sprite.border != Vector4.zero ? Image.Type.Sliced : Image.Type.Simple;
+            if (GimmickCatalog.Instance != null && sprite == GimmickCatalog.Instance.divider) image.rectTransform.sizeDelta = new Vector2(size.x, size.x * sprite.rect.height / sprite.rect.width);   // 구분선은 눌리지 않게 그림 비율대로
             image.pixelsPerUnitMultiplier = GimmickCatalog.Instance != null ? GimmickCatalog.Instance.pixelScale : 1f;
         }
         else

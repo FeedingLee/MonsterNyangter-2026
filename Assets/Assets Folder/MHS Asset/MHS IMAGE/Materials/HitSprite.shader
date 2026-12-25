@@ -67,7 +67,9 @@ Shader "MonNyang/Hit Sprite"
                 float body = smoothstep(0.3, 0.6, n.y) * (1 - smoothstep(0.78, 1, n.y));
                 n.x = 0.5 + (n.x - 0.5) / (1 + _Breath.x * body);
                 n.y -= _Breath.y * body;
-                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, _BreathRect.xy + saturate(n) * size);
+                // 숨쉬지 않을 때는 영역으로 자르지 않음 (영역 값이 다른 그림의 것이면 몸 전체가 사라짐)
+                float2 uv = _Breath.x != 0 || _Breath.y != 0 ? _BreathRect.xy + saturate(n) * size : i.uv;
+                half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv);
                 c.rgb = lerp(c.rgb, 1, _Solid);                                      // 단색 실루엣 (그림 색 대신 SpriteRenderer.color)
                 c *= i.color;
                 // 달아오른 몸: 다른 색을 죽여 붉게 물들이고, 밝은 곳(비늘 가장자리·이빨)일수록 빛을 더함. 반투명 바닥 그림자는 제외

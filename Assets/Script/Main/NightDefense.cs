@@ -553,6 +553,7 @@ public class NightDefense : MonoBehaviour
         title.rectTransform.anchoredPosition = new Vector2(left, -pad);
         title.raycastTarget = false;
         RunUI.ApplyPanelFont(title);
+        RunUI.PanelHalo(title);
 
         // 현재 체력 글자: 게이지 밖(제목 아래 오른쪽)에 외곽선 없이 → 게이지 위 외곽선 깨짐 없음
         barLabel = RunUI.Label("Label", barRoot.transform, "", config.baseHpFontSize, config.parchmentTextColor, TextAnchor.LowerRight,
@@ -561,6 +562,7 @@ public class NightDefense : MonoBehaviour
         barLabel.rectTransform.anchoredPosition = new Vector2(-pad, -pad - topH * 0.5f);
         barLabel.raycastTarget = false;
         RunUI.ApplyPanelFont(barLabel);
+        RunUI.PanelHalo(barLabel);
 
         RectTransform barArea = RunUI.Rect("Bar", barRoot.transform, new Vector2(0.5f, 0f), new Vector2(0f, pad + barH * 0.5f), new Vector2(barWidth, barH));
         Vector2 barSize = new Vector2(barWidth, barH);
@@ -657,7 +659,7 @@ public class NightDefense : MonoBehaviour
     private void UpdateBaseArrow(DayNightCycle dn)
     {
         Camera cam = Camera.main;
-        bool show = dn != null && cam != null && Time.timeScale > 0f && EdgeMarker.OffScreen(cam, dn.MapCenter);
+        bool show = dn != null && cam != null && Time.timeScale > 0f && EdgeMarker.OffScreen(cam, dn.MapCenter, baseMarker.gameObject.activeSelf);
         if (show) baseMarker.Place(cam, canvasRect, dn.MapCenter, 1f);
         baseMarker.Show(show);
     }

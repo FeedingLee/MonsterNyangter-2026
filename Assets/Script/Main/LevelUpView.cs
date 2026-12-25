@@ -130,9 +130,8 @@ public class LevelUpView : MonoBehaviour
         BuildSlotBox("Gimmicks", p, cat.gimmickBoxPosition, cat.badgeGimmick, cat.gimmickColumns, cat.gimmickSlotCount, cat.gimmickSlotSize, cat.gimmickSlotGap, gimmickSlots);
 
         // 구분선
-        float dividerY = cat.gimmickBoxPosition.y - BoxHeight(cat.gimmickSlotCount, cat.gimmickColumns, cat.gimmickSlotSize, cat.gimmickSlotGap) * 0.5f - 18f;
-        Image line = Icon("Divider", p, cat.divider, new Vector2(0f, dividerY), new Vector2(cat.panelSize.x * 0.82f, 20f));
-        line.preserveAspect = false;
+        float dividerY = cat.gimmickBoxPosition.y - BoxHeight(cat.gimmickSlotCount, cat.gimmickColumns, cat.gimmickSlotSize, cat.gimmickSlotGap) * 0.5f - 20f;
+        Icon("Divider", p, cat.divider, new Vector2(0f, dividerY), cat.dividerSize);
 
         // 카드 3장
         for (int i = 0; i < cards.Length; i++)
@@ -173,7 +172,8 @@ public class LevelUpView : MonoBehaviour
         float badgeW = 78f;
         float gridW = columns * slot.x + (columns - 1) * gap.x;
         Vector2 size = new Vector2(24f + badgeW + 20f + gridW + 24f, BoxHeight(count, columns, slot, gap));
-        Image box = Frame(name, parent, cat.box, center, size, new Color(0.96f, 0.9f, 0.8f, 1f));
+        Image box = Frame(name, parent, RunUI.Sliced(cat.box, cat.slotBorder), center, size, new Color(0.96f, 0.9f, 0.8f, 1f));
+        if (cat.box != null) box.color = cat.boxTint;
 
         Image b = Icon("Badge", box.transform, badge, new Vector2(-size.x * 0.5f + 24f + badgeW * 0.5f, 0f), new Vector2(badgeW, Mathf.Min(size.y - 36f, badgeW * 1.6f)));
         b.preserveAspect = true;
@@ -185,10 +185,14 @@ public class LevelUpView : MonoBehaviour
             int r = i / columns, c = i % columns;
             Vector2 pos = new Vector2(left + c * (slot.x + gap.x), topY - r * (slot.y + gap.y));
             SlotView v = new SlotView();
-            v.frame = Frame("Slot " + i, box.transform, cat.slot, pos, slot, new Color(0.9f, 0.82f, 0.7f, 1f));
-            v.icon = Icon("Icon", v.frame.transform, null, new Vector2(0f, slot.y * 0.04f), slot * 0.72f);
-            Image tag = Frame("Tag", v.frame.transform, cat.levelTag, new Vector2(0f, -slot.y * 0.5f - 4f), new Vector2(slot.x * 0.86f, 28f), new Color(0.6f, 0.42f, 0.28f, 1f));
-            v.label = Label("Level", tag.transform, "", cat.slotLevelFontSize, cat.textLight, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(slot.x, 28f), true);
+            v.frame = Frame("Slot " + i, box.transform, RunUI.Sliced(cat.slot, cat.slotBorder), pos, slot, new Color(0.9f, 0.82f, 0.7f, 1f));
+            v.icon = Icon("Icon", v.frame.transform, null, new Vector2(0f, slot.y * 0.04f), slot * cat.slotIconFill);
+            Image tag = Frame("Tag", v.frame.transform, cat.levelTag, new Vector2(0f, -slot.y * 0.5f - 4f), new Vector2(slot.x, cat.slotLevelHeight), new Color(0.6f, 0.42f, 0.28f, 1f));
+            if (cat.levelTag != null) { tag.color = cat.slotLevelTint; tag.pixelsPerUnitMultiplier = cat.pixelScale * 1.4f; }   // 낮은 판에 맞게 테두리를 얇게
+            v.label = Label("Level", tag.transform, "", cat.slotLevelFontSize, cat.slotLevelColor, TextAnchor.MiddleCenter, Vector2.zero, new Vector2(slot.x, cat.slotLevelHeight), false);
+            RunUI.ApplyPanelFont(v.label);                       // 작은 숫자는 굵고 또렷한 글꼴
+            SoftOutline edge = v.label.gameObject.AddComponent<SoftOutline>();
+            edge.directions = 16; edge.distance = 1.6f; edge.color = new Color(0.12f, 0.06f, 0.03f, 1f);
             list.Add(v);
         }
     }
@@ -391,6 +395,7 @@ public class LevelUpView : MonoBehaviour
         v.icon.sprite = icon;
         v.icon.enabled = icon != null;
         v.label.text = label;
+        v.label.color = label == "MAX" || label == "완성" ? cat.slotLevelMaxColor : cat.slotLevelColor;
         v.label.transform.parent.gameObject.SetActive(icon != null);
         v.frame.color = icon != null ? Color.white : cat.emptySlotTint;
     }

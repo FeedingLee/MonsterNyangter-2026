@@ -42,7 +42,7 @@ public class DodgeCooldownUI : MonoBehaviour
     private Image fill;
     private Image iconImage;
     private Text labelText;
-    private Outline labelOutline;
+    private SoftOutline labelOutline;
     private Sprite circleSprite;
 
     private void Awake()
@@ -132,7 +132,8 @@ public class DodgeCooldownUI : MonoBehaviour
         labelText.horizontalOverflow = HorizontalWrapMode.Overflow;
         labelText.verticalOverflow = VerticalWrapMode.Overflow;
         labelText.raycastTarget = false;
-        labelOutline = labelRect.gameObject.AddComponent<Outline>();
+        labelOutline = labelRect.gameObject.AddComponent<SoftOutline>();
+        labelOutline.directions = 16;                        // 대각선 4방향 테두리는 작은 글씨에서 모서리가 깨져 보임
     }
 
     private void ApplySettings()
@@ -144,7 +145,7 @@ public class DodgeCooldownUI : MonoBehaviour
         rect.sizeDelta = new Vector2(circleSize, circleSize);
         rect.localScale = Vector3.one * buttonScale;
 
-        Sprite shape = buttonSprite != null ? buttonSprite : circleSprite;
+        Sprite shape = buttonSprite != null ? RunUI.Smooth(buttonSprite) : circleSprite;   // 테두리 도트가 깨져 보이지 않게
         background.sprite = shape;
         fill.sprite = shape;
 
@@ -168,8 +169,8 @@ public class DodgeCooldownUI : MonoBehaviour
         labelText.rectTransform.anchoredPosition = labelOffset;
 
         labelOutline.enabled = labelOutlineWidth > 0f;
-        labelOutline.effectColor = labelOutlineColor;
-        labelOutline.effectDistance = new Vector2(labelOutlineWidth, -labelOutlineWidth);
+        labelOutline.color = labelOutlineColor;
+        labelOutline.distance = labelOutlineWidth * 1.25f;   // 예전 대각선 두께(1.41배)에 가깝게
     }
 
     private Image CreateCircle(string objectName, Transform parent)
