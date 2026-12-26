@@ -11,7 +11,7 @@
 
 | 슬롯 이름 | 사용 위치 | 원하는 느낌 | 현재 연결 파일 | 볼륨 | 임시음 여부 |
 |---|---|---|---|---|---|
-| Chest_Appear | 보물상자가 떨어져 바닥에 닿을 때 | 쇠 상자가 텅 | metalPot1 (높이 0.8) | 0.26 | 사용자 요청으로 바꿈 |
+| Chest_Appear | 보물상자가 떨어져 바닥에 닿을 때 | 낮고 짧은 쇠 소리 '툭' | Custom/Chest_Land (metalPot1을 낮추고 짧게 자름) | 0.58 | 사용자 요청으로 바꿈 |
 | Chest_Open | 보물상자 뚜껑이 열릴 때 | 기대감 있는 상승음 + 반짝임 | achievement | 0.61 | 초벌 |
 | Card_Hover | 아침 카드에 마우스를 올릴 때 | 아주 짧은 톡 | hover-1 | 0.45 | 초벌 |
 | Card_Confirm | 아침 카드를 고를 때 | 기분 좋은 확정음 | confirm-2 | 0.37 | 초벌 |
@@ -45,7 +45,7 @@
 | Enemy_Hit | 몬스터·중간보스 피격 (높이 0.9~1.3 무작위) | 가벼운 타격 | Monster_Hit_1 x2, Monster_Hit_2 | 아님 |
 | Player_LevelUp | 레벨업 창, 시너지·완성 팝업, 업적 알림 | 밝은 상승음 | LevelUp | 아님 |
 | Weapon_Melee | 쌍검·랜스 공격, 칼날 폭풍 | 날카로운 베기 | Enemy_hit_1, Enemy_hit_2 x2 | 아님 |
-| Select | 버튼·클릭 | 잔잔한 톡 | click-soft-1 | 사용자 요청으로 바꿈 |
+| Select | 버튼·클릭 | 낮고 잔잔한 톡 | Custom/Click_Low (click-soft-1을 한 옥타브 낮춤) | 사용자 요청으로 바꿈 |
 | Weapon_Range | 활·보우건 발사 | 가벼운 발사 | Range_1, Range_2 x2 | 아님 |
 | NyanEaster | 이스터에그 | 장난스러운 소리 | Beep~ | 아님 |
 | Weapon_Sniper | 저격, 대검 저스트 성공, 관통 섬광 | 묵직한 발사 | Sniper_1 x2, Sniper_2 | 아님 |
@@ -92,7 +92,7 @@
 | GimmickCatalog.timeStopSfx | 시간 정지 시작 | 낮고 부드러운 '우웅' | EMP_01 | 사용자 요청으로 바꿈 |
 | GimmickCatalog.timeStopEndSfx | 시간 정지 해제 | 솟아오르며 풀리는 소리 | Retro Charge Magic 11 | 초벌 |
 | GimmickCatalog.thunderSound | 연쇄 번개 완성의 벼락 | 전기 폭발 | ElectricExplosion | 초벌 |
-| MenuCatalog.clickSound | 타이틀 메뉴·설정 창 클릭 | 잔잔한 톡 | click-soft-1 | 사용자 요청으로 바꿈 |
+| MenuCatalog.clickSound | 타이틀 메뉴·설정 창 클릭 | 낮고 잔잔한 톡 | Custom/Click_Low | 사용자 요청으로 바꿈 |
 | WeaponSynergyData.popupSound | 시너지·완성 팝업 | - | 비움 → Player_LevelUp | 아님 |
 | WeaponSynergyData.cleaveSound / beamSound / bladeStormSound | 각성 효과 | - | 비움 → Weapon_GreatSword / Weapon_Sniper / Weapon_Melee | 아님 |
 | WeaponSynergyData.flashDashSound | 쌍검 돌진·섬광 | - | 비움 → Weapon_ChargeMod / Weapon_Sniper | 아님 |

@@ -105,8 +105,8 @@ MonoBehaviour:
   - name: "\uC120\uD0DD\xB7\uD074\uB9AD"
     id: 11
     clips:
-    - {fileID: 8300000, guid: 1103a6bb23ba942468d48a3841b9173e, type: 3}
-    volume: 0.71
+    - {fileID: 8300000, guid: 07b4c294d5f9b5749b217b7016eb36ab, type: 3}
+    volume: 0.42
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -239,10 +239,10 @@ MonoBehaviour:
   - name: "\uBCF4\uBB3C\uC0C1\uC790 \uB4F1\uC7A5"
     id: 40
     clips:
-    - {fileID: 8300000, guid: 515b17a0b051b2248b4a7f971ba396c8, type: 3}
-    volume: 0.26
-    pitchMin: 0.8
-    pitchMax: 0.8
+    - {fileID: 8300000, guid: 2f2d5224ef6179f49a64f904e0f36906, type: 3}
+    volume: 0.58
+    pitchMin: 1
+    pitchMax: 1
     neverMerge: 0
   - name: "\uBCF4\uBB3C\uC0C1\uC790 \uC5F4\uB9BC"
     id: 41

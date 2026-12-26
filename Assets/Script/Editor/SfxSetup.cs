@@ -26,7 +26,7 @@ public static class SfxSetup
         Fill(slots, AudioManager.Sfx.Enemy_Hit, "몬스터 피격", 1f, 0.9f, 1.3f, Mhs + "Monster_Hit_1", Mhs + "Monster_Hit_1", Mhs + "Monster_Hit_2");
         Fill(slots, AudioManager.Sfx.Player_LevelUp, "레벨업", 0.71f, 1f, 1f, Mhs + "LevelUp");
         Fill(slots, AudioManager.Sfx.Weapon_Melee, "근접 무기", 1f, 1f, 1f, Mhs + "Enemy_hit_1", Mhs + "Enemy_hit_2", Mhs + "Enemy_hit_2");
-        Fill(slots, AudioManager.Sfx.Select, "선택·클릭", 0.71f, 1f, 1f, "click-soft-1");
+        Fill(slots, AudioManager.Sfx.Select, "선택·클릭", 0.42f, 1f, 1f, "Click_Low");
         Fill(slots, AudioManager.Sfx.Weapon_Range, "원거리 무기", 1f, 1f, 1f, Mhs + "Range_1", Mhs + "Range_2", Mhs + "Range_2");
         Fill(slots, AudioManager.Sfx.NyanEaster, "이스터에그", 0.75f, 1f, 1f, Mhs + "Beep~");
         Fill(slots, AudioManager.Sfx.Weapon_Sniper, "저격", 0.95f, 1f, 1f, Mhs + "Sniper_1", Mhs + "Sniper_1", Mhs + "Sniper_2");
@@ -44,7 +44,7 @@ public static class SfxSetup
         Fill(slots, AudioManager.Sfx.Player_hit, "플레이어 피격", 0.84f, 1f, 1f, Mhs + "Player_Hit");
 
         // 행동 피드백 (볼륨은 후보마다 크기를 재서 맞춤)
-        Fill(slots, AudioManager.Sfx.Chest_Appear, "보물상자 등장", 0.26f, 0.8f, 0.8f, "metalPot1");
+        Fill(slots, AudioManager.Sfx.Chest_Appear, "보물상자 등장", 0.58f, 1f, 1f, "Chest_Land");
         Fill(slots, AudioManager.Sfx.Chest_Open, "보물상자 열림", 0.61f, 1f, 1f, "achievement");
         Fill(slots, AudioManager.Sfx.Card_Hover, "아침 카드 마우스 올림", 0.45f, 1f, 1f, "hover-1");
         Fill(slots, AudioManager.Sfx.Card_Confirm, "아침 카드 선택", 0.37f, 1f, 1f, "confirm-2");
