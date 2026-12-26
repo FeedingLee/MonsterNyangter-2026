@@ -475,6 +475,7 @@ public class NightDefense : MonoBehaviour
         CameraShake.Play(config.baseHitShakePower, config.baseHitShakeTime);   // 기지 피해: 화면 살짝 흔들림
         if (BaseHp <= 0)
         {
+            AudioManager.instance.PlaySfxPriority(AudioManager.Sfx.Base_Fall);
             // 기지 함락: 플레이어 사망과 같은 실패 처리 (Player가 체력 0을 보고 쓰러짐 → 게임 오버, 결과 보상 계산)
             if (DayNightCycle.Instance != null) DayNightCycle.Instance.ShowBanner("기지가 무너졌다냥...");
             RewindCard.BlockRescue();                        // 기지 함락은 되감기로 막지 않음
@@ -605,7 +606,7 @@ public class NightDefense : MonoBehaviour
         float e = config.baseHpBarEdge, inner = height - e * 2f;
         barWidth -= e * 2f;
         BarPiece("Back", area, config.baseHpBackSprite, 5f, config.baseHpBackColor, e, barWidth, inner);
-        barTrail = BarPiece("Trail", area, null, 0f, config.baseHpTrailColor, e, barWidth, inner).rectTransform;
+        barTrail = BarPiece("Trail", area, null, 0f, config.baseHpTrailColor, e * 2f, barWidth, inner - e * 2f).rectTransform;   // 채움의 둥근 모서리 밖으로 비치지 않게 한 칸 안쪽
         barFill = BarPiece("Fill", area, config.baseHpFillSprite, 5f, config.baseHpFillTint, e, barWidth, inner);
         barShine = BarPiece("Shine", area, null, 0f, config.baseHpShineColor, e * 2f, barWidth, e).rectTransform;
         barShine.anchoredPosition += Vector2.up * (inner * 0.5f - e * 1.5f);
@@ -642,7 +643,9 @@ public class NightDefense : MonoBehaviour
         SetWidth(barFill.rectTransform, width);
         SetWidth(barShine, Mathf.Max(0f, width - e * 2f));
         SetWidth(barShade, Mathf.Max(0f, width - e * 2f));
-        SetWidth(barTrail, barWidth * barTrailK);
+        bool trail = barTrailK - k > 0.001f;                 // 다 줄어들면 끔 (채움 모서리에 색이 남지 않게)
+        if (barTrail.gameObject.activeSelf != trail) barTrail.gameObject.SetActive(trail);
+        SetWidth(barTrail, Mathf.Max(0f, barWidth * barTrailK - e * 2f));
     }
 
     private static void SetWidth(RectTransform rect, float width)

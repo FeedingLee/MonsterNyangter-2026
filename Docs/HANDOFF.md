@@ -26,6 +26,7 @@
 - 플레이 진입 때 `Character.Speed`(`Player.OnEnable`에서 호출) 등에서 NullReferenceException이 나는 경우가 있다(2026-12-10 기록에는 Player·Spawner·Option·Weapon·AchiveManager도). 원인 미확인. 스크립트를 고친 직후 도메인 리로드 뒤 플레이를 켤 때 주로 보였다.
 - `Wood_Fence.png.meta`가 git에 올라가 있지 않다. 스프라이트를 다시 자르면 ID가 바뀌어 참조가 끊길 수 있다.
 - 설정 창의 게임·조작·기타 탭은 내용이 비어 있다.
+- 저장소에 없는 파일(`.gitignore`): 소리 파일(wav·mp3·ogg) 전부(사용자 결정)와 외부 에셋 `Pixel Art Town Asset`·`Pixel BG Object Asset`·`Undead Survivor Asset`의 원본(재배포 금지·조건 모름). `.meta`와 우리가 만들거나 고친 파일은 올라가 있어, 다른 PC에서는 같은 폴더에 원본을 넣은 뒤 유니티를 열면 이어진다. 넣지 않으면 맵 타일·일부 그림이 비고 소리가 나지 않으며, 유니티가 짝 없는 `.meta`를 지우므로 그 삭제를 커밋하지 말 것. 소리와 그림 원본은 따로 보관해야 함(CozyUI, `SFX/Custom/Eat_Crunch`, 새 배경음은 이 PC에만 있음). Pixel Art Town의 `TopDownCharacterController.cs`는 유니티 6에 맞게 고친 파일이라 원본을 새로 받으면 다시 고쳐야 할 수 있음.
 
 ## 3. 시스템별 현재 사양
 
@@ -188,8 +189,9 @@
 - 카드: 레벨업 카드는 고르면 테두리 빛(`UiGlow`), 소리 없음. 아침 카드는 마우스를 올리면 1.03배 + 소리, 고르면 빛·확정음 뒤 `morningPickDelay` 0.2초(실제 시간)에 적용되고 그동안 다른 카드·리롤 막음.
 - 포탑 건설: 게이지가 차는 동안 `buildTickInterval` 0.4초마다 틱, 완성하면 먼지 + 완료음(테스트 모드 '전체 건설'은 소리·먼지 없음).
 - 기지 피격음, 기지 체력이 최대의 `baseLowHpRatio` 30% 이하가 되면 경고음(수리해도 한 판 1회).
-- 군락 파괴: 큰 파편(`colonyDebrisSize`) + 화면 안일 때 흔들림 `shakeStrongPower`.
+- 군락: 때릴 때 나무 타격음(Nest_Hit), 파괴되면 큰 파편(`colonyDebrisSize`) + 화면 안일 때 흔들림 `shakeStrongPower`.
 - 회피: 잔상을 `dodgeGhostInterval` 0.04초마다(메인무기 강제 이동은 제외). 메인무기 스킬 쿨타임이 끝나면 버튼 반짝임, 소리 없음(쌍검 각성은 돌진이 모두 충전됐을 때, `MainWeaponSkillButton`).
+- 그 밖의 순간 소리: 보호막 깨짐(Shield_Break), 연쇄 번개가 1마리 이상 맞을 때(Chain_Lightning), 날려 보낸 몬스터 착지(Launch_Land), 의뢰 성공·실패(`MorningQuest.PlayResult`, 낮 끝·아침 소리와 겹치지 않게 `questSoundDelay` 0.7초 뒤), 기지 함락(Base_Fall), 중간보스 등장 문구(Mini_Appear, 땅이 낮게 울리는 소리), 중간보스·밤 대장 쓰러짐(Big_Dead, 처치음에 더함. 비드론은 마지막 1마리만), 캠프 철수(Camp_Withdraw). 일부러 소리를 비운 곳: 군락 등장, 메인무기 스킬 준비, 저격 조준·탄피.
 - 밤 시작음(`BeginNight`), 아침 전환음(`BeginMorning`, 마지막 날 아침 포함. 아침 선택지를 열 때 레벨업음은 내지 않음).
 
 ### 메인무기
@@ -254,7 +256,7 @@
 ### HUD·글꼴
 - 글꼴: `RunConfig.panelFont` = 나눔스퀘어라운드 EB(`RunUI.ApplyPanelFont`). MHS FONT에는 나눔스퀘어라운드 TTF(B/EB/L/R)만 남음. 픽셀 글꼴(neodgm)은 레벨업 제목·이름표 등 일부에 유지.
 - 좌측 상단: 킬 수(Kill x 5), 그 아래 냥냥코인(`coinCounterOffset` 118,-132, `coinFontSize` 34, `coinOutline` 1.5 두 겹), 시계 (70,-235), 일차 글자 (70,-321). HR(Level) x -38.4.
-- 오른쪽 위 기지 체력 판: `baseHpPanelOffset` (-10,-112), 크기 300x110, 배율 0.8, 아이콘 52, 글자 22, 투명도 0.45. 게이지(높이 24, `BuildBar`): 틀 Object_Panel_53 / 채움 = 60%(`baseHpMidRatio`) 초과 초록 69, 이하 노랑 67, 30%(`baseLowHpRatio`) 이하 빨강 68 / 빈 칸 70을 어둡게 / 채움 위아래 빛·그늘, 25% 눈금, 깎인 만큼 크림색 자국이 `baseHpTrailDelay` 0.3초 뒤 줄어듦. 도트 굵기 `baseHpBarEdge` 2.5. 피격 시 붉게 번쩍 + 흔들림(`baseHitPanel*`).
+- 오른쪽 위 기지 체력 판: `baseHpPanelOffset` (-10,-112), 크기 300x110, 배율 0.8, 아이콘 52, 글자 22, 투명도 0.45. 게이지(높이 24, `BuildBar`): 틀 Object_Panel_53 / 채움 = 60%(`baseHpMidRatio`) 초과 초록 69, 이하 노랑 67, 30%(`baseLowHpRatio`) 이하 빨강 68 / 빈 칸 70을 어둡게 / 채움 위아래 빛·그늘, 25% 눈금, 깎인 만큼 어두운 붉은 자국이 `baseHpTrailDelay` 0.3초 뒤 줄어들고 다 줄면 꺼짐(채움 모서리 밖으로 비치지 않게 한 칸 안쪽). 도트 굵기 `baseHpBarEdge` 2.5. 피격 시 붉게 번쩍 + 흔들림(`baseHitPanel*`).
 - 능력치 판: `statPanelOffset` (-10,-208), `statPanelScale` 0.8, 폭 300, 줄마다 [아이콘][이름 …… 값], 머리글 앞 발바닥. '밤: 몬스터 체력 +N%' 줄은 밤 체력 증가가 있을 때만. 줄이 많아 `statPanelMaxHeight` 370을 넘으면 `statPanelMinShrink` 0.65까지 줄여 아래 기술 버튼을 가리지 않음.
 - 하단 버튼: 회피 (-13,19) / 필살기 (-31,19) / 무기 스킬 (-49,19), 배율 0.7(`buttonScale`, `skillButtonScale`), 글자 나눔스퀘어라운드 EB. 보관 슬롯은 `AlignSlot`이 회피 버튼에 맞춤.
 - 'N일차 낮/밤' 배너: y 170, HUD 안 하위 캔버스 정렬 90(표시 중 다시 적용).
@@ -284,10 +286,10 @@
 - 스테이지 선택: 왼쪽 목록, 오른쪽 상세(대표 이미지, 주요 등장 몬스터 = `stages[].monsterIcons`, 클리어 보상 = `GemCatalog` 실제 보상 값, 개수·확률은 표기하지 않고 '일반 젬', '특수 젬'만), 아래 가운데 선택한 캐릭터 판. 목록 줄 = 작은 그림(잠긴 줄은 자물쇠) + 번호·이름. 대표 이미지와 작은 그림에는 나무 테두리(`woodPanel`에서 나무만, `stageFrameBorder`). 몬스터 칸 `stageIconSize` 96, 그림은 칸의 `stageIconFill` 0.62, 칸 그림은 무늬 없는 네모 `slot` = Object_Frame_2(캐릭터 화면의 초상화·필살기 칸도 같음, 테두리 `slotBorder` 12), 보상 칸 `stageRewardSlotSize` 72·그림 `stageRewardFill` 0.74·특수 젬만 x`stageSpecialGemScale` 1.4(그림 둘레 여백 보정), 목록 끝 `bossIconCount` 1칸은 보스라 붉은 칸. 권장 레벨·설명은 데이터가 비어 있으면 숨김.
 - 설정은 사운드 탭(배경음·효과음, 저장 키 BgmVolume/SfxVolume)과 그래픽 탭(화면 흔들림 세기 끄기/50%/100% 기본 100%, 화면 번쩍임 줄이기 켜기/끄기 기본 끄기, 저장 키 ScreenShakeScale/ReduceScreenFlash). [적용]해야 저장, [기본값] 50%/50%. 실제 배경음 볼륨 = 설정값 x `bgmOutputScale` 0.45(인게임) / `titleBgmOutputScale` 0.45(타이틀) x 곡별 `volume` x 밤 `nightBgmVolume`.
 - 스테이지 미리 불러오기(`TitleMenu.PreloadRoutine`): 타이틀이 뜨고 `preloadDelay` 1초 뒤 스테이지 씬을 뒤에서 불러와 두고 출발하면 바로 전환. 고를 수 있는 스테이지가 모두 같은 씬일 때만 동작(다른 씬이 생기면 자동으로 꺼짐). 끄기 `MenuCatalog.preloadStage`.
-- 배경음 목록은 `Resources/BgmCatalog.asset`(전투 3곡·최종 보스전·승리·패배·타이틀). 곡 파일의 불러오기 방식은 Compressed In Memory(새 곡을 넣을 때도 같게. Decompress On Load면 곡마다 약 0.26초 멈춤). 곡마다 실제 소리가 나는 구간 `start`~`end`(초, 0.05초 단위 음량 -45dB 기준)만 재생해 앞뒤 무음을 건너뜀. 곡을 바꾸면 `start`·`end`도 새로 재야 함. 전투(`AudioManager`) = 무작위, 같은 곡 연속 없음, `end`에 닿으면 바로 다음 곡(0.5초 대기 `BgmEndDelay`는 곡 중간에 멈춘 경우에만). 최종 보스전(`PlayBossBgm`, `DayNightCycle.BossStarted` 때) = 전투곡이 `bossFadeOut` 1.2초에 줄고 Boss_Bgm_1이 `bossFadeIn` 4초에 걸쳐 커짐, `end`에 닿으면 바로 처음부터 반복, 승리·패배 곡이나 새 판에서 끝. 승리·패배(`PlayResultBgm`) = 전투곡을 끄고 전용 재생기 `resultBgmPlayer`(밤 먹먹한 필터·레벨업 필터 없음)로 한 번만, 끝나면 조용함. 예전 승리·패배 효과음 곡(Game_Win·Game_Lose)은 겹치지 않게 틀지 않음. 타이틀(`BGM_FadeIn`) = 실제 소리가 끝난 때부터 `titleLoopDelay` 3초 뒤 반복. Main 씬 캐릭터 선택 대기곡은 없앰(지금 흐름에서는 쓰지 않는 화면). `Main.unity`에 옛 `bgmClip`·`WaitingbgmClip` 줄이 남아 있으나 읽지 않으며 씬을 저장하면 사라짐.
-- 곡별 음량 `BgmCatalog` Track.volume: 체감 음량(LUFS)이 가장 작은 Battle_2(-13.4)에 맞춤 — Battle_1 0.88 / Battle_2 1 / Battle_3 0.83 / 최종 보스전 0.92 / 승리 0.82 / 패배 0.84 / 타이틀 0.86. 곡을 바꾸면 LUFS를 다시 재서 고침.
+- 배경음 목록은 `Resources/BgmCatalog.asset`(전투 = Stage_1_Battle_Bgm_1~3·최종 보스전·승리·패배·타이틀. Stage_2_Battle_Bgm_1~3은 다음 스테이지용으로 파일만 두고 연결 안 함). 곡 파일의 불러오기 방식은 Compressed In Memory(새 곡을 넣을 때도 같게. Decompress On Load면 곡마다 약 0.26초 멈춤). 곡마다 실제 소리가 나는 구간 `start`~`end`(초, 0.05초 단위 음량 -45dB 기준)만 재생해 앞뒤 무음을 건너뜀. 곡을 바꾸면 `start`·`end`도 새로 재야 함. 전투(`AudioManager`) = 무작위, 같은 곡 연속 없음, `end`에 닿으면 바로 다음 곡(0.5초 대기 `BgmEndDelay`는 곡 중간에 멈춘 경우에만). 최종 보스전(`PlayBossBgm`, `DayNightCycle.BossStarted` 때) = 전투곡이 `bossFadeOut` 1.2초에 줄고 Boss_Bgm_1이 `bossFadeIn` 4초에 걸쳐 커짐, `end`에 닿으면 바로 처음부터 반복, 승리·패배 곡이나 새 판에서 끝. 승리·패배(`PlayResultBgm`) = 전투곡을 끄고 전용 재생기 `resultBgmPlayer`(밤 먹먹한 필터·레벨업 필터 없음)로 한 번만, 끝나면 조용함. 예전 승리·패배 효과음 곡(Game_Win·Game_Lose)은 겹치지 않게 틀지 않음. 타이틀(`BGM_FadeIn`) = 실제 소리가 끝난 때부터 `titleLoopDelay` 3초 뒤 반복. Main 씬 캐릭터 선택 대기곡은 없앰(지금 흐름에서는 쓰지 않는 화면). `Main.unity`에 옛 `bgmClip`·`WaitingbgmClip` 줄이 남아 있으나 읽지 않으며 씬을 저장하면 사라짐.
+- 곡별 음량 `BgmCatalog` Track.volume: 체감 음량(LUFS)을 -13.4에 맞춤 — Stage_1 전투 1·2·3번 0.84 / 0.85 / 0.83 (연결 안 한 Stage_2 1·2·3번은 0.88 / 1 / 0.83, 구간 0.45~173.9 / 0.05~159.9 / 0.1~178.55) / 최종 보스전 0.92 / 승리 0.82 / 패배 0.84 / 타이틀 0.78. 곡을 바꾸면 LUFS를 다시 재서 고침.
 - 밤 배경음: 먹먹함 `nightBgmCutoff` 1300Hz, 음량 x`nightBgmVolume` 0.6(`DayNightCycle.UpdateBgmFilter`). 승리·패배 곡에는 적용 안 함.
-- 효과음 목록은 `Resources/SfxCatalog.asset`(이름 칸 30개: 클립 여러 개면 무작위·볼륨·높이 범위). 전체 연결표는 Docs/SFX_LIST.md. 메뉴 'MonNyang/효과음 빈 칸 연결'은 빈 칸만 채움. 이름 칸이 아니라 설정 에셋에 바로 연결된 효과음의 크기는 `SfxCatalog.clipGains`(파일별 크기 보정, 없으면 1). 새 사운드 묶음 371개는 `Assets/Audio/BGM`(7곡, 아직 게임에 연결 안 함)·`Assets/Audio/SFX`(GameEffects150·RPG80·KenneyRPG·CozyUI·Amplified). CozyUI(64개)는 재배포 금지라 git에서 제외(`.gitignore`), 이 PC에만 있음. 이 중 12개를 게임이 쓰므로 다른 PC에서 내려받으면 그 칸은 소리가 나지 않음(오류는 없음). 옛 `sfxClips`(Main.unity)는 읽지 않음. 높이를 바꾸는 소리(몬스터 피격 0.9~1.3 무작위, 획득음)는 전용 재생기 `pitchChannels` 16개에서 하나씩 냄(일반 재생기는 늘 높이 1).
+- 효과음 목록은 `Resources/SfxCatalog.asset`(이름 칸 40개: 클립 여러 개면 무작위·볼륨·높이 범위). 전체 연결표는 Docs/SFX_LIST.md. 메뉴 'MonNyang/효과음 빈 칸 연결'은 빈 칸만 채움. 이름 칸이 아니라 설정 에셋에 바로 연결된 효과음의 크기는 `SfxCatalog.clipGains`(파일별 크기 보정, 없으면 1). 새 사운드 묶음 371개는 `Assets/Audio/SFX`(GameEffects150·RPG80·KenneyRPG·CozyUI·Amplified). 효과음 크기는 체감 크기(0.2초 묶음 최대, A보정과 K보정의 평균 dB)로 맞춤: 배경음 약 -20 기준, 전투 타격·획득 -27~-29(원본이 작아 최대 볼륨), 버튼 -26, 알림·스킬 -21~-24, 보스 -19~-21. 새 소리를 넣을 때도 이 범위로. 옛 `sfxClips`(Main.unity)는 읽지 않음. 높이를 바꾸는 소리(몬스터 피격 0.9~1.3 무작위, 획득음)는 전용 재생기 `pitchChannels` 16개에서 하나씩 냄(일반 재생기는 늘 높이 1).
 - 같은 효과음 동시 재생은 `sfxMaxVoices` 4개까지. 시작 후 `sfxVoiceTime` 0.4초(더 짧은 소리는 그 길이)까지만 '재생 중'으로 셈. 대검 칸은 `neverMerge`: 방금 난 클립과 합쳐질 때 다른 클립을 골라 냄(내려찍기 바로 뒤 후리기 소리가 빠지지 않게).
 - 효과음 겹침 제한(`AudioManager`, `sfxLimit`): 같은 소리는 `sfxSameGap` 0.04초 안이면 합치고, `sfxSameWindow` 0.35초 안에 반복되면 x`sfxSameDecay` 0.75씩 줄임(최소 `sfxSameMin` 0.35). 동시에 `sfxFullVoices` 2.5개를 넘는 만큼 효과음 전체를 낮추고 초당 `sfxDuckRelease` 3으로 되돌림.
 - 게임 시작 `GameLaunch`: 출발 시 선택 저장, Main 씬에서 기존 캐릭터 버튼 클릭 실행. Main 씬을 에디터에서 바로 실행하면 기존 캐릭터 선택 화면(테스트용).
@@ -309,6 +311,7 @@
 - 케스킹 돌진 중 달리기 그림 4장 x`chargeRunAnimMul` 3.5 + 발밑 먼지(`chargeRunFrames`).
 
 ### 테스트 모드 (TestMode.cs)
+- 클릭: 패널 자리에 투명한 막(`blockerOrder` 30000)을 깔아 뒤에 있는 게임 버튼(ESC 설정 창의 탭 등)이 함께 눌리지 않게 함.
 - 모양: Object_Panel 양피지·버튼 바(`BuildSkin`), 위쪽 갈래 6개("소리" = 효과음 듣기, 나머지는 다음과 같음) — 성장(레벨업·기믹·코인·아침 선택지·젬) / 낮·밤(낮밤·대장·기지·군락·포탑·캠프 처벌·맵 시드) / 전투(무적·체력·메인 보스·중간보스·보물상자 떨어뜨리기) / 무기(메인무기·레벨·각성·스킬 쿨타임) / 능력치. 켜진 항목은 초록, 초기화·제거류는 빨강. 크기는 `panelScale`·`panelFontSize`·`panelHeightRate`.
 - 낮/밤
   - '낮/밤 넘기기': 지금 단계를 바로 끝냄

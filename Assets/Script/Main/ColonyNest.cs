@@ -167,6 +167,7 @@ public class ColonyNest : MonoBehaviour
         DamageNumber.Add(body, damage);
         SpriteFx.HitSpark(transform.position + Vector3.up * 0.5f);
         HitFeedback.Play(HitGrade.Weak, transform.position, body);   // 흰 플래시·찌그러짐
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Nest_Hit);
         if (Guards != null) Guards.Alert();                  // 둥지를 공격하면 호위 무리도 추적 시작
         UpdateBar();
         if (health <= 0f) Break();

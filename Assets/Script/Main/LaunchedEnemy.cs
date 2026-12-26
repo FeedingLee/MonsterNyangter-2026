@@ -141,6 +141,7 @@ public class LaunchedEnemy : MonoBehaviour
     private void Finish()
     {
         SpriteFx.GroundBurst(transform.position, GimmickCatalog.Instance.launchEndFxSize);
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Launch_Land);
         Destroy(gameObject);
     }
 }

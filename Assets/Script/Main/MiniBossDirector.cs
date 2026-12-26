@@ -330,7 +330,7 @@ public class MiniBossDirector : MonoBehaviour
     {
         StartCoroutine(AnnounceRoutine(s));
         CameraShake.Play(0.12f, 0.25f);
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Anj_Landing);
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Mini_Appear);
     }
 
     private IEnumerator AnnounceRoutine(MiniBossConfig.Species s)

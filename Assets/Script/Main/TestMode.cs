@@ -94,6 +94,35 @@ public class TestMode : MonoBehaviour
         }
     }
 
+    // 패널은 IMGUI라 뒤에 있는 게임 버튼(ESC 설정 창의 탭 등)까지 함께 눌림 → 패널 자리에 투명한 막을 깔아 막음
+    [Min(1)] public int blockerOrder = 30000;                // 막의 캔버스 순서 (모든 창보다 위)
+    private RectTransform blocker;
+
+    private void LateUpdate()
+    {
+        if (blocker == null)
+        {
+            GameObject root = new GameObject("Panel Click Blocker", typeof(Canvas), typeof(UnityEngine.UI.GraphicRaycaster));
+            root.transform.SetParent(transform, false);
+            Canvas canvas = root.GetComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = blockerOrder;
+            UnityEngine.UI.Image image = new GameObject("Area").AddComponent<UnityEngine.UI.Image>();
+            image.color = Color.clear;
+            blocker = image.rectTransform;
+            blocker.SetParent(root.transform, false);
+            blocker.anchorMin = blocker.anchorMax = blocker.pivot = new Vector2(0f, 1f);
+        }
+        if (blocker.gameObject.activeSelf != showPanel) blocker.gameObject.SetActive(showPanel);
+        blocker.anchoredPosition = new Vector2(windowRect.x, -windowRect.y);
+        blocker.sizeDelta = windowRect.size;
+    }
+
+    private void OnDisable()
+    {
+        if (blocker != null) blocker.gameObject.SetActive(false);
+    }
+
 #if UNITY_EDITOR
     // 에디터에서 GameManager가 있는 씬을 실행하면 꺼진 테스트 모드 오브젝트를 자동으로 만들어 둠
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]

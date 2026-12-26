@@ -14,6 +14,7 @@ public class CampWithdraw : MonoBehaviour
         CampZone zone = CampZone.Instance;
         if (zone == null || zone.GetComponent<CampWithdraw>() != null) return;
         zone.gameObject.AddComponent<CampWithdraw>().StartCoroutine(Routine(zone));
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Camp_Withdraw);
     }
 
     // 캠프 구조물 그림 전체 (그림자용): 캠프 묶음 아래, 영역 안. 캐릭터·투사체·코드가 만든 오브젝트 제외

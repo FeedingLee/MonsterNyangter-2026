@@ -308,7 +308,7 @@ MonoBehaviour:
   baseHpShineColor: {r: 1, g: 1, b: 1, a: 0.45}
   baseHpShadeColor: {r: 0.16, g: 0.1, b: 0.04, a: 0.2}
   baseHpTickColor: {r: 0.24, g: 0.14, b: 0.08, a: 0.28}
-  baseHpTrailColor: {r: 1, g: 0.93, b: 0.75, a: 1}
+  baseHpTrailColor: {r: 0.45, g: 0.13, b: 0.1, a: 1}
   baseHpTrailDelay: 0.3
   baseHpTrailSpeed: 0.5
   baseHpPanelAlpha: 0.45
@@ -540,7 +540,7 @@ MonoBehaviour:
   nightCoinChance: 0.25
   eliteCoins: 2
   coinLifetime: 45
-  coinSound: {fileID: 8300000, guid: 350c95226af4f2a47bd07302914f05a3, type: 3}
+  coinSound: {fileID: 8300000, guid: f3fa2e604d9dd1e41aa271121b95fe9b, type: 3}
   coinCounterOffset: {x: 118, y: -132}
   questLabelOffset: {x: 245, y: -200}
   tentSprite: {fileID: -1761059572, guid: 8dc629185bf56f9418938a2fd27851eb, type: 3}
@@ -811,7 +811,7 @@ MonoBehaviour:
   interactRadius: 1.5
   shopMarkerOffset: {x: 0.024, y: 0.02}
   interactKey: 102
-  shopOpenSound: {fileID: 0}
+  shopOpenSound: {fileID: 8300000, guid: d5ebd5d58c7d8bf4fb87cff99ec44262, type: 3}
   shopBuySound: {fileID: 8300000, guid: b6586c2e850ed9f4a991f6beeecb8fc9, type: 3}
   shopClickSound: {fileID: 8300000, guid: e9500e5a6dbc17c42b27c8944d7a1a64, type: 3}
   knockbackPerLevel:
@@ -875,7 +875,7 @@ MonoBehaviour:
   foodDamage: 0.3
   foodMoveSpeed: 0.15
   foodIcon: {fileID: 831620145, guid: 2535030baf54b254a8c1fa4fa521ca87, type: 3}
-  foodSound: {fileID: 8300000, guid: abe7d326c34ac3b4889f1bc663c55a32, type: 3}
+  foodSound: {fileID: 8300000, guid: 4da2e8bad3407fd41a5616e8d813de16, type: 3}
   showStatPanel: 1
   statPanelAlpha: 0.4
   statPanelOffset: {x: -10, y: -208}
@@ -1116,6 +1116,7 @@ MonoBehaviour:
   shopFailShakeTime: 0.35
   shopCoinCountTime: 0.4
   buildTickInterval: 0.4
+  questSoundDelay: 0.7
   buildDustSize: 2.4
   baseLowHpRatio: 0.3
   colonyDebrisSize: 3

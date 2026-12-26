@@ -93,11 +93,18 @@ public static class MorningQuest
         if (q == null || q.state != State.Active) return;
         q.state = State.Fail;
         q.onFail?.Invoke();
+        PlayResult(false);
+    }
+
+    // 낮 끝·아침 소리와 같은 순간이라 조금 늦게 냄
+    public static void PlayResult(bool success)
+    {
+        AudioManager.instance.PlaySfxLater(success ? AudioManager.Sfx.Quest_Success : AudioManager.Sfx.Quest_Fail, RunConfig.Instance.questSoundDelay);
     }
 
     private static bool JudgeAll(Judge when)
     {
-        bool announced = false;
+        bool announced = false, lastOk = false;
         foreach (Quest q in new List<Quest>(quests))
         {
             if (q.state != State.Active || q.judge != when) continue;
@@ -108,7 +115,9 @@ public static class MorningQuest
             if (DayNightCycle.Instance != null)
                 DayNightCycle.Instance.ShowBanner(q.name + (ok ? " 의뢰 " + q.successText + "!" : " 의뢰 " + q.failText + "..."));
             announced = true;
+            lastOk = ok;
         }
+        if (announced) PlayResult(lastOk);                   // 여러 개면 화면에 남는 마지막 알림에 맞춤
         return announced;
     }
 

@@ -69,7 +69,7 @@ MonoBehaviour:
   thunderFlash: 0.3
   thunderFlashTime: 0.18
   thunderSound: {fileID: 8300000, guid: 5d1392fc612686847b99ef7364217bf5, type: 3}
-  thunderSoundVolume: 0.7
+  thunderSoundVolume: 0.55
   explodeChance:
   - 0.1
   - 0.2
@@ -85,7 +85,7 @@ MonoBehaviour:
   explodePerFrameMax: 8
   explodeFxMax: 12
   explodeSoundInterval: 0.05
-  explodeSoundVolume: 0.4
+  explodeSoundVolume: 0.6
   huntBonus:
   - 0.1
   - 0.2
@@ -168,9 +168,9 @@ MonoBehaviour:
   rewindFlash: 0.22
   rewindShake: 0.07
   rewindSfx: {fileID: 8300000, guid: 52092beb1aa8a164b83933ad0f2fc9fe, type: 3}
-  rewindSfxVolume: 0.7
+  rewindSfxVolume: 0.47
   rewindEndSfx: {fileID: 8300000, guid: 4bdca8300e19f3d4586834c13ecba1ea, type: 3}
-  rewindEndSfxVolume: 0.7
+  rewindEndSfxVolume: 0.33
   rewindBgmStopTime: 0.12
   rewindBgmResumeTime: 0.45
   rewindText: "\uB418\uAC10\uAE30!"
@@ -215,10 +215,10 @@ MonoBehaviour:
   timeStopShake: 0.07
   timeStopNumberScale: 1.8
   timeStopWarnBlink: 9
-  timeStopSfx: {fileID: 8300000, guid: bfbeec3d28465cf418b4730eba5d768c, type: 3}
-  timeStopSfxVolume: 0.8
+  timeStopSfx: {fileID: 8300000, guid: 6c12534f5b8faa241a32486b9d69c373, type: 3}
+  timeStopSfxVolume: 0.95
   timeStopEndSfx: {fileID: 8300000, guid: 10c4f1cacd5fdc54c9ce366853fe9684, type: 3}
-  timeStopEndSfxVolume: 0.45
+  timeStopEndSfxVolume: 0.23
   knockbackBaseDist: 1
   knockbackPushTime: 0.15
   knockbackCooldown: 0.5

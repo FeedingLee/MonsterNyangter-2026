@@ -92,7 +92,8 @@ public class SfxGuide
         if (reroll != null) Clip("레벨업 카드 리롤", 1f, reroll.sound);
 
         group = "버튼 · 아침 카드 · 상점";
-        Slot(Sfx.Select, "버튼 클릭, 상점 열기");
+        Slot(Sfx.Select, "버튼 클릭");
+        Clip("상점 열기", 1f, c.shopOpenSound);
         Slot(Sfx.Card_Hover, "아침 카드에 마우스를 올릴 때");
         Slot(Sfx.Card_Confirm, "아침 카드를 고를 때");
         Clip("상점 카드 고르기·나가기", 1f, c.shopClickSound);
@@ -104,14 +105,19 @@ public class SfxGuide
         Clip("귀환 준비 시작", 1f, c.returnPrepSound);
         Slot(Sfx.Night_Start, "밤 시작");
         Slot(Sfx.Morning_Start, "아침 시작");
+        Slot(Sfx.Quest_Success, "의뢰 성공 알림");
+        Slot(Sfx.Quest_Fail, "의뢰 실패 알림");
         Clip("밤 대장 등장", 1f, c.bossUnitSound);
         Slot(Sfx.Base_Hit, "기지가 맞을 때");
         Slot(Sfx.Base_LowHp, "기지 체력 30% 이하 (한 판 1회)");
+        Slot(Sfx.Base_Fall, "기지가 무너질 때");
+        Slot(Sfx.Camp_Withdraw, "최종 보스 전에 캠프가 사라질 때");
         Slot(Sfx.Build_Tick, "포탑 건설 게이지가 차는 동안");
         Clip("포탑 완성", 1f, t.buildSound);
         foreach (TurretConfig.TurretType type in new[] { t.crossbow, t.sticky, t.ballista, t.dragon }) Clip("포탑 발사: " + type.name, 1f, type.fireSound);
         Clip("포탑 폭발탄이 터질 때", 1f, t.explodeSound);
         Clip("군락 등장", 1f, c.colonyAppearSound);
+        Slot(Sfx.Nest_Hit, "군락을 때릴 때");
         Clip("군락 파괴", 1f, c.colonyBreakSound);
         Clip("군락을 못 없애고 낮이 끝날 때 경고", 1f, c.colonyWarningSound);
         Clip("캠프 비비기 처벌 발동", 1f, c.penaltySound);
@@ -121,6 +127,11 @@ public class SfxGuide
         Slot(Sfx.Player_hit, "플레이어가 맞을 때");
         Slot(Sfx.Enemy_Hit, "몬스터가 맞을 때 (높이 무작위)");
         Slot(Sfx.Enemy_Dead, "몬스터를 쓰러뜨릴 때");
+        Slot(Sfx.Mini_Appear, "중간보스 등장 문구가 뜰 때");
+        Slot(Sfx.Big_Dead, "중간보스·밤 대장이 쓰러질 때 (처치음에 더해짐)");
+        Slot(Sfx.Shield_Break, "보호막이 피해를 막고 깨질 때");
+        Slot(Sfx.Chain_Lightning, "연쇄 번개가 나갈 때");
+        Slot(Sfx.Launch_Land, "날려 보낸 몬스터가 땅에 떨어질 때");
 
         group = "무기 · 스킬 · 필살기";
         Slot(Sfx.Weapon_Melee, "쌍검·랜스 공격, 칼날 폭풍");
@@ -149,7 +160,7 @@ public class SfxGuide
         Slot(Sfx.Anj_DashYelling, "보스 돌진 예고·포효");
         Slot(Sfx.Anj_Dash, "보스 돌진");
         Slot(Sfx.Anj_Jump, "보스 점프");
-        Slot(Sfx.Anj_Landing, "보스 착지·찍기, 중간보스 등장");
+        Slot(Sfx.Anj_Landing, "보스 착지·찍기");
         Slot(Sfx.Anj_Rock, "보스 돌 던지기");
         Slot(Sfx.Anj_Blade, "보스 칼날");
         Slot(Sfx.Anj_FireShoot, "보스 불꽃·레이저·불길");

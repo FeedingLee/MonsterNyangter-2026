@@ -152,8 +152,8 @@ MonoBehaviour:
   bgmOutputScale: 0.45
   titleBgmOutputScale: 0.45
   defaultSfxVolume: 0.5
-  clickSound: {fileID: 8300000, guid: 4b294d59d2399014daa718b35c9de73b, type: 3}
-  clickVolumeScale: 0.4
+  clickSound: {fileID: 8300000, guid: 1103a6bb23ba942468d48a3841b9173e, type: 3}
+  clickVolumeScale: 0.71
   defaultShakeScale: 1
   defaultReduceFlash: 0
   hiddenTitleObjects: []

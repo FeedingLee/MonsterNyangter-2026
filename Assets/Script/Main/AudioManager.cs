@@ -87,7 +87,18 @@ public class AudioManager : MonoBehaviour
         Base_Hit,
         Base_LowHp,
         Night_Start = 49,
-        Morning_Start
+        Morning_Start,
+        // 소리가 없던 순간
+        Shield_Break = 60,
+        Chain_Lightning,
+        Launch_Land,
+        Nest_Hit,
+        Quest_Success,
+        Quest_Fail,
+        Base_Fall,
+        Mini_Appear,
+        Big_Dead,
+        Camp_Withdraw
     }
 
     private void Awake()
@@ -475,6 +486,18 @@ public class AudioManager : MonoBehaviour
         if (pickupWaiting <= 0 || Time.unscaledTime - lastPickupSound < SfxCatalog.Instance.pickupSameGap) return;
         lastPickup = Time.unscaledTime;
         if (PlayPickupStep(pickupWaitClip)) pickupWaiting--;
+    }
+
+    // delay초(실제 시간) 뒤에 재생: 같은 순간에 나는 다른 소리와 겹치지 않게
+    public void PlaySfxLater(Sfx sfx, float delay)
+    {
+        StartCoroutine(PlayLater(sfx, delay));
+    }
+
+    private System.Collections.IEnumerator PlayLater(Sfx sfx, float delay)
+    {
+        yield return new WaitForSecondsRealtime(delay);
+        PlaySlot(sfx);
     }
 
     // 빈 채널이 없어도 누락되지 않아야 하는 효과음 재생

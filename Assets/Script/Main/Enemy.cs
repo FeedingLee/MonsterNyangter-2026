@@ -567,7 +567,10 @@ public class Enemy : MonoBehaviour
             }
 
             if (GameManager.instance.isLive)
+            {
                 AudioManager.instance.PlaySfx(AudioManager.Sfx.Enemy_Dead);
+                if (BossUnit) AudioManager.instance.PlaySfx(AudioManager.Sfx.Big_Dead);   // 밤 대장
+            }
         }
     }
 

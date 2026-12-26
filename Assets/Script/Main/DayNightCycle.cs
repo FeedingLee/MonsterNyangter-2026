@@ -331,6 +331,7 @@ public class DayNightCycle : MonoBehaviour
 
         questActive = false;
         int kills = gm.kill - questStartKills;
+        MorningQuest.PlayResult(kills >= config.questKillGoal);
         if (kills >= config.questKillGoal)
         {
             QueueLevelUps(2);

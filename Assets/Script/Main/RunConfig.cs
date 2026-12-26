@@ -381,7 +381,7 @@ public class RunConfig : ScriptableObject
     public Color baseHpShineColor = new Color(1f, 1f, 1f, 0.45f);        // 채움 윗줄 빛
     public Color baseHpShadeColor = new Color(0.16f, 0.1f, 0.04f, 0.2f); // 채움 아랫줄 그늘
     public Color baseHpTickColor = new Color(0.24f, 0.14f, 0.08f, 0.28f);   // 25%마다 눈금
-    public Color baseHpTrailColor = new Color(1f, 0.93f, 0.75f, 1f);     // 방금 깎인 만큼 잠깐 남는 자국
+    public Color baseHpTrailColor = new Color(0.45f, 0.13f, 0.1f, 1f);   // 방금 깎인 만큼 잠깐 남는 자국 (어두운 붉은색)
     [Min(0f)] public float baseHpTrailDelay = 0.3f;              // 자국이 줄어들기 시작할 때까지의 시간
     [Min(0.01f)] public float baseHpTrailSpeed = 0.5f;           // 자국이 줄어드는 빠르기 (초당 비율)
     [Range(0f, 1f)] public float baseHpPanelAlpha = 0.45f;       // 기지 체력 판 배경 투명도
@@ -821,6 +821,7 @@ public class RunConfig : ScriptableObject
     [Min(0.05f)] public float shopCoinCountTime = 0.4f;          // 구매 뒤 코인 수치가 줄어드는 시간
     [Min(0.05f)] public float buildTickInterval = 0.4f;          // 포탑 건설 중 틱 소리 간격 (초)
     [Min(0.1f)] public float buildDustSize = 2.4f;               // 포탑 완성 먼지 크기
+    [Min(0f)] public float questSoundDelay = 0.7f;               // 의뢰 성공·실패 소리를 늦추는 시간 (초, 낮 끝·아침 소리와 겹치지 않게)
     [Range(0f, 1f)] public float baseLowHpRatio = 0.3f;          // 기지 체력이 이 비율 이하가 되면 경고음 (한 판 1회)
     [Min(0.1f)] public float colonyDebrisSize = 3f;              // 군락 파괴: 큰 파편 크기
     [Min(0.01f)] public float dodgeGhostInterval = 0.04f;        // 구르기 잔상 간격 (초)

@@ -1027,5 +1027,6 @@ public class MiniBoss : MonoBehaviour
         bool big = Data.kind != MiniBossConfig.Kind.Wasp || Group == null || Group.dead >= Group.total;
         SpriteFx.KillShards(sr.bounds.center, big);
         if (big) HitFeedback.Kill(transform.position, true);
+        if (big) AudioManager.instance.PlaySfx(AudioManager.Sfx.Big_Dead);   // 울음소리에 쿵 소리를 더함
     }
 }

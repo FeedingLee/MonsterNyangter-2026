@@ -21,28 +21,48 @@ MonoBehaviour:
   pickupQueue: 5
   pickupMinVolume: 0.6
   clipGains:
-  - clip: {fileID: 8300000, guid: 350c95226af4f2a47bd07302914f05a3, type: 3}
-    gain: 0.75
-  - clip: {fileID: 8300000, guid: 93febb222f77c07488772ff279ffcd57, type: 3}
-    gain: 0.75
-  - clip: {fileID: 8300000, guid: b6586c2e850ed9f4a991f6beeecb8fc9, type: 3}
-    gain: 0.6
-  - clip: {fileID: 8300000, guid: b67d7aced0536564384a706bf184d5a3, type: 3}
-    gain: 0.8
   - clip: {fileID: 8300000, guid: e9500e5a6dbc17c42b27c8944d7a1a64, type: 3}
-    gain: 0.6
-  - clip: {fileID: 8300000, guid: 8011a0d9312d97940b6908a8b1c0e752, type: 3}
-    gain: 0.5
-  - clip: {fileID: 8300000, guid: ae80b2ec92233914fa22b2b2cd81b74e, type: 3}
-    gain: 0.8
-  - clip: {fileID: 8300000, guid: abe7d326c34ac3b4889f1bc663c55a32, type: 3}
-    gain: 0.8
-  - clip: {fileID: 8300000, guid: 592004bfb2442924891d23bacd19360f, type: 3}
-    gain: 0.45
-  - clip: {fileID: 8300000, guid: 1cd4a066311e99140b12d4a21db2aa88, type: 3}
-    gain: 0.6
+    gain: 0.57
+  - clip: {fileID: 8300000, guid: b6586c2e850ed9f4a991f6beeecb8fc9, type: 3}
+    gain: 0.33
   - clip: {fileID: 8300000, guid: bee50181d3296344cbd98e42b13cdcdd, type: 3}
-    gain: 0.6
+    gain: 0.4
+  - clip: {fileID: 8300000, guid: 592004bfb2442924891d23bacd19360f, type: 3}
+    gain: 0.35
+  - clip: {fileID: 8300000, guid: 1cd4a066311e99140b12d4a21db2aa88, type: 3}
+    gain: 0.35
+  - clip: {fileID: 8300000, guid: d01f26185468cad4d86cb463a4320b3e, type: 3}
+    gain: 0.78
+  - clip: {fileID: 8300000, guid: 93febb222f77c07488772ff279ffcd57, type: 3}
+    gain: 0.22
+  - clip: {fileID: 8300000, guid: 1cc961a5774894de3957d7570f35670a, type: 3}
+    gain: 0.29
+  - clip: {fileID: 8300000, guid: 6fd76e8f9aeac024bacc9f2673007cdc, type: 3}
+    gain: 0.45
+  - clip: {fileID: 8300000, guid: 022049b8ad631814985a3621e0796cc4, type: 3}
+    gain: 0.62
+  - clip: {fileID: 8300000, guid: 8011a0d9312d97940b6908a8b1c0e752, type: 3}
+    gain: 0.45
+  - clip: {fileID: 8300000, guid: ae80b2ec92233914fa22b2b2cd81b74e, type: 3}
+    gain: 0.44
+  - clip: {fileID: 8300000, guid: 4da2e8bad3407fd41a5616e8d813de16, type: 3}
+    gain: 0.67
+  - clip: {fileID: 8300000, guid: b67d7aced0536564384a706bf184d5a3, type: 3}
+    gain: 0.72
+  - clip: {fileID: 8300000, guid: 5671d5483395f4d3abb7d9d0380a5e88, type: 3}
+    gain: 0.48
+  - clip: {fileID: 8300000, guid: bbce345a2fbbc40dc85c632ba20add83, type: 3}
+    gain: 0.65
+  - clip: {fileID: 8300000, guid: fc28225342df0407aae453af7703eca9, type: 3}
+    gain: 0.52
+  - clip: {fileID: 8300000, guid: f19215d2bd0134f37bfa0884c64969db, type: 3}
+    gain: 0.73
+  - clip: {fileID: 8300000, guid: 05b8250ab156bf54cb40b46127187663, type: 3}
+    gain: 0.47
+  - clip: {fileID: 8300000, guid: 83155882bccac4e10b90400ed3fe9fc8, type: 3}
+    gain: 0.91
+  - clip: {fileID: 8300000, guid: f3fa2e604d9dd1e41aa271121b95fe9b, type: 3}
+    gain: 0.48
   slots:
   - name: "\uBAAC\uC2A4\uD130 \uCC98\uCE58"
     id: 0
@@ -68,7 +88,7 @@ MonoBehaviour:
     id: 6
     clips:
     - {fileID: 8300000, guid: e1215726140d9eb409d909ab08fad06e, type: 3}
-    volume: 1
+    volume: 0.71
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -85,8 +105,8 @@ MonoBehaviour:
   - name: "\uC120\uD0DD\xB7\uD074\uB9AD"
     id: 11
     clips:
-    - {fileID: 8300000, guid: 1b14cf67b11c640b388448e6885b2fee, type: 3}
-    volume: 1
+    - {fileID: 8300000, guid: 1103a6bb23ba942468d48a3841b9173e, type: 3}
+    volume: 0.71
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -104,7 +124,7 @@ MonoBehaviour:
     id: 16
     clips:
     - {fileID: 8300000, guid: 0669ceecb807847e690b09ac64c19776, type: 3}
-    volume: 1
+    volume: 0.75
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -114,7 +134,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: d9cdd4c29704b4ce8b616a98bb5f361d, type: 3}
     - {fileID: 8300000, guid: d9cdd4c29704b4ce8b616a98bb5f361d, type: 3}
     - {fileID: 8300000, guid: 654f1e621e8af4a2ca7a6811c2d75c54, type: 3}
-    volume: 1
+    volume: 0.95
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -124,7 +144,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: d2cdd7437ea53224280c331b469bac9e, type: 3}
     - {fileID: 8300000, guid: d2cdd7437ea53224280c331b469bac9e, type: 3}
     - {fileID: 8300000, guid: 0fb124df3513a724db5cc9cf4440ba7d, type: 3}
-    volume: 1
+    volume: 0.5
     pitchMin: 1
     pitchMax: 1
     neverMerge: 1
@@ -132,7 +152,7 @@ MonoBehaviour:
     id: 23
     clips:
     - {fileID: 8300000, guid: 7f8f558ccdbdd7642bd0eaf8b6054e03, type: 3}
-    volume: 1
+    volume: 0.39
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -140,7 +160,7 @@ MonoBehaviour:
     id: 24
     clips:
     - {fileID: 8300000, guid: 8e562d9c10b503441b438755d5f062f6, type: 3}
-    volume: 1
+    volume: 0.37
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -148,7 +168,7 @@ MonoBehaviour:
     id: 25
     clips:
     - {fileID: 8300000, guid: 09a1eb7114a464e0dbcbf5c73bcc3eb2, type: 3}
-    volume: 1
+    volume: 0.47
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -156,7 +176,7 @@ MonoBehaviour:
     id: 26
     clips:
     - {fileID: 8300000, guid: 040245ab45b799f4299c67bb8f0e19d8, type: 3}
-    volume: 1
+    volume: 0.69
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -164,7 +184,7 @@ MonoBehaviour:
     id: 27
     clips:
     - {fileID: 8300000, guid: 7a5f7a12423e9cf45835b92bcbbb3ebb, type: 3}
-    volume: 1
+    volume: 0.52
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -172,7 +192,7 @@ MonoBehaviour:
     id: 28
     clips:
     - {fileID: 8300000, guid: f5e32a73a903546a5b9e2283d313858f, type: 3}
-    volume: 1
+    volume: 0.55
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -180,7 +200,7 @@ MonoBehaviour:
     id: 29
     clips:
     - {fileID: 8300000, guid: 8c9b2eff513f448d281430937d0ca326, type: 3}
-    volume: 1
+    volume: 0.68
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -196,15 +216,15 @@ MonoBehaviour:
     id: 31
     clips:
     - {fileID: 8300000, guid: 568b92d71d8b1e6428b8d9674e88d569, type: 3}
-    volume: 1
+    volume: 0.53
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
   - name: "\uCF54\uC778\xB7\uACBD\uD5D8\uCE58 \uD68D\uB4DD"
     id: 32
     clips:
-    - {fileID: 8300000, guid: f3fa2e604d9dd1e41aa271121b95fe9b, type: 3}
-    volume: 0.5
+    - {fileID: 8300000, guid: d31d741259954414bb1090f75ca8e1b9, type: 3}
+    volume: 1
     pitchMin: 1
     pitchMax: 2
     neverMerge: 0
@@ -212,23 +232,23 @@ MonoBehaviour:
     id: 33
     clips:
     - {fileID: 8300000, guid: 7a36f3dd55fa646d1bf44ca02fc73842, type: 3}
-    volume: 1
+    volume: 0.84
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
   - name: "\uBCF4\uBB3C\uC0C1\uC790 \uB4F1\uC7A5"
     id: 40
     clips:
-    - {fileID: 8300000, guid: ac4a453a8af88a04da8e8344d3e6ec0f, type: 3}
-    volume: 1
-    pitchMin: 1
-    pitchMax: 1
+    - {fileID: 8300000, guid: 515b17a0b051b2248b4a7f971ba396c8, type: 3}
+    volume: 0.26
+    pitchMin: 0.8
+    pitchMax: 0.8
     neverMerge: 0
   - name: "\uBCF4\uBB3C\uC0C1\uC790 \uC5F4\uB9BC"
     id: 41
     clips:
     - {fileID: 8300000, guid: e750bcbdb82027c4885cc36815d9b959, type: 3}
-    volume: 1
+    volume: 0.61
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -236,7 +256,7 @@ MonoBehaviour:
     id: 42
     clips:
     - {fileID: 8300000, guid: 2386d0df627bbad42badf2efe2862a37, type: 3}
-    volume: 0.5
+    volume: 0.45
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -244,7 +264,7 @@ MonoBehaviour:
     id: 43
     clips:
     - {fileID: 8300000, guid: 058649a4034f78949851b11e2f80ac04, type: 3}
-    volume: 0.6
+    volume: 0.37
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -252,7 +272,7 @@ MonoBehaviour:
     id: 44
     clips:
     - {fileID: 8300000, guid: 7627ff0f942411947a6859fe8ac15da7, type: 3}
-    volume: 1
+    volume: 0.85
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -260,7 +280,7 @@ MonoBehaviour:
     id: 45
     clips:
     - {fileID: 8300000, guid: 0e0e97d70456a98449d5e6962fd340ba, type: 3}
-    volume: 0.3
+    volume: 0.29
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -270,7 +290,7 @@ MonoBehaviour:
     - {fileID: 8300000, guid: 26b86582edff0e545bc49efc18587388, type: 3}
     - {fileID: 8300000, guid: 6c39fdbab76285140b39c71dc0aeda6c, type: 3}
     - {fileID: 8300000, guid: c9e6b1e4ae3b261499702994d5f2aaf6, type: 3}
-    volume: 1
+    volume: 0.77
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -278,7 +298,7 @@ MonoBehaviour:
     id: 47
     clips:
     - {fileID: 8300000, guid: 6ffeb37707e3ef9499d207d138ae717b, type: 3}
-    volume: 0.9
+    volume: 0.62
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -286,7 +306,7 @@ MonoBehaviour:
     id: 49
     clips:
     - {fileID: 8300000, guid: b801c5df0f6417d4e8d763063edbad79, type: 3}
-    volume: 0.5
+    volume: 0.34
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0
@@ -294,7 +314,88 @@ MonoBehaviour:
     id: 50
     clips:
     - {fileID: 8300000, guid: 512a9316f0513044fab97d6419de3f47, type: 3}
-    volume: 0.7
+    volume: 0.39
+    pitchMin: 1
+    pitchMax: 1
+    neverMerge: 0
+  - name: "\uBCF4\uD638\uB9C9 \uAE68\uC9D0"
+    id: 60
+    clips:
+    - {fileID: 8300000, guid: e7747b4c54f75754b80487ce87d28bcc, type: 3}
+    volume: 0.65
+    pitchMin: 1
+    pitchMax: 1
+    neverMerge: 0
+  - name: "\uC5F0\uC1C4 \uBC88\uAC1C"
+    id: 61
+    clips:
+    - {fileID: 8300000, guid: de6883498ce479a4e94538747171bfc6, type: 3}
+    volume: 0.39
+    pitchMin: 0.95
+    pitchMax: 1.1
+    neverMerge: 0
+  - name: "\uB0A0\uB824 \uBCF4\uB0B8 \uBAAC\uC2A4\uD130 \uCC29\uC9C0"
+    id: 62
+    clips:
+    - {fileID: 8300000, guid: db19baf0cec21214cac5156d389f5104, type: 3}
+    volume: 0.65
+    pitchMin: 0.9
+    pitchMax: 1.1
+    neverMerge: 0
+  - name: "\uAD70\uB77D \uD0C0\uACA9"
+    id: 63
+    clips:
+    - {fileID: 8300000, guid: 8fb20e76aa9b10242884b9572b29bcc5, type: 3}
+    volume: 0.5
+    pitchMin: 0.9
+    pitchMax: 1.15
+    neverMerge: 0
+  - name: "\uC758\uB8B0 \uC131\uACF5"
+    id: 64
+    clips:
+    - {fileID: 8300000, guid: 98d12345fe9effd41b392834c50dea00, type: 3}
+    volume: 0.44
+    pitchMin: 1
+    pitchMax: 1
+    neverMerge: 0
+  - name: "\uC758\uB8B0 \uC2E4\uD328"
+    id: 65
+    clips:
+    - {fileID: 8300000, guid: d93cf7247b6a76141a70d9dc3620c6fd, type: 3}
+    volume: 0.71
+    pitchMin: 1
+    pitchMax: 1
+    neverMerge: 0
+  - name: "\uAE30\uC9C0 \uD568\uB77D"
+    id: 66
+    clips:
+    - {fileID: 8300000, guid: 05499436f57674b49830258dbf2bc49b, type: 3}
+    volume: 0.37
+    pitchMin: 1
+    pitchMax: 1
+    neverMerge: 0
+  - name: "\uC911\uAC04\uBCF4\uC2A4 \uB4F1\uC7A5"
+    id: 67
+    clips:
+    - {fileID: 8300000, guid: 5831d7d03f2a6bf41a0f1106dff56ba4, type: 3}
+    volume: 0.36
+    pitchMin: 1
+    pitchMax: 1
+    neverMerge: 0
+  - name: "\uC911\uAC04\uBCF4\uC2A4\xB7\uB300\uC7A5 \uC4F0\uB7EC\uC9D0"
+    id: 68
+    clips:
+    - {fileID: 8300000, guid: 37438d74fab74a14a972b487ce25edfb, type: 3}
+    - {fileID: 8300000, guid: 6e767ddf6ef05c24d903a6b2bd82bb4a, type: 3}
+    volume: 0.89
+    pitchMin: 0.85
+    pitchMax: 0.95
+    neverMerge: 0
+  - name: "\uCEA0\uD504 \uCCA0\uC218"
+    id: 69
+    clips:
+    - {fileID: 8300000, guid: 6bfb4c6fbbff51141bdbe9638d151274, type: 3}
+    volume: 0.36
     pitchMin: 1
     pitchMax: 1
     neverMerge: 0

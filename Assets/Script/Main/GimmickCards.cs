@@ -291,6 +291,7 @@ public static class GimmickCards
         shieldReadyTime = Time.time + Table(Cat.shieldInterval, Level(ItemData.ItemType.Shield));
         Transform p = GameManager.instance != null ? GameManager.instance.player.transform : null;
         if (p != null) SpriteFx.StarBurst(p.position, 1.2f);       // 막아 낸 순간 깨지는 빛
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Shield_Break);
         return true;
     }
 
@@ -552,6 +553,7 @@ public static class GimmickCards
             current = to;
         }
         inGimmickDamage = false;
+        if (done.Count > 0) AudioManager.instance.PlaySfx(AudioManager.Sfx.Chain_Lightning);
 
         // 완성: thunderEvery번 발동할 때마다 벼락 (화면에 적이 없으면 횟수를 유지하고 다음 번개 때 다시 찾음)
         // 내부 쿨타임 중에는 떨어지지 않고 1번만 보관했다가, 끝난 뒤 첫 번개 때 떨어짐
