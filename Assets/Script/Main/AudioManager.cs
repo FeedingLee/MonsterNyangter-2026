@@ -28,8 +28,7 @@ public class AudioManager : MonoBehaviour
     [NonSerialized] public float bgmDuck = 1f;  // 전투 배경음에만 곱하는 크기 (밤, DayNightCycle이 정함)
     private bool resultPlaying;                 // 승리·패배 배경음으로 넘어감 (전투 배경음을 다시 틀지 않음)
 
-    [Header("# SFX")]
-    public AudioClip[] sfxClips;
+    [Header("# SFX (클립 목록은 Resources/SfxCatalog)")]
     public float sfxVolume;
     public int channels;
     public AudioSource[] sfxPlayers;
@@ -44,20 +43,26 @@ public class AudioManager : MonoBehaviour
     [Min(1f)] public float sfxFullVoices = 2.5f;             // 겹친 소리의 세기 합이 이 개수를 넘으면 전체를 낮춰 합을 유지
     [Min(0.1f)] public float sfxDuckRelease = 3f;            // 낮춘 크기가 돌아오는 빠르기 (초당)
 
-    private struct Voice { public AudioClip clip; public float start, end, scale; }
+    private struct Voice { public AudioClip clip; public int slot; public float start, end, busy, scale; }   // busy: 이때까지 '재생 중'으로 셈
     private readonly List<Voice> voices = new List<Voice>();
     public float SfxDuck { get; private set; } = 1f;         // 확인용: 지금 효과음 전체에 곱하는 크기
     public int SfxMerged { get; private set; }               // 확인용: 하나로 친 소리 수
+    public int SfxCapped { get; private set; }               // 확인용: 동시 재생 제한에 걸려 내지 않은 수
+    public int SfxPeak { get; private set; }                 // 확인용: 같은 효과음이 동시에 난 최대 개수
+    public static event Action<Sfx, float, float> Played;    // 확인용: 실제로 낸 효과음 (이름, 높이, 크기)
+
+    // 높이를 바꾸는 소리 전용 재생기: 한 재생기에서 한 소리만 내어, 바꾼 높이가 다른 소리에 남지 않음
+    private AudioSource[] pitchPlayers;
+    private float[] pitchScales;                             // 재생기마다 지금 소리의 크기 배율
+    private float[] pitchStarts;
 
     public enum Sfx { 
         Enemy_Dead = 0,
         Enemy_Hit = 3, 
         Player_LevelUp = 6, 
-        Game_Lose = 7, 
         Weapon_Melee = 8,
         Select = 11,
         Weapon_Range = 12,
-        Game_Win = 15,
         NyanEaster = 16,
         Weapon_Sniper = 17,
         Weapon_GreatSword = 20,
@@ -71,7 +76,18 @@ public class AudioManager : MonoBehaviour
         Anj_Dead,
         Anj_Jump,
         Exe_Get,
-        Player_hit
+        Player_hit,
+        // 행동 피드백
+        Chest_Appear = 40,
+        Chest_Open,
+        Card_Hover,
+        Card_Confirm,
+        Shop_Fail,
+        Build_Tick,
+        Base_Hit,
+        Base_LowHp,
+        Night_Start = 49,
+        Morning_Start
     }
 
     private void Awake()
@@ -112,6 +128,17 @@ public class AudioManager : MonoBehaviour
             sfxPlayers[index].playOnAwake = false;
             sfxPlayers[index].bypassListenerEffects = true;
             sfxPlayers[index].volume = sfxVolume;
+        }
+
+        int pitchCount = SfxCatalog.Instance.pitchChannels;
+        pitchPlayers = new AudioSource[pitchCount];
+        pitchScales = new float[pitchCount];
+        pitchStarts = new float[pitchCount];
+        for (int index = 0; index < pitchCount; index++)
+        {
+            pitchPlayers[index] = sfxObject.AddComponent<AudioSource>();
+            pitchPlayers[index].playOnAwake = false;
+            pitchPlayers[index].bypassListenerEffects = true;
         }
 
         // 모든 오디오 클립 미리 로드
@@ -241,22 +268,29 @@ public class AudioManager : MonoBehaviour
     }
 
     // 겹침 계산: 새로 낼 소리의 크기 (0이면 방금 난 같은 소리와 하나로 치고 내지 않음)
-    private float NextVoice(AudioClip clip, float volumeScale, float length)
+    // slot: 효과음 이름 번호 (-1 = 이름 없이 클립만), gap·min: 0보다 작으면 기본값 (sfxSameGap, sfxSameMin)
+    private float NextVoice(AudioClip clip, float volumeScale, float length, int slot = -1, float gap = -1f, float min = -1f)
     {
-        if (!sfxLimit) return volumeScale;
+        SfxCatalog catalog = SfxCatalog.Instance;
+        if (gap < 0f) gap = sfxSameGap;
+        if (min < 0f) min = sfxSameMin;
         float now = Time.unscaledTime;
-        int same = 0;
+        int same = 0, busy = 0;
         for (int i = voices.Count - 1; i >= 0; i--)
         {
             Voice v = voices[i];
             if (now >= v.end) { voices.RemoveAt(i); continue; }
-            if (v.clip != clip) continue;
-            if (now - v.start < sfxSameGap && v.scale >= volumeScale * sfxSameMin) { SfxMerged++; return 0f; }
+            if ((v.clip == clip || (slot >= 0 && v.slot == slot)) && now < v.busy) busy++;
+            if (v.clip != clip || !sfxLimit) continue;
+            if (now - v.start < gap && v.scale >= volumeScale * min) { SfxMerged++; return 0f; }
             if (now - v.start < sfxSameWindow) same++;
         }
-        float scale = volumeScale * Mathf.Max(sfxSameMin, Mathf.Pow(sfxSameDecay, same));
-        voices.Add(new Voice { clip = clip, start = now, end = now + length, scale = scale });
+        if (busy >= catalog.sfxMaxVoices) { SfxCapped++; return 0f; }
+        SfxPeak = Mathf.Max(SfxPeak, busy + 1);
+        float scale = volumeScale * Mathf.Max(min, Mathf.Pow(sfxSameDecay, same));
+        voices.Add(new Voice { clip = clip, slot = slot, start = now, end = now + length, busy = now + Mathf.Min(catalog.sfxVoiceTime, length), scale = scale });
         UpdateDuck();
+        Remember(slot, clip);
         return scale;
     }
 
@@ -278,6 +312,8 @@ public class AudioManager : MonoBehaviour
     {
         if (sfxPlayers == null) return;
         foreach (AudioSource s in sfxPlayers) if (s != null) s.volume = sfxVolume * SfxDuck;
+        for (int i = 0; pitchPlayers != null && i < pitchPlayers.Length; i++)
+            if (pitchPlayers[i] != null) pitchPlayers[i].volume = sfxVolume * SfxDuck * pitchScales[i];
     }
 
     // 배경음 크기 = 설정 음량 x 곡별 배율 x (전투 배경음만) 밤 배율 x 시간 정지 배율
@@ -298,7 +334,7 @@ public class AudioManager : MonoBehaviour
     public void PlayClip(AudioClip clip, float volumeScale)
     {
         if (clip == null) return;
-        float scale = NextVoice(clip, volumeScale, clip.length);
+        float scale = NextVoice(clip, volumeScale * SfxCatalog.Instance.Gain(clip), clip.length);
         if (scale > 0f) sfxPlayers[channelIndex].PlayOneShot(clip, scale);
     }
 
@@ -312,7 +348,7 @@ public class AudioManager : MonoBehaviour
             PlayClip(clip);
             return;
         }
-        float scale = NextVoice(clip, 1f, clip.length - startTime);
+        float scale = NextVoice(clip, SfxCatalog.Instance.Gain(clip), clip.length - startTime);
         if (scale <= 0f) return;
         AudioSource src = new GameObject("Sfx From " + clip.name).AddComponent<AudioSource>();
         src.transform.SetParent(transform, false);
@@ -325,10 +361,126 @@ public class AudioManager : MonoBehaviour
         Destroy(src.gameObject, clip.length - startTime + 0.1f);
     }
 
+    // 테스트 모드 '소리' 갈래에서 듣기: 게임에서 나는 크기 그대로, 앞에 듣던 소리는 끊음 (겹침 제한은 적용 안 함)
+    private AudioSource previewPlayer;
+    public void PreviewSfx(AudioClip clip, float volumeScale, float pitch, float startTime)
+    {
+        if (clip == null) return;
+        if (previewPlayer == null)
+        {
+            previewPlayer = new GameObject("Sfx Preview").AddComponent<AudioSource>();
+            previewPlayer.transform.SetParent(transform, false);
+            previewPlayer.playOnAwake = false;
+            previewPlayer.bypassListenerEffects = true;
+        }
+        previewPlayer.Stop();
+        previewPlayer.clip = clip;
+        previewPlayer.volume = sfxVolume * volumeScale;
+        previewPlayer.pitch = pitch;
+        previewPlayer.time = startTime < clip.length ? startTime : 0f;
+        previewPlayer.Play();
+    }
+
+    // 테스트 모드: 방금 난 효과음 (새것이 앞, 같은 소리는 한 줄. slot이 -1이면 이름 칸이 아닌 소리)
+    public struct Heard { public int slot; public AudioClip clip; public float time; }
+    public readonly List<Heard> Recent = new List<Heard>();
+    private void Remember(int slot, AudioClip clip)
+    {
+        if (!TestMode.IsActive) return;
+        for (int i = 0; i < Recent.Count; i++)
+            if (slot >= 0 ? Recent[i].slot == slot : Recent[i].slot < 0 && Recent[i].clip == clip) { Recent.RemoveAt(i); break; }
+        Recent.Insert(0, new Heard { slot = slot, clip = clip, time = Time.unscaledTime });
+        if (Recent.Count > 12) Recent.RemoveAt(12);
+    }
+
+    // 이름 있는 칸의 효과음 (볼륨·높이 범위 적용). pitch가 0보다 크면 그 높이로. 합쳐지거나 개수 제한에 걸려 안 났으면 false
+    private bool PlaySlot(Sfx sfx, AudioClip clip = null, float pitch = 0f, float gap = -1f, float min = -1f)
+    {
+        SfxCatalog.Slot slot = SfxCatalog.Instance.Find(sfx);
+        if (slot == null) return false;
+        float volume = clip == null ? slot.volume : slot.volume * SfxCatalog.Instance.Gain(clip);
+        if (clip == null)
+        {
+            clip = slot.Pick();
+            if (slot.neverMerge && JustPlayed(clip))
+                foreach (AudioClip other in slot.clips) if (!JustPlayed(other)) { clip = other; break; }
+        }
+        if (clip == null) return false;
+        if (pitch <= 0f) pitch = slot.pitchMin == slot.pitchMax ? slot.pitchMin : Random.Range(slot.pitchMin, slot.pitchMax);
+        float scale = NextVoice(clip, volume, clip.length / pitch, (int)sfx, gap, min);
+        if (scale <= 0f) return false;
+        if (Mathf.Approximately(pitch, 1f)) sfxPlayers[channelIndex].PlayOneShot(clip, scale);
+        else PlayPitched(clip, scale, pitch);
+        Played?.Invoke(sfx, pitch, scale);
+        return true;
+    }
+
+    // sfxSameGap 안에 난 클립인지 (또 내면 하나로 합쳐짐)
+    private bool JustPlayed(AudioClip clip)
+    {
+        foreach (Voice v in voices) if (v.clip == clip && Time.unscaledTime - v.start < sfxSameGap) return true;
+        return false;
+    }
+
+    // 쉬고 있는 전용 재생기로 (없으면 가장 오래된 소리를 끊고)
+    private void PlayPitched(AudioClip clip, float scale, float pitch)
+    {
+        int use = 0;
+        for (int i = 0; i < pitchPlayers.Length; i++)
+        {
+            if (!pitchPlayers[i].isPlaying) { use = i; break; }
+            if (pitchStarts[i] < pitchStarts[use]) use = i;
+        }
+        pitchScales[use] = scale;
+        pitchStarts[use] = Time.unscaledTime;
+        AudioSource s = pitchPlayers[use];
+        s.volume = sfxVolume * SfxDuck * scale;
+        s.pitch = pitch;
+        s.clip = clip;
+        s.Play();
+    }
+
+    // 코인·경험치 획득음: 이어서 주울수록 도레미로 높아지고, pickupComboReset초 쉬면 처음 음으로
+    // 실제로 난 소리만 한 칸씩 셈 (한꺼번에 주워 합쳐진 것까지 세면 바로 끝 음에 붙어 높아지는 것이 안 들림)
+    // 간격(pickupSameGap)보다 빨리 주운 것은 pickupQueue개까지 기다렸다가 이어서 냄
+    private int pickupCombo, pickupWaiting;
+    private float lastPickupSound = -10f;
+    private AudioClip pickupWaitClip;
+    private float lastPickup = -10f;
+    public float PickupPitch { get; private set; } = 1f;     // 확인용: 마지막 획득음 높이
+
+    // clip: 비우면 Exe_Get 칸의 클립
+    public void PlayPickup(AudioClip clip = null)
+    {
+        SfxCatalog c = SfxCatalog.Instance;
+        if (Time.unscaledTime - lastPickup >= c.pickupComboReset) pickupCombo = 0;
+        lastPickup = Time.unscaledTime;
+        if (Time.unscaledTime - lastPickupSound >= c.pickupSameGap && pickupWaiting == 0) PlayPickupStep(clip);
+        else if (pickupWaiting < c.pickupQueue) { pickupWaiting++; pickupWaitClip = clip; }
+    }
+
+    private bool PlayPickupStep(AudioClip clip)
+    {
+        SfxCatalog c = SfxCatalog.Instance;
+        float pitch = c.PickupPitch(pickupCombo);
+        lastPickupSound = Time.unscaledTime;
+        if (!PlaySlot(Sfx.Exe_Get, clip, pitch, 0f, c.pickupMinVolume)) return false;   // 동시 개수 제한에 걸림
+        PickupPitch = pitch;
+        pickupCombo++;
+        return true;
+    }
+
+    private void UpdatePickup()
+    {
+        if (pickupWaiting <= 0 || Time.unscaledTime - lastPickupSound < SfxCatalog.Instance.pickupSameGap) return;
+        lastPickup = Time.unscaledTime;
+        if (PlayPickupStep(pickupWaitClip)) pickupWaiting--;
+    }
+
     // 빈 채널이 없어도 누락되지 않아야 하는 효과음 재생
     public void PlaySfxPriority(Sfx sfx)
     {
-        PlayClip(sfxClips[(int)sfx]);
+        PlaySlot(sfx);
     }
 
     public void PlaySfx(Sfx sfx)
@@ -341,15 +493,8 @@ public class AudioManager : MonoBehaviour
             if (sfxPlayers[loopIndex].isPlaying)
                 continue;
 
-            int ranIndex = 0;
-            if (sfx == Sfx.Enemy_Dead || sfx == Sfx.Enemy_Hit 
-                || sfx == Sfx.Weapon_Melee || sfx == Sfx.Weapon_Range || sfx == Sfx.Weapon_Sniper || sfx == Sfx.Weapon_GreatSword)
-            {
-                ranIndex = Random.Range(0, 3);
-            }
-
             channelIndex = loopIndex;
-            PlayClip(sfxClips[(int)sfx + ranIndex]);
+            PlaySlot(sfx);
             break;
         }
     }
@@ -358,6 +503,7 @@ public class AudioManager : MonoBehaviour
     {
         UpdateDuck();
         UpdateHold();
+        UpdatePickup();
         if (bgmHeld) return;                                 // 멈춰 둔 동안 다음 곡으로 넘어가지 않게
         if (bossBgm && !resultPlaying)
         {

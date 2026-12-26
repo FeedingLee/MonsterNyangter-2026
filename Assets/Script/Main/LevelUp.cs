@@ -207,6 +207,7 @@ public class LevelUp : MonoBehaviour
     public void Show() // 아이템 창 띄우기
     {
         LevelUpFinish = false;
+        if (!BonusMode) ActionFeedback.OnLevelUp();          // 창이 닫힌 뒤 빛 고리·흔들림·밀어내기 (시작 전 보너스 선택은 제외)
         UpdateTitle();
         Next();
         rect.localScale = Vector3.one;

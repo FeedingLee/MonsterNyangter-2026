@@ -462,7 +462,7 @@ public class TestMode : MonoBehaviour
     [Min(1)] public int buttonsPerRow = 3;
     private int ButtonGrid(string[] names) => names.Length > 0 ? GUILayout.SelectionGrid(-1, names, Mathf.Max(1, buttonsPerRow)) : -1;
 
-    private static readonly string[] TabNames = { "성장", "낮·밤", "전투", "무기", "능력치" };
+    private static readonly string[] TabNames = { "성장", "낮·밤", "전투", "무기", "능력치", "소리" };
     private int tabIndex;
 
     private void DrawWindow(int windowId)
@@ -507,7 +507,8 @@ public class TestMode : MonoBehaviour
             case 1: DrawDayTab(gm, live); break;
             case 2: DrawBattleTab(gm, live); break;
             case 3: DrawWeaponTab(live); break;
-            default: DrawStatTab(gm, live); break;
+            case 4: DrawStatTab(gm, live); break;
+            default: DrawSoundTab(); break;
         }
         GUI.enabled = true;
         GUILayout.EndScrollView();
@@ -717,6 +718,7 @@ public class TestMode : MonoBehaviour
         for (int i = 0; i < stages.Length; i++) stages[i] = (i + 1) + " " + species[i].displayName;
         int stage = ButtonGrid(stages);
         if (stage >= 0) MiniBossDirector.ForceStage(stage);
+        if (GUILayout.Button("보물상자 떨어뜨리기 (무리 보상)")) RewardBox.Spawn(gm.player.transform.position + Vector3.right * 4f, new Vector2Int(5, 5));
         GUI.enabled = true;
         EndSection();
     }
@@ -761,6 +763,40 @@ public class TestMode : MonoBehaviour
         showFinalStats = Switch(showFinalStats, "최종 능력치 확인 (출처별)");
         if (showFinalStats) DrawFinalStats();
         EndSection();
+    }
+
+    // 갈래 6: 효과음이 언제 나는지 보고 듣기
+    [Range(1, 12)] public int recentSounds = 6;              // '방금 난 소리'에 보이는 줄 수
+    private SfxGuide sfxGuide;
+    private AudioManager.Heard[] heard = new AudioManager.Heard[0];
+
+    private void DrawSoundTab()
+    {
+        AudioManager am = AudioManager.instance;
+        if (am == null) return;
+        if (sfxGuide == null) sfxGuide = new SfxGuide();
+        // 줄 수가 그리는 도중 바뀌지 않게 배치를 정할 때만 새로 읽음
+        if (Event.current.type == EventType.Layout) heard = System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Take(am.Recent, recentSounds));
+
+        BeginSection("방금 난 소리 (새것이 위)");
+        if (heard.Length == 0) GUILayout.Label("아직 난 소리가 없습니다. 게임을 하면 여기에 이름이 나옵니다.", small);
+        foreach (AudioManager.Heard h in heard)
+            GUILayout.Label(Mathf.FloorToInt(Time.unscaledTime - h.time) + "초 전  " + sfxGuide.When(h) + "\n<" + SfxGuide.Name(h.clip) + ">", small);
+        EndSection();
+
+        string group = null;
+        foreach (SfxGuide.Entry e in sfxGuide.entries)
+        {
+            if (e.group != group)
+            {
+                if (group != null) EndSection();
+                group = e.group;
+                BeginSection(group + " (누르면 재생)");
+            }
+            string more = e.clips.Length > 1 ? "  누를 때마다 다음 소리" : "";
+            if (GUILayout.Button("▶ " + e.when + "\n<" + e.Files + ">" + more, GUI.skin.toggle)) e.Play();
+        }
+        if (group != null) EndSection();
     }
 
     private bool showMorningCards;

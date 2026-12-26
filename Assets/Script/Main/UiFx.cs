@@ -185,6 +185,110 @@ public class UiPop : MonoBehaviour
     }
 }
 
+// 고른 카드·항목의 테두리가 금빛으로 빛났다가 사라짐 (실제 시간)
+public class UiGlow : MonoBehaviour
+{
+    private Outline[] lines;
+    private float time;
+
+    public static void Play(Graphic target)
+    {
+        if (target == null) return;
+        UiGlow g = target.GetComponent<UiGlow>();
+        if (g == null)
+        {
+            g = target.gameObject.AddComponent<UiGlow>();
+            g.lines = new[] { target.gameObject.AddComponent<Outline>(), target.gameObject.AddComponent<Outline>() };
+            foreach (Outline o in g.lines) o.useGraphicAlpha = true;
+        }
+        g.time = 0f;
+        g.enabled = true;
+        g.Apply();
+        RectTransform rt = target.rectTransform;
+        Vector2 half = rt.rect.size * 0.5f;
+        UiFx.Play(UiFx.Kind.Sparkle, rt, new Vector2(-half.x * 0.85f, half.y * 0.85f), half.x * 0.5f, null, 16f);
+        UiFx.Play(UiFx.Kind.Sparkle, rt, new Vector2(half.x * 0.85f, -half.y * 0.8f), half.x * 0.45f, null, 16f);
+    }
+
+    private void Apply()
+    {
+        RunConfig c = RunConfig.Instance;
+        float k = Mathf.Clamp01(time / c.uiGlowTime);
+        Color color = c.uiGlowColor;
+        color.a *= 1f - k * k;
+        for (int i = 0; i < lines.Length; i++)
+        {
+            float w = c.uiGlowWidth * (i + 1) * 0.5f;
+            lines[i].effectColor = color;
+            lines[i].effectDistance = new Vector2(w, -w);
+            lines[i].enabled = k < 1f;
+        }
+        if (k >= 1f) enabled = false;
+    }
+
+    private void Update()
+    {
+        time += Time.unscaledDeltaTime;
+        Apply();
+    }
+
+    private void OnDisable()
+    {
+        if (lines != null) foreach (Outline o in lines) if (o != null) o.enabled = false;
+    }
+}
+
+// UI가 좌우로 짧게 흔들리고 제자리로 돌아옴 (실제 시간)
+public class UiShake : MonoBehaviour
+{
+    private Vector2 home;
+    private float width, duration, time;
+
+    public static void Play(RectTransform target, float width, float duration)
+    {
+        if (target == null) return;
+        UiShake s = target.GetComponent<UiShake>();
+        if (s == null) s = target.gameObject.AddComponent<UiShake>();
+        else if (s.enabled) target.anchoredPosition = s.home;
+        s.home = target.anchoredPosition;
+        s.width = width;
+        s.duration = Mathf.Max(0.05f, duration);
+        s.time = 0f;
+        s.enabled = true;
+    }
+
+    private void Update()
+    {
+        time += Time.unscaledDeltaTime;
+        float k = Mathf.Clamp01(time / duration);
+        ((RectTransform)transform).anchoredPosition = home + new Vector2(Mathf.Sin(k * Mathf.PI * 6f) * width * (1f - k), 0f);
+        if (k >= 1f) enabled = false;
+    }
+
+    private void OnDisable() { ((RectTransform)transform).anchoredPosition = home; }
+}
+
+// 카드에 마우스를 올리면 살짝 커지고 짧은 소리가 남 (아침 선택지)
+public class UiHoverPop : MonoBehaviour, UnityEngine.EventSystems.IPointerEnterHandler, UnityEngine.EventSystems.IPointerExitHandler
+{
+    public float hoverScale = 1.03f;
+    public bool locked;                                      // 고른 카드: 커진 채로 유지
+    private bool over;
+
+    public void OnPointerEnter(UnityEngine.EventSystems.PointerEventData e)
+    {
+        over = true;
+        if (!locked) AudioManager.instance.PlaySfx(AudioManager.Sfx.Card_Hover);
+    }
+    public void OnPointerExit(UnityEngine.EventSystems.PointerEventData e) { over = false; }
+
+    private void Update()
+    {
+        float k = 1f - Mathf.Exp(-14f * Time.unscaledDeltaTime);
+        transform.localScale = Vector3.Lerp(transform.localScale, Vector3.one * (over || locked ? hoverScale : 1f), k);
+    }
+}
+
 // 카드 묶음 테두리 둘레에서 작은 별이 하나씩 은은하게 반짝임 (카드 안 글자 위에는 나오지 않음)
 public class UiTwinkleLoop : MonoBehaviour
 {

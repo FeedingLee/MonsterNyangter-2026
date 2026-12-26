@@ -190,9 +190,9 @@ public class GimmickCatalog : ScriptableObject
     [Header("# 17. 시간 정지: 적의 시간을 멈추고 멈춘 적에게 준 피해는 풀릴 때 한꺼번에 (마지막 단계 = 완성, 보관 슬롯을 차지하고 직접 사용)")]
     public string timeStopName = "시간 정지";                    // 카드 이름
     public string timeStopCompleteName = "시간의 주인";          // 완성 팝업·카드에 나오는 완성 효과 이름
-    [Min(1f)] public float timeStopInterval = 30f;              // 완성 전: 저절로 발동하는 간격 (풀린 순간부터 셈, 쿨타임 감소 영향 없음)
-    public float[] timeStopDuration = { 1f, 1.5f, 2f, 2.5f, 4f };   // 단계별 정지 시간
-    [Min(0f)] public float timeStopCooldown = 30f;              // 완성: 다시 쓰기까지 (풀린 순간부터 셈, 쿨타임 감소 영향 없음)
+    [Min(1f)] public float timeStopInterval = 60f;              // 완성 전: 저절로 발동하는 간격 (풀린 순간부터 셈, 쿨타임 감소 영향 없음)
+    public float[] timeStopDuration = { 3f, 4f, 5f, 6f, 8f };   // 단계별 정지 시간
+    [Min(0f)] public float timeStopCooldown = 60f;              // 완성: 다시 쓰기까지 (풀린 순간부터 셈, 쿨타임 감소 영향 없음)
     [Min(0f)] public float timeStopWarnTime = 3f;               // 저절로 발동하기 전 머리 위 예고 시간
     [Range(0f, 1f)] public float timeStopBossSpeed = 0.5f;      // 중간보스·밤 대장·최종 보스가 느려지는 배율
     [Range(0f, 1f)] public float timeStopFinalSlowRatio = 0.4f;   // 최종 보스가 느린 구간 (정지 시간의 앞부분, 그 뒤는 제 속도)

@@ -166,6 +166,8 @@ public class UpgradeShop : MonoBehaviour
     private Text coinText;
     private Text priceText;
     private Button selectButton;
+    private Color selectColor;
+    private float shownCoins;                                // 코인 띠에 보이는 수치
     private readonly CardView[] cards = new CardView[3];
     private int selected = -1;
     private bool animating;
@@ -222,6 +224,7 @@ public class UpgradeShop : MonoBehaviour
         Button exit = ShopButton("Exit", root, cat.buttonBrown, cat.iconExit, "나가기", new Vector2(-cat.buttonX, cat.buttonY), Close);
         exit.transition = Selectable.Transition.ColorTint;
         selectButton = ShopButton("Select", root, cat.buttonGreen, cat.iconSelect, "선택", new Vector2(cat.buttonX, cat.buttonY), Buy);
+        selectColor = selectButton.image.color;
         priceText = RunUI.Label("Price", root, "", cat.buttonFontSize - 6, new Color(0.97f, 0.91f, 0.79f, 1f), TextAnchor.MiddleCenter,
             new Vector2(0.5f, 0.5f), new Vector2(0f, cat.buttonY), new Vector2(cat.buttonX * 2f - cat.buttonSize.x - 10f, 40f), 2f);   // 두 버튼 사이
 
@@ -454,6 +457,7 @@ public class UpgradeShop : MonoBehaviour
             return;
 
         IsOpen = true;
+        shownCoins = CoinWallet.Coins;
         panel.SetActive(true);
         prompt.gameObject.SetActive(false);
         marker.gameObject.SetActive(false);
@@ -540,7 +544,14 @@ public class UpgradeShop : MonoBehaviour
         if (animating || selected < 0 || selected >= RunStats.ShopOffer.Count)
             return;
         if (!CoinWallet.TrySpend(Price))
+        {
+            // 코인 부족: 버튼이 좌우로 흔들림 + 실패음
+            UiShake.Play((RectTransform)selectButton.transform, config.shopFailShake, config.shopFailShakeTime);
+            AudioManager.instance.PlaySfx(AudioManager.Sfx.Shop_Fail);
             return;
+        }
+        UiGlow.Play(cards[selected].frame);
+        UiPop.Play(coinText.rectTransform, config.coinHudPop, config.shopCoinCountTime);
 
         ShopCard card = RunStats.ShopOffer[selected];
         if (card.IsSpecial)
@@ -639,7 +650,10 @@ public class UpgradeShop : MonoBehaviour
     // 매 프레임: 고양이 표정, 카드 크기(마우스 올림·선택), 코인
     private void UpdateOpenPanel()
     {
-        coinText.text = CoinWallet.Coins.ToString();
+        // 구매하면 수치가 빠르게 줄어듦
+        shownCoins = shownCoins < CoinWallet.Coins ? CoinWallet.Coins
+            : Mathf.MoveTowards(shownCoins, CoinWallet.Coins, Mathf.Max(Price, shownCoins - CoinWallet.Coins) * Time.unscaledDeltaTime / config.shopCoinCountTime);
+        coinText.text = Mathf.CeilToInt(shownCoins).ToString();
         Sprite face = Time.unscaledTime < catReactUntil && catReactSprite != null ? catReactSprite : cat.catIdle;
         if (catImage.sprite != face && face != null) catImage.sprite = face;
 
@@ -652,8 +666,10 @@ public class UpgradeShop : MonoBehaviour
             v.frame.color = selected >= 0 && i != selected ? cat.cardDimColor : Color.white;
         }
 
-        bool canBuy = !animating && selected >= 0 && CoinWallet.Coins >= Price;
-        if (selectButton.interactable != canBuy) selectButton.interactable = canBuy;
+        // 코인이 모자라도 누를 수 있게 두고(실패 표시) 색만 어둡게
+        bool canPress = !animating && selected >= 0;
+        if (selectButton.interactable != canPress) selectButton.interactable = canPress;
+        selectButton.image.color = canPress && CoinWallet.Coins < Price ? selectColor * selectButton.colors.disabledColor : selectColor;
         priceText.text = "가격 " + Price + " 냥냥코인";
         priceText.color = CoinWallet.Coins >= Price ? new Color(0.97f, 0.91f, 0.79f, 1f) : cat.badColor;
     }

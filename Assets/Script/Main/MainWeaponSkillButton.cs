@@ -245,6 +245,18 @@ public class MainWeaponSkillButton : MonoBehaviour, IPointerDownHandler, IPointe
         return canvasObject.transform;
     }
 
+    private bool cooling;
+    private int readyFrames;
+    public static int ReadyCount { get; private set; }       // 확인용: 준비 완료 알림 수
+
+    private void ReadyFlash()
+    {
+        ReadyCount++;
+        float size = root.sizeDelta.x * RunConfig.Instance.skillReadyFxScale;
+        UiFx.Play(UiFx.Kind.Ring, root, Vector2.zero, size, null, 18f);
+        UiFx.Play(UiFx.Kind.Stars, root, Vector2.zero, size * 0.8f, null, 16f);
+    }
+
     // cooldownFill: 남은 쿨타임 비율(1이면 방금 사용), active: 스킬 사용 중 강조
     // inner: 버튼 안 글자 (쿨타임 초, 탄 수), text: 버튼 아래 글자 (사용 키)
     public void SetState(bool visible, float cooldownFill, bool active, string inner, string text, Sprite icon, MainWeaponSettings s)
@@ -252,6 +264,14 @@ public class MainWeaponSkillButton : MonoBehaviour, IPointerDownHandler, IPointe
         if (root.gameObject.activeSelf != visible)
         {
             root.gameObject.SetActive(visible);
+        }
+        // 쿨타임이 끝난 순간 한 번: 반짝임, 소리 없음 (충전이 이어지는 스킬이 잠깐 0이 되는 것은 제외)
+        if (!visible || TestMode.NoSkillCooldown) cooling = false;
+        else if (cooldownFill > 0f) { cooling = true; readyFrames = 0; }
+        else if (cooling && ++readyFrames >= 2)
+        {
+            cooling = false;
+            ReadyFlash();
         }
         if (!visible)
             return;

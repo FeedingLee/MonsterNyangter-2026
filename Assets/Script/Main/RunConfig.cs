@@ -371,14 +371,25 @@ public class RunConfig : ScriptableObject
     [Range(0.3f, 1.5f)] public float baseHpPanelScale = 0.8f;    // 기지 체력 판 전체 배율
     [Min(8f)] public float baseHpIconSize = 52f;                 // 판 왼쪽 위 천막 아이콘 크기
     [Min(8)] public int baseHpFontSize = 22;                     // 제목·현재 체력 글자 크기
-    public Vector2 baseHpBarSize = new Vector2(160f, 20f);       // 게이지 높이(y)만 사용, 너비는 판 너비에 맞춤
+    public Vector2 baseHpBarSize = new Vector2(160f, 24f);       // 게이지 높이(y)만 사용 (틀 포함), 너비는 판 너비에 맞춤
+    [Min(0.5f)] public float baseHpBarEdge = 2.5f;               // 게이지 틀·테두리 굵기 (도트 한 칸)
+    public Sprite baseHpFrameSprite;                             // 게이지 틀 (Object_Panel_53 짙은 갈색)
+    public Sprite baseHpMidSprite;                               // 체력 baseHpMidRatio 이하 채움 (Object_Panel_67 노란 바)
+    public Sprite baseHpLowSprite;                               // 체력 baseLowHpRatio 이하 채움 (Object_Panel_68 붉은 바)
+    [Range(0f, 1f)] public float baseHpMidRatio = 0.6f;
+    public Color baseHpFillTint = new Color(0.92f, 0.94f, 0.86f, 1f);    // 채움 색에 곱함 (형광 느낌 줄이기)
+    public Color baseHpShineColor = new Color(1f, 1f, 1f, 0.45f);        // 채움 윗줄 빛
+    public Color baseHpShadeColor = new Color(0.16f, 0.1f, 0.04f, 0.2f); // 채움 아랫줄 그늘
+    public Color baseHpTickColor = new Color(0.24f, 0.14f, 0.08f, 0.28f);   // 25%마다 눈금
+    public Color baseHpTrailColor = new Color(1f, 0.93f, 0.75f, 1f);     // 방금 깎인 만큼 잠깐 남는 자국
+    [Min(0f)] public float baseHpTrailDelay = 0.3f;              // 자국이 줄어들기 시작할 때까지의 시간
+    [Min(0.01f)] public float baseHpTrailSpeed = 0.5f;           // 자국이 줄어드는 빠르기 (초당 비율)
     [Range(0f, 1f)] public float baseHpPanelAlpha = 0.45f;       // 기지 체력 판 배경 투명도
-    public Color baseHpBackColor = new Color(1f, 1f, 1f, 1f);    // 게이지 빈 칸 색 (바탕 그림에 곱함)
+    public Color baseHpBackColor = new Color(0.5f, 0.44f, 0.42f, 1f);    // 게이지 빈 칸 색 (바탕 그림에 곱함)
     public Font panelFont;                                       // 기지 체력·능력치 판 글꼴 (MHS FONT 나눔스퀘어라운드 EB, 비우면 기본 글꼴)
     public FontStyle panelFontStyle = FontStyle.Normal;          // 판 글꼴 굵기 (굵은 글꼴 파일이면 Normal)
     public Sprite baseHpFillSprite;                              // 기지 체력 게이지 채움 (Object_Panel_69 초록 바)
     public Sprite baseHpBackSprite;                              // 기지 체력 게이지 바탕 (Object_Panel_70)
-    public Color baseHpColor = new Color(0.9f, 0.3f, 0.25f, 1f);
     public float returnTextY = -215f;                            // 귀환 준비 문구 위치 (화면 위쪽 기준)
 
     [Header("# 아침 선택지 카드 수치 (1119_아침선택지_재구성)")]
@@ -775,6 +786,46 @@ public class RunConfig : ScriptableObject
     public Rect landingRingFrame = new Rect(809f, 630f, 290f, 154f);           // 시트1: 흙먼지 고리 (보스 착지)
     [Min(0.1f)] public float dodgeDustSize = 1.3f;
     public AudioClip dodgeSound;
+
+    [Header("# 행동 피드백 (효과음은 SfxCatalog)")]
+    [Min(0f)] public float chestDropHeight = 1.8f;               // 보물상자: 떨어지기 시작하는 높이 (월드)
+    [Min(0.01f)] public float chestDropTime = 0.32f;             // 바닥에 닿을 때까지 (초)
+    [Min(0f)] public float chestBounceHeight = 0.3f;             // 닿은 뒤 한 번 작게 튀는 높이
+    [Min(0.01f)] public float chestBounceTime = 0.2f;
+    [Min(0f)] public float chestGlowRange = 3f;                  // 이 거리 안에 다가가면 바닥 마법진
+    [Min(0.1f)] public float chestGlowSize = 2.65f;              // 바닥 마법진 너비 (상자는 1.55)
+    public float chestGlowOffsetY = 0.15f;                       // 마법진 가운데 높이 (상자 바닥 기준)
+    [Range(0f, 1f)] public float chestGlowPulse = 0.3f;          // 마법진 밝기가 은은하게 어두워지는 정도 (크기는 고정)
+    [Min(0f)] public float chestGlowPulseSpeed = 3f;             // 밝기가 오르내리는 빠르기
+    [Min(0.1f)] public float chestDustSize = 2.4f;               // 착지 먼지가 양옆으로 퍼지는 크기 (상자 뒤에 그림)
+    [Min(0.05f)] public float chestSparkleInterval = 0.35f;      // 다가갔을 때 반짝임 간격
+    [Min(0f)] public float chestShakeTime = 0.4f;                // 열기 전 뚜껑이 흔들리는 시간
+    [Min(0f)] public float chestShakeWidth = 0.05f;              // 흔들리는 폭 (월드)
+    [Min(0f)] public float chestShakeAngle = 4f;
+    [Min(0f)] public float chestCoinFlyTime = 0.3f;              // 코인이 상자에서 튀어나와 떨어지는 시간
+    [Min(0f)] public float chestCoinFlyHeight = 0.9f;
+    [Min(1f)] public float coinHudPop = 1.25f;                   // 코인을 주울 때 화면 수치가 커지는 배율
+    [Min(0.05f)] public float coinHudPopTime = 0.2f;
+    [Min(0f)] public float pickupSparkSize = 0.4f;               // 경험치 구슬을 주울 때 반짝임 크기
+    [Min(0)] public int pickupSparkLimit = 6;                    // 0.25초 동안 나오는 최대 개수
+    [Min(0f)] public float levelPushRadius = 2.5f;               // 레벨업: 이 거리 안의 낮 일반 몬스터를 밀어냄
+    [Min(0f)] public float levelPushDistance = 0.8f;
+    [Min(0.01f)] public float levelPushTime = 0.18f;
+    public Color levelRingColor = new Color(1f, 0.85f, 0.4f, 1f);
+    public Color uiGlowColor = new Color(1f, 0.85f, 0.35f, 1f);  // 카드·상점 항목을 고를 때 테두리 빛
+    [Min(0.05f)] public float uiGlowTime = 0.45f;
+    [Min(0f)] public float uiGlowWidth = 6f;
+    [Min(0f)] public float morningPickDelay = 0.2f;              // 아침 카드를 고른 뒤 빛나고 닫히기까지 (실제 시간)
+    [Min(0f)] public float shopFailShake = 10f;                  // 코인 부족: 버튼이 좌우로 흔들리는 폭 (UI)
+    [Min(0.05f)] public float shopFailShakeTime = 0.35f;
+    [Min(0.05f)] public float shopCoinCountTime = 0.4f;          // 구매 뒤 코인 수치가 줄어드는 시간
+    [Min(0.05f)] public float buildTickInterval = 0.4f;          // 포탑 건설 중 틱 소리 간격 (초)
+    [Min(0.1f)] public float buildDustSize = 2.4f;               // 포탑 완성 먼지 크기
+    [Range(0f, 1f)] public float baseLowHpRatio = 0.3f;          // 기지 체력이 이 비율 이하가 되면 경고음 (한 판 1회)
+    [Min(0.1f)] public float colonyDebrisSize = 3f;              // 군락 파괴: 큰 파편 크기
+    [Min(0.01f)] public float dodgeGhostInterval = 0.04f;        // 구르기 잔상 간격 (초)
+    [Min(0.01f)] public float dodgeGhostLife = 0.2f;
+    [Min(0.1f)] public float skillReadyFxScale = 1.5f;           // 스킬 준비 완료 반짝임 크기 (버튼 대비)
 
     [Header("# 밤 배경음 (밤이 되면 소리를 먹먹하게)")]
     [Range(200f, 22000f)] public float nightBgmCutoff = 1300f;                  // 밤 저역 통과 필터 주파수 (낮을수록 어둡고 먹먹함)

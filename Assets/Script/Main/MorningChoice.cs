@@ -723,7 +723,7 @@ public static class MorningChoice
         IsOpen = true;
         picksLeft = Mathf.Max(1, picks);
         GameManager.instance.Stop();
-        AudioManager.instance.PlaySfx(AudioManager.Sfx.Player_LevelUp);
+        picking = false;
 
         BuildScreen();
         Roll();
@@ -825,7 +825,7 @@ public static class MorningChoice
     private static void Reroll()
     {
         LevelUpReroll reroll = LevelUpReroll.Instance;
-        if (reroll == null || !reroll.TryUse())
+        if (picking || reroll == null || !reroll.TryUse())
             return;
 
         RunUI.ClickSound();
@@ -932,7 +932,17 @@ public static class MorningChoice
         colors.highlightedColor = new Color(1f, 0.95f, 0.82f, 1f);            // 마우스를 올리면 살짝 밝게
         colors.pressedColor = new Color(0.9f, 0.82f, 0.7f, 1f);
         button.colors = colors;
-        button.onClick.AddListener(() => Pick(choice, cardObject));
+        UiHoverPop hover = back.gameObject.AddComponent<UiHoverPop>();
+        if (cat != null) hover.hoverScale = cat.cardHoverScale;
+        button.onClick.AddListener(() =>
+        {
+            if (!IsOpen || picking) return;
+            picking = true;                                  // 빛나는 동안 다른 카드·리롤 막음
+            hover.locked = true;
+            UiGlow.Play(back);
+            AudioManager.instance.PlaySfx(AudioManager.Sfx.Card_Confirm);
+            DayNightCycle.Instance.StartCoroutine(PickAfterGlow(choice, cardObject));
+        });
 
         // 나타날 때 살짝 커지는 효과
         cardObject.AddComponent<CardPop>();
@@ -1194,12 +1204,20 @@ public static class MorningChoice
         return def != null ? def.icon : null;
     }
 
+    private static bool picking;                             // 고른 카드가 빛나는 중
+
+    private static System.Collections.IEnumerator PickAfterGlow(Choice choice, GameObject cardObject)
+    {
+        yield return new WaitForSecondsRealtime(RunConfig.Instance.morningPickDelay);
+        picking = false;
+        Pick(choice, cardObject);
+    }
+
     private static void Pick(Choice choice, GameObject cardObject)
     {
         if (!IsOpen)
             return;
 
-        RunUI.ClickSound();
         if (choice.tier == Tier.Hell)
         {
             usedHell.Add(choice.id);

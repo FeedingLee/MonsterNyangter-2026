@@ -42,9 +42,11 @@ public class NightDefense : MonoBehaviour
     private GameObject barRoot;
     private Image panelHitFlash;
     private float panelHitAt = -10f;
+    private bool lowWarned;                                  // 이번 판에 기지 체력 경고음을 냈는지
     private Image barFill;
-    private RectTransform barMask;
-    private float barWidth;                                  // 기지 체력 게이지 너비 (판 너비에서 계산)                           // 채움 너비만큼 잘라 보이는 마스크 (바 그림은 늘 전체 크기)
+    private RectTransform barTrail, barShine, barShade;      // 방금 깎인 자국, 채움 윗줄 빛·아랫줄 그늘
+    private float barTrailK;                                 // 자국 끝 비율
+    private float barWidth;                                  // 기지 체력 게이지 안쪽 너비 (판 너비에서 계산)
     private Text barLabel;
     private Text prepText;
     private EdgeMarker baseMarker;           // 기지 방향 표시 (군락·중간보스와 같은 모양)
@@ -69,6 +71,7 @@ public class NightDefense : MonoBehaviour
     {
         BaseHp = BaseMaxHp;                                  // 배수진 고정값이 이미 있으면 그 값으로
         DamageHits = 0;
+        lowWarned = false;
         spawnTimer = 0f;
         ClearNight();
     }
@@ -458,7 +461,16 @@ public class NightDefense : MonoBehaviour
         if (gm == null || !gm.isLive || BaseHp <= 0)
             return;
         BaseHp = Mathf.Max(0, BaseHp - amount);
-        if (amount > 0) DamageHits++;
+        if (amount > 0)
+        {
+            DamageHits++;
+            AudioManager.instance.PlaySfx(AudioManager.Sfx.Base_Hit);
+            if (!lowWarned && BaseHp > 0 && BaseHp <= BaseMaxHp * config.baseLowHpRatio)
+            {
+                lowWarned = true;                            // 수리해도 한 판에 한 번만
+                AudioManager.instance.PlaySfx(AudioManager.Sfx.Base_LowHp);
+            }
+        }
         panelHitAt = Time.unscaledTime;                      // 기지 체력 판: 붉게 번쩍 + 좌우 흔들림
         CameraShake.Play(config.baseHitShakePower, config.baseHitShakeTime);   // 기지 피해: 화면 살짝 흔들림
         if (BaseHp <= 0)
@@ -512,7 +524,6 @@ public class NightDefense : MonoBehaviour
         canvasRect = (RectTransform)canvas.transform;
         Vector2 top = new Vector2(0.5f, 1f);
         MiniBossConfig mb = MiniBossConfig.Instance;
-        Sprite bar = config.morningBarGreen != null ? config.morningBarGreen : config.morningBarRed;
 
         // 양피지 판 (능력치 판과 같은 그림·투명도), 화면 오른쪽 위
         Image panel = RunUI.AssetPanel("Base Hp", canvas.transform, config.cardSprite, config.cardBorder,
@@ -564,36 +575,7 @@ public class NightDefense : MonoBehaviour
         RunUI.ApplyPanelFont(barLabel);
         RunUI.PanelHalo(barLabel);
 
-        RectTransform barArea = RunUI.Rect("Bar", barRoot.transform, new Vector2(0.5f, 0f), new Vector2(0f, pad + barH * 0.5f), new Vector2(barWidth, barH));
-        Vector2 barSize = new Vector2(barWidth, barH);
-        // 게이지 그림: 체력 바 전용 그림(Object_Panel 바)을 그대로 크기만 맞춰 씀. 테두리가 있는 그림이면 슬라이스 + 높이에 맞춰 테두리 비례 축소
-        if (config.baseHpFillSprite != null) bar = config.baseHpFillSprite;
-        Sprite backSprite = config.baseHpBackSprite != null ? config.baseHpBackSprite : bar;
-        float ppu = bar != null ? bar.rect.height / Mathf.Max(1f, barH) : 1f;
-        Image back = RunUI.Panel("Back", barArea, new Color(0.08f, 0.05f, 0.04f, 0.85f), new Vector2(0.5f, 0.5f), Vector2.zero, barSize);
-        back.raycastTarget = false;
-        if (bar != null)
-        {
-            back.sprite = backSprite;
-            back.type = backSprite.border.sqrMagnitude > 0f ? Image.Type.Sliced : Image.Type.Simple;
-            back.pixelsPerUnitMultiplier = ppu;
-            back.color = config.baseHpBackColor;
-        }
-        // 채움: 왼쪽부터 잘라 보이는 마스크 안에 전체 크기 바
-        barMask = RunUI.Rect("Fill Mask", barArea, new Vector2(0f, 0.5f), Vector2.zero, barSize);
-        barMask.pivot = new Vector2(0f, 0.5f);
-        barMask.gameObject.AddComponent<RectMask2D>();
-        barFill = RunUI.Panel("Fill", barMask, config.baseHpColor, new Vector2(0f, 0.5f), Vector2.zero, barSize);
-        barFill.rectTransform.pivot = new Vector2(0f, 0.5f);
-        barFill.rectTransform.anchoredPosition = Vector2.zero;
-        barFill.raycastTarget = false;
-        if (bar != null)
-        {
-            barFill.sprite = bar;
-            barFill.type = bar.border.sqrMagnitude > 0f ? Image.Type.Sliced : Image.Type.Simple;
-            barFill.pixelsPerUnitMultiplier = ppu;
-            barFill.color = Color.white;
-        }
+        BuildBar(RunUI.Rect("Bar", barRoot.transform, new Vector2(0.5f, 0f), new Vector2(0f, pad + barH * 0.5f), new Vector2(barWidth, barH)), barH);
 
         prepText = RunUI.Label("Return Prep", canvas.transform, config.returnPrepText, 40, new Color(1f, 0.85f, 0.4f), TextAnchor.MiddleCenter, top, new Vector2(0f, config.returnTextY), new Vector2(900f, 60f), 3f);
         prepText.gameObject.SetActive(false);
@@ -617,6 +599,57 @@ public class NightDefense : MonoBehaviour
         baseMarker.Show(false);
     }
 
+    // 게이지: [빈 칸 → 깎인 자국 → 채움(윗빛·아랫그늘) → 눈금 → 틀] 순서로 겹침. 채움은 길이에 맞춰 늘려 끝 테두리가 늘 남음
+    private void BuildBar(RectTransform area, float height)
+    {
+        float e = config.baseHpBarEdge, inner = height - e * 2f;
+        barWidth -= e * 2f;
+        BarPiece("Back", area, config.baseHpBackSprite, 5f, config.baseHpBackColor, e, barWidth, inner);
+        barTrail = BarPiece("Trail", area, null, 0f, config.baseHpTrailColor, e, barWidth, inner).rectTransform;
+        barFill = BarPiece("Fill", area, config.baseHpFillSprite, 5f, config.baseHpFillTint, e, barWidth, inner);
+        barShine = BarPiece("Shine", area, null, 0f, config.baseHpShineColor, e * 2f, barWidth, e).rectTransform;
+        barShine.anchoredPosition += Vector2.up * (inner * 0.5f - e * 1.5f);
+        barShade = BarPiece("Shade", area, null, 0f, config.baseHpShadeColor, e * 2f, barWidth, e).rectTransform;
+        barShade.anchoredPosition -= Vector2.up * (inner * 0.5f - e * 1.5f);
+        for (int i = 1; i < 4; i++) BarPiece("Tick " + i, area, null, 0f, config.baseHpTickColor, e + barWidth * i * 0.25f - e * 0.5f, e, inner - e * 2f);
+        BarPiece("Frame", area, config.baseHpFrameSprite, 10f, Color.white, 0f, barWidth + e * 2f, height).enabled = config.baseHpFrameSprite != null;
+    }
+
+    // 게이지 조각 (왼쪽 가운데 기준). border: 그림에서 늘리지 않을 테두리(px). 바 그림의 도트 한 칸은 5px
+    private Image BarPiece(string name, Transform parent, Sprite sprite, float border, Color color, float x, float width, float height)
+    {
+        Image image = RunUI.AssetPanel(name, parent, sprite, Vector4.one * border, color, new Vector2(0f, 0.5f), Vector2.zero, new Vector2(width, height));
+        if (sprite == null) image.sprite = null;             // 둥근 기본 그림 대신 네모난 단색
+        image.color = color;
+        image.pixelsPerUnitMultiplier = 5f / config.baseHpBarEdge;
+        image.rectTransform.pivot = new Vector2(0f, 0.5f);
+        image.rectTransform.anchoredPosition = new Vector2(x, 0f);
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private void UpdateBar(float k)
+    {
+        if (k >= barTrailK) barTrailK = k;
+        else if (Time.unscaledTime - panelHitAt >= config.baseHpTrailDelay)
+            barTrailK = Mathf.MoveTowards(barTrailK, k, config.baseHpTrailSpeed * Time.unscaledDeltaTime);
+
+        float e = config.baseHpBarEdge;
+        float width = k > 0f ? Mathf.Max(barWidth * k, e * 3f) : 0f;    // 조금 남아도 테두리가 보이는 너비
+        Sprite sprite = k <= config.baseLowHpRatio ? config.baseHpLowSprite : k <= config.baseHpMidRatio ? config.baseHpMidSprite : config.baseHpFillSprite;
+        if (sprite == null) sprite = config.baseHpFillSprite;
+        barFill.sprite = RunUI.Sliced(sprite, Vector4.one * 5f);
+        SetWidth(barFill.rectTransform, width);
+        SetWidth(barShine, Mathf.Max(0f, width - e * 2f));
+        SetWidth(barShade, Mathf.Max(0f, width - e * 2f));
+        SetWidth(barTrail, barWidth * barTrailK);
+    }
+
+    private static void SetWidth(RectTransform rect, float width)
+    {
+        rect.sizeDelta = new Vector2(width, rect.sizeDelta.y);
+    }
+
     private void UpdateUi()
     {
         DayNightCycle dn = DayNightCycle.Instance;
@@ -625,7 +658,7 @@ public class NightDefense : MonoBehaviour
         if (show)
         {
             float k = BaseMaxHp > 0 ? BaseHp / (float)BaseMaxHp : 0f;
-            barMask.sizeDelta = new Vector2(barWidth * k, config.baseHpBarSize.y);
+            UpdateBar(k);
             barLabel.text = BaseHp + " / " + BaseMaxHp;
             float ht = Time.unscaledTime - panelHitAt;
             float hk = ht < config.baseHitPanelTime ? 1f - ht / config.baseHitPanelTime : 0f;

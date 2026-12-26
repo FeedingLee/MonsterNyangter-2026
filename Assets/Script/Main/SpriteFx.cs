@@ -1173,6 +1173,7 @@ public static partial class SpriteFx
     private static readonly Rect[] Rocks = { R(335, 650, 235, 95) };
     private static readonly Rect[] DustCloud = { R(590, 655, 98, 80), R(688, 655, 112, 80), R(801, 655, 112, 70), R(925, 655, 87, 70), R(1025, 655, 84, 70), R(1122, 655, 95, 70) };
     private static readonly Rect[] Wind = { R(1227, 655, 104, 72), R(1331, 655, 90, 72), R(1421, 655, 99, 72) };
+    private static readonly Rect[] GoldRing = { R(21, 510, 123, 37) };   // 금빛 기둥 첫 장의 바닥 고리만
     private static readonly Rect[] GoldPillar = { R(14, 500, 140, 125), R(155, 500, 140, 125), R(297, 500, 140, 125) };
     private const float PillarRingDrop = 0.27f;     // 기둥 그림에서 고리 중심이 그림 중심보다 아래에 있는 비율 (그림 높이 기준)
     private static readonly Rect[] GoldRingSparkle = { R(455, 500, 140, 125), R(598, 500, 125, 125), R(727, 500, 106, 125) };
@@ -2234,7 +2235,7 @@ public static partial class SpriteFx
     }
 
     // 원 둘레에서 바깥으로 밀려나는 먼지 (충격파 가장자리)
-    private static void RingDust(Vector3 center, float radius, int count, float size, float alpha)
+    private static void RingDust(Vector3 center, float radius, int count, float size, float alpha, int order = 1)
     {
         float turn = Random.Range(0f, 360f);
         for (int i = 0; i < count; i++)
@@ -2243,7 +2244,7 @@ public static partial class SpriteFx
             Vector3 d = new Vector3(Mathf.Cos(a), Mathf.Sin(a), 0f);
             Rect[] r = i % 2 == 0 ? SDust : SPuff;
             GameObject fx = PlayTinted(Crop(S(r), r), center + d * radius * 0.75f, size * Random.Range(0.8f, 1.2f), Random.Range(12f, 16f),
-                new Color(1f, 1f, 1f, alpha), null, 0.12f, 1);
+                new Color(1f, 1f, 1f, alpha), null, 0.12f, order);
             if (fx == null) continue;
             fx.GetComponent<SpriteRenderer>().flipX = d.x < 0f;
             fx.GetComponent<SpriteFxAnimator>().SetDrift(d * radius * 0.7f);
@@ -2282,6 +2283,62 @@ public static partial class SpriteFx
         Sprite[] crack = Crop(S(VCrack), VCrack);
         if (crack.Length > 3) PlayTinted(crack, center, ArtFit(crack[3], radius * 1.3f), 18f, new Color(tint.r, tint.g, tint.b, 0.75f), null, 0.15f, Ground);
         RingDust(center, radius, 8, radius * 0.4f, 0.6f);
+    }
+
+    // 레벨업: 플레이어 둘레로 퍼지는 빛 고리 두 겹 + 작은 반짝임
+    public static void LevelUpRing(Vector3 center, float radius, Color tint)
+    {
+        RoundRing(VShock, center, radius * 2.2f, 18f, tint, 3);
+        RoundRing(VShock, center, radius * 1.4f, 14f, new Color(1f, 1f, 1f, 0.7f), 4);
+        for (int i = 0; i < 6; i++)
+            Play(Crop(Sheet3, Sparkle), center + Quaternion.Euler(0f, 0f, i * 60f + Random.Range(-15f, 15f)) * Vector3.right * radius * Random.Range(0.5f, 0.8f),
+                Random.Range(0.4f, 0.65f), 12f, null, false, 0.15f, 6);
+    }
+
+    // 경험치 구슬 획득 반짝임 (한꺼번에 많이 주울 때 개수 제한)
+    private static float pickupWindowStart;
+    private static int pickupCount;
+    public static void PickupSpark(Vector3 position)
+    {
+        if (Time.time - pickupWindowStart >= 0.25f || Time.time < pickupWindowStart)
+        {
+            pickupWindowStart = Time.time;
+            pickupCount = 0;
+        }
+        if (pickupCount >= Config.pickupSparkLimit)
+            return;
+        pickupCount++;
+        GoldSpark(position, Config.pickupSparkSize);
+    }
+
+    // 보물상자보다 뒤 (상자 -10, 그림자 -11). 순서는 플레이어(5) 기준으로 더하는 값
+    private const int BehindChest = -17;
+
+    // 보물상자에 다가갔을 때 발밑을 두르는 마법진 (Stop()까지)
+    // 고리 한 장으로 고정하고 밝기만 바꿈: 장마다 고리 크기·위치가 달라 넘기면 울렁거림
+    public static SpriteFxAnimator ChestGlow(Vector3 position, float size, float pulse, float pulseSpeed)
+    {
+        SpriteFxAnimator a = Loop(Crop(Sheet3, GoldRing), null, position, size, 1f, -1f, BehindChest, Color.white);
+        if (a == null) return null;
+        a.steady = true;
+        a.glowPulse = pulse;
+        a.glowPulseSpeed = pulseSpeed;
+        return a;
+    }
+
+    // 보물상자 착지: 상자 뒤에서 별빛이 번쩍이고 양옆으로 먼지가 퍼짐 (상자를 가리지 않음)
+    public static void ChestLand(Vector3 position, float dustSize)
+    {
+        Play(Crop(S(StarBurstE3), StarBurstE3), position + Vector3.up * 0.6f, dustSize * 1.2f, 16f, null, false, 0.12f, BehindChest);
+        BuildDust(position + Vector3.up * 0.2f, dustSize, BehindChest);
+    }
+
+    // 포탑 완성·상자 착지: 바닥에서 양옆으로 퍼지는 먼지
+    public static void BuildDust(Vector3 position, float size, int order = 2)
+    {
+        Play(Crop(S(DustPuff), DustPuff), position + new Vector3(-size * 0.2f, -0.2f, 0f), size * 0.6f, 12f, null, false, 0.15f, order);
+        Play(Crop(S(DustPuff), DustPuff), position + new Vector3(size * 0.2f, -0.2f, 0f), size * 0.6f, 12f, null, true, 0.15f, order);
+        RingDust(position, size * 0.35f, 8, size * 0.2f, 0.6f, Mathf.Min(order, 1));
     }
 
     // 되감기 도착: 푸른 고리 두 겹이 퍼지고 별빛이 흩어짐

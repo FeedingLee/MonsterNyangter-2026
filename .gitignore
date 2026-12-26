@@ -40,5 +40,9 @@ mono_crash.*
 # 플레이 녹화 영상 (Gemini 검토용, 공유하지 않음)
 /Recordings/
 
+# 재배포가 금지된 에셋 (게임에는 쓰지만 저장소에는 올리지 않음. 파일은 각자 PC에 따로 보관)
+/Assets/Audio/SFX/CozyUI/
+/Assets/Audio/SFX/CozyUI.meta
+
 # Claude Code 훅·이름 목록 (개인정보와 PC 경로가 있어 올리지 않음)
 .claude/

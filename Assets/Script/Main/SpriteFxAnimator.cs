@@ -129,6 +129,7 @@ public class SpriteFxAnimator : MonoBehaviour
                 return;
             }
         }
+        if (glowPulse > 0f) alpha *= 1f - glowPulse * (0.5f + 0.5f * Mathf.Sin(time * glowPulseSpeed));
         target.color = new Color(baseColor.r, baseColor.g, baseColor.b, baseColor.a * alpha);
     }
 
@@ -153,4 +154,5 @@ public class SpriteFxAnimator : MonoBehaviour
     private Vector3 homeLocal;
     private bool homeSet;
     public bool steady;                                      // 범위 표시: 크기 고정 (꾸물거리지 않게)                              // 세로로만 늘림 (납작한 고리를 둥글게)
+    public float glowPulse, glowPulseSpeed;                  // 반복 모드: 크기는 두고 밝기만 은은하게 오르내림 (0 = 없음)
 }

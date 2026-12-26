@@ -18,8 +18,7 @@
 - 중간급 패턴 임시 연출 — 삭제 조건: 포효·레이저 전용 그림이 생기면 (기획서 6장 에셋).
   - 포효 준비 자세 = `BossFire` 애니 트리거 + 외침 `Anj_DashYelling` + `CameraShake.Play(0.2, 0.4)` + `SpriteFx.BossDustBurst`, 실패 충격파 = `BossDustBurst`(플레이어 발밑) + 흔들림 (`BossRoarPattern`). 키 칸은 키 그림이 없어 `RunConfig.slotSprite` 양피지 칸 + 글자, 게이지는 기지 체력 바 그림.
   - 레이저 조준선·빔은 `LineRenderer` 단색 선(`BossLaserPattern.NewLine`). 레이저 발사 지점 `laserOriginOffset` (0,-1)은 입 위치 가값.
-- 시간 정지 카드 임시 소리 — 교체 조건: 전용 효과음이 생기면 `GimmickCatalog.asset`에서 바꿔 넣기. (아이콘은 전용 그림 `Time_Stop_Icon`으로 바꿈)
-  - 카드·보관 슬롯·머리 위 아이콘 = 되감기 시계 그림 `Rewind_Clock.png`(`icons` 17번째 칸), 시작·해제 소리 = `[MHS] Rewind`·`[MHS] Rewind_End`(`timeStopSfx`·`timeStopEndSfx`).
+- 안 쓰는 임시 효과음 파일 5개(`Assets/Audio/SFX_Temp/temp_*.wav`, 연결은 모두 새 소리로 바뀜) — 삭제 조건: 사용자가 초벌 교체한 소리(상자 열림·코인 부족·밤 시작·시간 정지 시작/해제)를 듣고 확정하면 폴더째 삭제.
 - 안 쓰는 코드 — 삭제 조건: 다음 밤 웨이브 작업 때 정리.
   - `NightDefense.BossScheduleText`(대장 예정 시점 텍스트)는 화면 표시가 지워져 쓰는 곳이 없는 속성으로 남아 있다.
 
@@ -109,7 +108,7 @@
 - 경고 영역은 캠프 바닥 타일(`loiterZoneTilePrefix` "TX Tileset Grass") 전체 범위, 못 찾으면 출입 금지 영역 + `loiterZoneWidth`.
 - 낮에 영역 안에 머문 시간을 누적(밖에서도 줄지 않음). 그날 n번째 기준(`loiterThresholds` 20 → 10 → 5초)에 닿으면 처벌, 게이지 `penaltyStartGauge` 10. 처벌 중 영역 안 초당 +1, 밖 초당 −0.5, 상한 30, 0이면 해제되고 누적은 처음부터.
 - 시작 유예 `loiterStartGrace` 30초(처음 영역을 벗어나거나 30초 지날 때까지 안 쌓음). 밤·귀환 준비·보스전에는 안 쌓임, 밤이 되면 누적·게이지·처벌·횟수 초기화. 상점 이용 거리 안은 예외.
-- 효과(일반 몬스터만): 머리 위 Enemy_Eye, 발동 효과음 powerup_1(`penaltySound`), 소환 위치를 화면 바로 밖으로(`penaltySpawnMargin`), 화면 밖 몬스터를 진행 방향 앞쪽으로 이동.
+- 효과(일반 몬스터만): 머리 위 Enemy_Eye, 발동 효과음 `penaltySound`(괴물 울음), 소환 위치를 화면 바로 밖으로(`penaltySpawnMargin`), 화면 밖 몬스터를 진행 방향 앞쪽으로 이동.
 - 스택: 처벌 중 영역 안 10초마다 1스택, 최대 5. 스택당 새 일반 몬스터 최대 체력 +20%, 몸이 붉어지고 눈이 커짐. 해제(밤 포함) 시 `penaltyRecoverTime` 4초에 걸쳐 원래대로(남은 체력 비율 유지), 스택 초기화.
 - 수치는 RunConfig "캠프 비비기 처벌".
 
@@ -135,7 +134,7 @@
 - 공통 정의 `Resources/StatCatalog.asset`: 16종, 상점 등급별 수치 14종, 골드 특수 선택지 9종, 가격 30 / +3 / 최대 60, 등급 확률 60/30/10, 특수 확률 0.3, 하한·상한(attackCdFloor 0.4, skillCdFloor 0.5, coinGainCap 0.4).
 - RunStats: 출처(상점·젬·특수 젬·아침 선택지)별로 쌓는다. 이득은 모든 출처 합산 후 1회 곱, 손해(증가형의 음수, 감소형의 양수)는 하나씩 따로 곱. 최대 체력 = (100 + 고정값) x 배율. 아침 선택지 `Multiply`는 16종이면 변화량으로 바꿔 넣고, 그 외(스폰·엘리트·보스·밤)는 곱한다.
 - 적용 지점: 보조무기 피해 `Bullet.HitDamage`, 받는 피해 `MainWeaponController.DamageTakenScale`, 무기·총알 크기 `Bullet.ApplyWeaponSize`(보조무기와 메인무기 기본 공격만), 최대 체력 `DayNightCycle.ApplyMaxHealth`.
-- 상점: 카드 3장, 고른 뒤 [선택]에서 냥냥코인 지불. 나갔다 와도 같은 카드(리롤 없음), 사면 새 3장. 같은 능력치·같은 등급 중복 없음. 효과음은 RunConfig shopOpen/Buy/Click. 표지 104x40(발바닥 `shopSignPawSize` 18), '상점 열기 [F]' 240x56(`shopPromptAlpha` 0.6).
+- 상점: 카드 3장, 고른 뒤 [선택]에서 냥냥코인 지불. 나갔다 와도 같은 카드(리롤 없음), 사면 새 3장. 같은 능력치·같은 등급 중복 없음. 효과음은 RunConfig shopOpen/Buy/Click. 구매하면 카드 테두리가 빛나고 코인 수치가 `shopCoinCountTime` 0.4초 동안 줄어듦. 코인이 모자라도 [선택]은 눌리며(색만 어두움) 버튼 좌우 흔들림(`shopFailShake`) + 실패음, 구매·코인 변화 없음. 표지 104x40(발바닥 `shopSignPawSize` 18), '상점 열기 [F]' 240x56(`shopPromptAlpha` 0.6).
 
 ### 레벨업·전투 기믹
 - 선택 규칙(`LevelUp.Next`): 17의 배수 = 소모품만 → 5의 배수 = 무기만 → 짝수 = 무기 1장 보장 + 무작위 / 홀수 = 모두 무작위. 무작위 칸은 `consumableSlotRate`(0.15)로 소모품, 아니면 무기·기믹. 낼 카드가 없으면 소모품.
@@ -144,7 +143,7 @@
 - 전투 기믹 15종: 효과 `GimmickCards`, 매 프레임 처리 `GimmickRunner`, 수치·그림 `Resources/GimmickCatalog.asset`. 피해 기믹은 `ModifyHit`/`AfterHit`, 보스 피해는 기존 TakeDamage(1회 상한)를 거침. 메인무기 확정 후 보조무기 공격은 회피 반격·생명의 일격을 쓰지 않음. 밀어내기·위기 탈출은 뺐음(카드를 만들지 않음, id·필드는 자리 번호 때문에 남김. `escapeBlinkSpeed`만 되감기 무적 깜빡임에 씀).
 - 날려 보내기 3단계(`LaunchedEnemy`): 플레이어 공격으로 죽은 일반·엘리트·밤 몬스터의 그림 복사본이 플레이어 반대쪽으로 돌며 `launchDistance` 3/4/5 날아가 `launchHits` 1/2/3마리를 맞힘. 속도 `launchSpeed` 18, 판정 반경 `launchHitRadius` 0.6, 피해 = 메인무기 기본 피해 x`launchDamageMul` 1 x 캐릭터 공격력(피해 증가 적용), 넉백은 날아온 방향. 동시에 `launchMaxActive` 10개까지. 대장·중간보스는 날아가지 않고, 맞으면 피해만. 맵 벽·텐트 울타리 앞에서 멈춤. 번개·폭발·날아온 적에 죽은 적은 날아가지 않음. 각성 헤비보우건 칼날 중량탄 처치는 날아감(`SynergyProjectile.countsChainHit`).
 - 되감기 1단계(`RewindCard`, 아이콘 `Rewind_Icon` = 상점 회중시계 + 파란 화살표 고리, 256px·밉맵): `Player.Die`에서 가로채 `rewindSeconds` 3초 전 위치·체력(최소 최대 체력 x`rewindMinHealthRatio` 0.3)으로. 위치와 체력만 되돌리고 나머지 상태·몬스터는 그대로. `rewindSampleInterval` 0.1초마다 기록, 낮밤 전환·한 번에 `rewindBreakDistance` 8 넘는 이동이면 비움. `rewindFreezeTime` 0.15초 멈칫 → `rewindPlayTime` 0.65초 동안 기록을 거꾸로 이동(조작 불가 `Player.ControlLocked`·무적·몸 충돌 끔, timeScale은 그대로) → 머리 위 "되감기!" + 무적 `rewindInvincibleTime` 1초. 연출: 화면 회색 + 휨·색 번짐·가장자리 어두움(`ScreenGray`), 거꾸로 도는 도트 시계와 되짚어 갈 길의 고양이 발자국(`RewindFx`, 그림 `Rewind_Clock`·`Rewind_MinuteHand`·`Rewind_HourHand`·`Rewind_Paw`, 발자국 `rewindPawSize` 0.8·`rewindPawSpacing` 0.85·`rewindPawSide` 0.22, 시계 가운데는 캐릭터가 보이게 비움), 잔상, 도착 고리(`SpriteFx.RewindArrive`). 소리: `[MHS] Rewind`(되감는 동안)·`[MHS] Rewind_End`(도착), 배경음은 `rewindBgmStopTime` 0.12초에 걸쳐 늘어지며 멈췄다가 도착하면 멈춘 자리부터 `rewindBgmResumeTime` 0.45초에 걸쳐 돌아옴(`AudioManager.HoldBgm`·`ReleaseBgm`). 쓰면 카드가 사라져 칸이 비고 그 판에는 다시 안 나옴. 「세탁 중!」·기지 함락·포기하기에는 발동하지 않음. 레벨업 창 등이 열린 순간에 죽으면 닫힌 뒤 발동. 욕심쟁이의 가방·집중은 피격으로 셈.
-- 시간 정지 5단계(`TimeStop`, 수치 `GimmickCatalog` '17. 시간 정지'): 1~4단계 = `timeStopInterval` 30초마다 저절로 발동, 정지 `timeStopDuration` 1/1.5/2/2.5초. 얻은 순간부터 세고 단계가 올라도 이어서 셈, `timeStopWarnTime` 3초 전부터 머리 위 아이콘 깜빡임 + 3·2·1. 완성 「시간의 주인」 = 보관 슬롯(Q·클릭)으로 직접 사용, 정지 4초, 쿨타임 `timeStopCooldown` 30초(풀린 순간부터, 쿨타임 감소 영향 없음), 완성 즉시 사용 가능. 완성하면 슬롯을 판 끝까지 차지: 들어 있던 소모품은 사라지고 보관형 4종은 선택지에 안 나옴. 「세탁 중!」이면 발동 안 함(자동 발동은 그 회를 건너뛰고 다시 30초).
+- 시간 정지 5단계(`TimeStop`, 수치 `GimmickCatalog` '17. 시간 정지'): 1~4단계 = `timeStopInterval` 60초마다 저절로 발동, 정지 `timeStopDuration` 3/4/5/6초. 얻은 순간부터 세고 단계가 올라도 이어서 셈, `timeStopWarnTime` 3초 전부터 머리 위 아이콘 깜빡임 + 3·2·1. 완성 「시간의 주인」 = 보관 슬롯(Q·클릭)으로 직접 사용, 정지 8초, 쿨타임 `timeStopCooldown` 60초(풀린 순간부터, 쿨타임 감소 영향 없음), 완성 즉시 사용 가능. 완성하면 슬롯을 판 끝까지 차지: 들어 있던 소모품은 사라지고 보관형 4종은 선택지에 안 나옴. 「세탁 중!」이면 발동 안 함(자동 발동은 그 회를 건너뛰고 다시 60초).
 - 시간 정지의 시간 관리: `Time.timeScale`은 그대로 두고, 적 쪽 스크립트가 `TimeStop`의 시계(`StopClock`: time·deltaTime·fixedDeltaTime·Wait)를 읽음. `Mob` = 일반·엘리트·둥지·모든 생성·게임 시계·낮밤·포탑과 투사체 → 완전히 멈춤 / `MiniBoss` = 중간보스·밤 대장 → 정지 내내 `timeStopBossSpeed` 0.5배 / `Boss` = 최종 보스와 투사체·장판·불길·레이저·포효 제한시간 → 앞 `timeStopFinalSlowRatio` 40%만 0.5배, 이후 제 속도 / `World`(= `Mob`) = 배경(나뭇잎·모닥불·구름·상점 주인·바닥 코인)과 플레이어 몸을 떠난 공격. 정지를 쓰지 않은 판에서는 Unity Time 값과 `WaitForSeconds`를 그대로 씀. **적 쪽 코드를 새로 쓸 때는 `Time.*`·`WaitForSeconds` 대신 해당 시계를, 적의 이펙트는 `using (new TimeStop.FxScope(시계))` 안에서 만들 것.** 멈춘 몬스터는 접촉 피해가 없고 플레이어가 밀 수 없음(`Enemy.Stopped`), 마비·화상 시간도 함께 멈춤.
 - 시간 정지 중 플레이어 공격: 몸에 붙은 것(칼·창·방패·위성 무기)은 그대로 움직이고, 몸을 떠난 것은 멈춤(`ShotHold`). 이미 날던 것은 그 자리, 정지 중 쏜 것은 `timeStopShotDistance` 1.6~3만큼 나아가다 멈추고, 풀리면 원래 속도로 날아감. 검기·검풍·화살비·던진 창과 강철 영역·폭탄 통·두꺼비·미끼도 멈춤. 번개·조준 사격처럼 날아가지 않는 즉시 공격과 경험치·코인 줍기는 그대로. **새 투사체·설치물은 `TimeStop.World` 시계(속도로 나는 것은 `ShotHold`)를 쓸 것.** 멈춘 공격도 충돌은 켜져 있어 보스가 걸어와 닿으면 바로 맞음.
 - 시간 정지 중 피해: 중간보스·밤 대장·최종 보스는 움직이므로 바로 피해를 입음(`TimeStop.NotStored`, 넉백은 없음, 최종 보스 상한 그대로). 멈춘 대상(일반·엘리트·둥지)은 각 `TakeDamage` 입구에서 `TimeStop.Store`로 타격을 쌓고(증가·번개 적중 수는 맞힌 순간 기준), 풀리는 순간 맞은 순서대로 같은 `TakeDamage`에 하나씩 넣음. 체력이 0이 되면 남은 타격은 버리고 처치 효과는 1번. 넉백·히트스톱 없음, 피해 숫자는 대상마다 합계 1개(`timeStopNumberScale` 1.8배), 흔들림은 1번. 풀에서 다시 나온 몬스터는 `Enemy.LifeSerial`로 구분. 되감기가 터지면 쌓인 피해를 넣고 정지를 푼 뒤 되감음(`ReleaseNow`), 플레이어 사망·게임 종료·다시 시작·최종 보스 등장은 피해를 버리고 바로 풂(`Cancel`). 정지 중 미룬 일(중간보스 소환, 재배치)은 `OnRelease`로 풀릴 때 함.
@@ -181,6 +180,17 @@
 - 플레이어 피격(`PlayerHitFeedback`, 수치는 같은 에셋의 '타격감: 플레이어 피격' 칸): 피해가 실제로 들어간 자리에서 등급을 1번 부름. 경상 = 일반·엘리트·밤 몬스터 접촉(붉은 플래시 + 몬스터와 같은 흰 번쩍임·찌그러짐 `playerLightPunch` + 불꽃 `playerSparkSize` 1.2 + 옅은 테두리 `vignetteLight` 0.1, 흔들림 없음) / 중상 = 중간보스 접촉·말벌(플래시 + 약한 흔들림 + 테두리 0.25) / 치명 = 최종 보스 접촉·모든 패턴(플래시 + 강한 흔들림 + 테두리 0.45). 히트스톱·추가 무적 없음, 피해량 그대로. 회피·패링·보호막·무적으로 막으면 아무것도 나오지 않음.
   - 플래시 `playerFlashTime` 0.12초·간격 `playerHitInterval` 0.3초. 흔들림은 `playerShakeCooldown` 1초에 1번(등급별로 따로 셈), 계속 닿아 있으면 처음 1번만(`contactBreakTime` 0.5초 떨어지면 다시), 도트 피해는 흔들림 없음, 포효는 자체 흔들림이 있어 피격 흔들림 없음. 같은 프레임의 공격 흔들림과는 더하지 않고 큰 쪽.
   - 붉은 테두리: 피해가 이어지는 동안 유지, 멈추면 `vignetteTime` 0.3초에 사라짐. 체력 `lowHpRatio` 30% 이하면 `vignetteLowHp` 0.12 유지. 캔버스 순서 -8(HUD 아래), 저격 조준 중에만 조준경(26) 위인 27이고 진하기 x`vignetteScopeMul` 0.15(어두운 화면이라 같은 값도 훨씬 붉어 보임). 흰 번쩍임을 쓰려고 게임 시작 때 플레이어 그림 재질을 `HitSprite.mat`으로 바꿈. 되감기 재생 중·사망·승리 때는 지움.
+
+### 행동 피드백 (수치는 `RunConfig` '행동 피드백', 소리는 `SfxCatalog`)
+- 보물상자(`RewardBox`): `chestDropHeight` 1.8에서 떨어져 한 번 튀고 등장음. 다 내려앉은 뒤부터 열 수 있음. 착지 별빛·먼지(`chestDustSize`)와 다가갔을 때(`chestGlowRange` 3칸) 바닥 마법진(`chestGlowSize` 2.65·`chestGlowOffsetY` 0.15)은 상자 뒤에 그림. 마법진은 고리 한 장을 크기·위치 고정으로 두고 밝기만 오르내림(`chestGlowPulse` 0.3·`chestGlowPulseSpeed` 3), 상자가 흔들리는 동안 유지되다 뚜껑이 열릴 때 꺼짐(순서 `SpriteFx.BehindChest`: 플레이어 순서 5를 더한 값이 상자 -10·그림자 -11보다 작아야 함). 닿으면 `chestShakeTime` 0.4초 흔들림 → 열림음·열림 → 빛 터짐·코인이 튀어나옴(`Coin.Burst`, `chestCoinFlyTime` 0.3초). 화면 흔들림·게임 멈춤 없음. 상자는 중간보스 무리의 마지막 개체를 처치했을 때만 나옴(`MiniBossDirector`, 군락은 상자 없이 구슬·코인을 바로 흩뿌림). 닫힌 상자의 움직임은 시간 정지 중 멈춤.
+- 획득음(`AudioManager.PlayPickup`): 코인·경험치가 횟수를 함께 셈. 이어서 주울 때마다 `pickupScale`(반음 단위, 도레미파솔라시도)을 한 음씩 올라 높이 1.0 → 2.0, 끝 음 유지, `pickupComboReset` 1.2초 쉬면 처음 음. 한꺼번에 주우면 `pickupSameGap` 0.07초 간격으로 `pickupQueue` 5개까지 이어서 냄(그보다 많으면 버림). 실제로 난 소리만 한 음씩 셈. 최소 크기 `pickupMinVolume` 0.6. 코인은 `RunConfig.coinSound`, 경험치는 Exe_Get 칸의 소리. 코인이 늘면 화면 코인 수치가 커졌다 돌아옴. 경험치 반짝임은 0.25초에 `pickupSparkLimit` 6개까지.
+- 레벨업(`ActionFeedback`): 카드 창·연속 레벨업·시너지/완성 팝업·아침 선택지·상점이 모두 닫힌 뒤 1회 = 빛 고리 + 흔들림 `shakeWeakPower` + `levelPushRadius` 2.5칸 안의 낮 일반 몬스터를 `levelPushDistance` 0.8칸 밀어냄(`Enemy.PushAway`, 엘리트·대장·밤 웨이브·추격 몬스터·중간보스·보스 제외). 시간 정지 중이면 밀어내기만 풀릴 때 1회. 시작 전 보너스 선택은 제외. 예약은 `LevelUp.Show`에서 함.
+- 카드: 레벨업 카드는 고르면 테두리 빛(`UiGlow`), 소리 없음. 아침 카드는 마우스를 올리면 1.03배 + 소리, 고르면 빛·확정음 뒤 `morningPickDelay` 0.2초(실제 시간)에 적용되고 그동안 다른 카드·리롤 막음.
+- 포탑 건설: 게이지가 차는 동안 `buildTickInterval` 0.4초마다 틱, 완성하면 먼지 + 완료음(테스트 모드 '전체 건설'은 소리·먼지 없음).
+- 기지 피격음, 기지 체력이 최대의 `baseLowHpRatio` 30% 이하가 되면 경고음(수리해도 한 판 1회).
+- 군락 파괴: 큰 파편(`colonyDebrisSize`) + 화면 안일 때 흔들림 `shakeStrongPower`.
+- 회피: 잔상을 `dodgeGhostInterval` 0.04초마다(메인무기 강제 이동은 제외). 메인무기 스킬 쿨타임이 끝나면 버튼 반짝임, 소리 없음(쌍검 각성은 돌진이 모두 충전됐을 때, `MainWeaponSkillButton`).
+- 밤 시작음(`BeginNight`), 아침 전환음(`BeginMorning`, 마지막 날 아침 포함. 아침 선택지를 열 때 레벨업음은 내지 않음).
 
 ### 메인무기
 - 수치는 `Resources/MainWeapon/MainWeapon_0~4`(`MainWeaponData`)만 사용(보조무기 레벨 표와 `Weapon` 값은 읽지 않음). 처음 값은 `MonNyang/메인무기 데이터 만들기`. 기본값 = 분리 직전 전환 직후 실제 값(아이루, 카드·상점·젬 0), `attackSpeedGrowth`·`cooldownGrowth` 1.0.
@@ -244,7 +254,7 @@
 ### HUD·글꼴
 - 글꼴: `RunConfig.panelFont` = 나눔스퀘어라운드 EB(`RunUI.ApplyPanelFont`). MHS FONT에는 나눔스퀘어라운드 TTF(B/EB/L/R)만 남음. 픽셀 글꼴(neodgm)은 레벨업 제목·이름표 등 일부에 유지.
 - 좌측 상단: 킬 수(Kill x 5), 그 아래 냥냥코인(`coinCounterOffset` 118,-132, `coinFontSize` 34, `coinOutline` 1.5 두 겹), 시계 (70,-235), 일차 글자 (70,-321). HR(Level) x -38.4.
-- 오른쪽 위 기지 체력 판: `baseHpPanelOffset` (-10,-112), 크기 300x110, 배율 0.8, 아이콘 52, 글자 22, 투명도 0.45, 채움 Object_Panel_69 / 바탕 Object_Panel_70(RectMask2D). 피격 시 붉게 번쩍 + 흔들림(`baseHitPanel*`).
+- 오른쪽 위 기지 체력 판: `baseHpPanelOffset` (-10,-112), 크기 300x110, 배율 0.8, 아이콘 52, 글자 22, 투명도 0.45. 게이지(높이 24, `BuildBar`): 틀 Object_Panel_53 / 채움 = 60%(`baseHpMidRatio`) 초과 초록 69, 이하 노랑 67, 30%(`baseLowHpRatio`) 이하 빨강 68 / 빈 칸 70을 어둡게 / 채움 위아래 빛·그늘, 25% 눈금, 깎인 만큼 크림색 자국이 `baseHpTrailDelay` 0.3초 뒤 줄어듦. 도트 굵기 `baseHpBarEdge` 2.5. 피격 시 붉게 번쩍 + 흔들림(`baseHitPanel*`).
 - 능력치 판: `statPanelOffset` (-10,-208), `statPanelScale` 0.8, 폭 300, 줄마다 [아이콘][이름 …… 값], 머리글 앞 발바닥. '밤: 몬스터 체력 +N%' 줄은 밤 체력 증가가 있을 때만. 줄이 많아 `statPanelMaxHeight` 370을 넘으면 `statPanelMinShrink` 0.65까지 줄여 아래 기술 버튼을 가리지 않음.
 - 하단 버튼: 회피 (-13,19) / 필살기 (-31,19) / 무기 스킬 (-49,19), 배율 0.7(`buttonScale`, `skillButtonScale`), 글자 나눔스퀘어라운드 EB. 보관 슬롯은 `AlignSlot`이 회피 버튼에 맞춤.
 - 'N일차 낮/밤' 배너: y 170, HUD 안 하위 캔버스 정렬 90(표시 중 다시 적용).
@@ -277,6 +287,8 @@
 - 배경음 목록은 `Resources/BgmCatalog.asset`(전투 3곡·최종 보스전·승리·패배·타이틀). 곡 파일의 불러오기 방식은 Compressed In Memory(새 곡을 넣을 때도 같게. Decompress On Load면 곡마다 약 0.26초 멈춤). 곡마다 실제 소리가 나는 구간 `start`~`end`(초, 0.05초 단위 음량 -45dB 기준)만 재생해 앞뒤 무음을 건너뜀. 곡을 바꾸면 `start`·`end`도 새로 재야 함. 전투(`AudioManager`) = 무작위, 같은 곡 연속 없음, `end`에 닿으면 바로 다음 곡(0.5초 대기 `BgmEndDelay`는 곡 중간에 멈춘 경우에만). 최종 보스전(`PlayBossBgm`, `DayNightCycle.BossStarted` 때) = 전투곡이 `bossFadeOut` 1.2초에 줄고 Boss_Bgm_1이 `bossFadeIn` 4초에 걸쳐 커짐, `end`에 닿으면 바로 처음부터 반복, 승리·패배 곡이나 새 판에서 끝. 승리·패배(`PlayResultBgm`) = 전투곡을 끄고 전용 재생기 `resultBgmPlayer`(밤 먹먹한 필터·레벨업 필터 없음)로 한 번만, 끝나면 조용함. 예전 승리·패배 효과음 곡(Game_Win·Game_Lose)은 겹치지 않게 틀지 않음. 타이틀(`BGM_FadeIn`) = 실제 소리가 끝난 때부터 `titleLoopDelay` 3초 뒤 반복. Main 씬 캐릭터 선택 대기곡은 없앰(지금 흐름에서는 쓰지 않는 화면). `Main.unity`에 옛 `bgmClip`·`WaitingbgmClip` 줄이 남아 있으나 읽지 않으며 씬을 저장하면 사라짐.
 - 곡별 음량 `BgmCatalog` Track.volume: 체감 음량(LUFS)이 가장 작은 Battle_2(-13.4)에 맞춤 — Battle_1 0.88 / Battle_2 1 / Battle_3 0.83 / 최종 보스전 0.92 / 승리 0.82 / 패배 0.84 / 타이틀 0.86. 곡을 바꾸면 LUFS를 다시 재서 고침.
 - 밤 배경음: 먹먹함 `nightBgmCutoff` 1300Hz, 음량 x`nightBgmVolume` 0.6(`DayNightCycle.UpdateBgmFilter`). 승리·패배 곡에는 적용 안 함.
+- 효과음 목록은 `Resources/SfxCatalog.asset`(이름 칸 30개: 클립 여러 개면 무작위·볼륨·높이 범위). 전체 연결표는 Docs/SFX_LIST.md. 메뉴 'MonNyang/효과음 빈 칸 연결'은 빈 칸만 채움. 이름 칸이 아니라 설정 에셋에 바로 연결된 효과음의 크기는 `SfxCatalog.clipGains`(파일별 크기 보정, 없으면 1). 새 사운드 묶음 371개는 `Assets/Audio/BGM`(7곡, 아직 게임에 연결 안 함)·`Assets/Audio/SFX`(GameEffects150·RPG80·KenneyRPG·CozyUI·Amplified). CozyUI(64개)는 재배포 금지라 git에서 제외(`.gitignore`), 이 PC에만 있음. 이 중 12개를 게임이 쓰므로 다른 PC에서 내려받으면 그 칸은 소리가 나지 않음(오류는 없음). 옛 `sfxClips`(Main.unity)는 읽지 않음. 높이를 바꾸는 소리(몬스터 피격 0.9~1.3 무작위, 획득음)는 전용 재생기 `pitchChannels` 16개에서 하나씩 냄(일반 재생기는 늘 높이 1).
+- 같은 효과음 동시 재생은 `sfxMaxVoices` 4개까지. 시작 후 `sfxVoiceTime` 0.4초(더 짧은 소리는 그 길이)까지만 '재생 중'으로 셈. 대검 칸은 `neverMerge`: 방금 난 클립과 합쳐질 때 다른 클립을 골라 냄(내려찍기 바로 뒤 후리기 소리가 빠지지 않게).
 - 효과음 겹침 제한(`AudioManager`, `sfxLimit`): 같은 소리는 `sfxSameGap` 0.04초 안이면 합치고, `sfxSameWindow` 0.35초 안에 반복되면 x`sfxSameDecay` 0.75씩 줄임(최소 `sfxSameMin` 0.35). 동시에 `sfxFullVoices` 2.5개를 넘는 만큼 효과음 전체를 낮추고 초당 `sfxDuckRelease` 3으로 되돌림.
 - 게임 시작 `GameLaunch`: 출발 시 선택 저장, Main 씬에서 기존 캐릭터 버튼 클릭 실행. Main 씬을 에디터에서 바로 실행하면 기존 캐릭터 선택 화면(테스트용).
 - 결과 화면 다시하기: 선택을 지우고 타이틀의 캐릭터 선택 화면으로 간다(마지막 캐릭터가 골라진 상태, 바로 재시작하지 않음). 나가기는 타이틀 메인 메뉴.
@@ -297,7 +309,7 @@
 - 케스킹 돌진 중 달리기 그림 4장 x`chargeRunAnimMul` 3.5 + 발밑 먼지(`chargeRunFrames`).
 
 ### 테스트 모드 (TestMode.cs)
-- 모양: Object_Panel 양피지·버튼 바(`BuildSkin`), 위쪽 갈래 5개 — 성장(레벨업·기믹·코인·아침 선택지·젬) / 낮·밤(낮밤·대장·기지·군락·포탑·캠프 처벌·맵 시드) / 전투(무적·체력·메인 보스·중간보스) / 무기(메인무기·레벨·각성·스킬 쿨타임) / 능력치. 켜진 항목은 초록, 초기화·제거류는 빨강. 크기는 `panelScale`·`panelFontSize`·`panelHeightRate`.
+- 모양: Object_Panel 양피지·버튼 바(`BuildSkin`), 위쪽 갈래 6개("소리" = 효과음 듣기, 나머지는 다음과 같음) — 성장(레벨업·기믹·코인·아침 선택지·젬) / 낮·밤(낮밤·대장·기지·군락·포탑·캠프 처벌·맵 시드) / 전투(무적·체력·메인 보스·중간보스·보물상자 떨어뜨리기) / 무기(메인무기·레벨·각성·스킬 쿨타임) / 능력치. 켜진 항목은 초록, 초기화·제거류는 빨강. 크기는 `panelScale`·`panelFontSize`·`panelHeightRate`.
 - 낮/밤
   - '낮/밤 넘기기': 지금 단계를 바로 끝냄
   - '밤 즉시 시작': 귀환 준비부터 바로 시작
@@ -324,7 +336,7 @@
   - '레벨업 발동': 레벨업 창을 바로 엶
   - '이 레벨로 레벨업': 입력한 레벨의 선택 규칙(17의 배수·5의 배수·짝수·홀수)으로 레벨업
   - '전투 기믹 카드 올리기': 기믹 카드를 골라 1단계씩 올림
-  - '시간 정지 즉시 발동': 지금 단계의 시간만큼 정지(카드가 없으면 완성 시간 4초)
+  - '시간 정지 즉시 발동': 지금 단계의 시간만큼 정지(카드가 없으면 완성 시간 8초)
   - '전투 기믹 카드 초기화': 가진 기믹 카드를 모두 0단계로 되돌리고 진행 중 효과를 지움
   - '리롤 횟수 무한', '레벨업 불가 (경험치로 레벨업 안 함)' 토글
 - 메인무기·시너지
@@ -340,6 +352,9 @@
 - 젬
   - '젬 +5 지급', '젬 +16 (전종)', 클리어 횟수 0/1/2, '저장 초기화'
   - '특수 젬 +1 생성', '조각 +50'
+- 소리 (`SfxGuide`: 새 효과음을 넣으면 여기에도 한 줄 추가)
+  - 효과음마다 '언제 나는지 <파일 이름>' 버튼. 누르면 게임과 같은 크기로 재생, 여러 개면 누를 때마다 다음 것
+  - '방금 난 소리': 게임 중 난 효과음을 새것부터 `recentSounds` 6줄 표시
 - 캠프 처벌
   - '캠프 처벌 +10초': 처벌 전에는 누적 +10초, 처벌 중에는 게이지 +10
   - '버틴 시간 +10초': 처벌 중 스택 +1

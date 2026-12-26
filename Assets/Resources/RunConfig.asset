@@ -168,6 +168,7 @@ MonoBehaviour:
   colonyHitboxScale: {x: 0.7, y: 0.6}
   colonyDepthSort: 1
   colonySortLineOffset: 0.25
+  markerAlpha: 0.62
   markerRing: {fileID: 0}
   markerPlateEdge: 0.05
   markerPlateEdgeColor: {r: 0.6, g: 0.45, b: 0.32, a: 1}
@@ -214,7 +215,7 @@ MonoBehaviour:
   colonyBarColor: {r: 0.9, g: 0.22, b: 0.16, a: 1}
   colonyBreakFxSize: 2.5
   colonyBreakFadeTime: 0.6
-  colonyBreakSound: {fileID: 8300000, guid: 09a1eb7114a464e0dbcbf5c73bcc3eb2, type: 3}
+  colonyBreakSound: {fileID: 8300000, guid: 93febb222f77c07488772ff279ffcd57, type: 3}
   colonyScatterRadius: 2.2
   colonyScatterTime: 0.8
   colonyFailColor: {r: 1, g: 0.2, b: 0.15, a: 1}
@@ -297,14 +298,25 @@ MonoBehaviour:
   baseHpPanelScale: 0.8
   baseHpIconSize: 52
   baseHpFontSize: 22
-  baseHpBarSize: {x: 160, y: 20}
+  baseHpBarSize: {x: 160, y: 24}
+  baseHpBarEdge: 2.5
+  baseHpFrameSprite: {fileID: -732263753, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
+  baseHpMidSprite: {fileID: 400451757, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
+  baseHpLowSprite: {fileID: 1952372557, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
+  baseHpMidRatio: 0.6
+  baseHpFillTint: {r: 0.92, g: 0.94, b: 0.86, a: 1}
+  baseHpShineColor: {r: 1, g: 1, b: 1, a: 0.45}
+  baseHpShadeColor: {r: 0.16, g: 0.1, b: 0.04, a: 0.2}
+  baseHpTickColor: {r: 0.24, g: 0.14, b: 0.08, a: 0.28}
+  baseHpTrailColor: {r: 1, g: 0.93, b: 0.75, a: 1}
+  baseHpTrailDelay: 0.3
+  baseHpTrailSpeed: 0.5
   baseHpPanelAlpha: 0.45
-  baseHpBackColor: {r: 1, g: 1, b: 1, a: 1}
+  baseHpBackColor: {r: 0.5, g: 0.44, b: 0.42, a: 1}
   panelFont: {fileID: 12800000, guid: dafa3da64764da04fbeb64b88053fc64, type: 3}
   panelFontStyle: 0
   baseHpFillSprite: {fileID: -665186749, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
   baseHpBackSprite: {fileID: 141968804, guid: 6bf3ebce382d8444482a7f9cc702ee7d, type: 3}
-  baseHpColor: {r: 0.9, g: 0.3, b: 0.25, a: 1}
   returnTextY: -215
   morningCards:
     hellClearGemTable: 00000000000000000100000002000000
@@ -493,6 +505,12 @@ MonoBehaviour:
   toadRangeColor: {r: 1, g: 0.92, b: 0.3, a: 0.28}
   bombRangeColor: {r: 1, g: 0.25, b: 0.2, a: 0.28}
   rangeBlinkMin: 0.35
+  rangeRimAlpha: 0.8
+  rangeRimWhiten: 0.35
+  rangeTimerAlpha: 0.3
+  rangeDashSize: 0.88
+  rangeDashSpin: 40
+  rangeDotsPerUnit: 18
   demonFlameSize: 1.7
   demonFlameBaseOffset: 0
   demonFlameColor: {r: 1, g: 0.3, b: 0.18, a: 0.9}
@@ -522,7 +540,7 @@ MonoBehaviour:
   nightCoinChance: 0.25
   eliteCoins: 2
   coinLifetime: 45
-  coinSound: {fileID: 0}
+  coinSound: {fileID: 8300000, guid: 350c95226af4f2a47bd07302914f05a3, type: 3}
   coinCounterOffset: {x: 118, y: -132}
   questLabelOffset: {x: 245, y: -200}
   tentSprite: {fileID: -1761059572, guid: 8dc629185bf56f9418938a2fd27851eb, type: 3}
@@ -653,7 +671,7 @@ MonoBehaviour:
   penaltyEyeBobSpeed: 6.28
   penaltyEyeSortingLayer: Weapon
   penaltyEyeOffsetY: 0.15
-  penaltySound: {fileID: 8300000, guid: d07da7a1e41ad45c79bcaa11ca8109ba, type: 3}
+  penaltySound: {fileID: 8300000, guid: 6fd76e8f9aeac024bacc9f2673007cdc, type: 3}
   penaltyOvertimeInterval: 10
   penaltyHealthPerStack: 0.2
   penaltyMaxStack: 5
@@ -794,8 +812,8 @@ MonoBehaviour:
   shopMarkerOffset: {x: 0.024, y: 0.02}
   interactKey: 102
   shopOpenSound: {fileID: 0}
-  shopBuySound: {fileID: 8300000, guid: 69697f0450350420ba7e429fa140ba7d, type: 3}
-  shopClickSound: {fileID: 8300000, guid: e45e8fb5a09194c37836f7af3b31834b, type: 3}
+  shopBuySound: {fileID: 8300000, guid: b6586c2e850ed9f4a991f6beeecb8fc9, type: 3}
+  shopClickSound: {fileID: 8300000, guid: e9500e5a6dbc17c42b27c8944d7a1a64, type: 3}
   knockbackPerLevel:
   - 0.15
   - 0.3
@@ -827,9 +845,9 @@ MonoBehaviour:
   lastStandIcon: {fileID: 835414981, guid: 6fdaf7e6dcbfd1642b6cfcb05e6dd061, type: 3}
   coinPouchAmount: 30
   coinPouchIcon: {fileID: 1893429750465163494, guid: c32af7556fbfa65419912a8812f61f6e, type: 3}
-  coinPouchSound: {fileID: 8300000, guid: 69697f0450350420ba7e429fa140ba7d, type: 3}
+  coinPouchSound: {fileID: 8300000, guid: b67d7aced0536564384a706bf184d5a3, type: 3}
   useItemKey: 113
-  placeSound: {fileID: 8300000, guid: 0ffb9602471e746c4a188f4ff2b2c39c, type: 3}
+  placeSound: {fileID: 8300000, guid: 8011a0d9312d97940b6908a8b1c0e752, type: 3}
   uiPickSound: {fileID: 0}
   skillActivateSound: {fileID: 0}
   emptySlotAlpha: 0.5
@@ -840,7 +858,7 @@ MonoBehaviour:
   bombIcon: {fileID: 1527808146, guid: 2535030baf54b254a8c1fa4fa521ca87, type: 3}
   bombSprite: {fileID: 1897018479, guid: 2535030baf54b254a8c1fa4fa521ca87, type: 3}
   bombScale: 0.8
-  bombSound: {fileID: 8300000, guid: 4f6dc5849ac1c4e97869a0a67e84f25c, type: 3}
+  bombSound: {fileID: 8300000, guid: 022049b8ad631814985a3621e0796cc4, type: 3}
   bombFlashColor: {r: 1, g: 0.55, b: 0.15, a: 0.7}
   toadDelay: 3
   toadRadius: 2.5
@@ -849,7 +867,7 @@ MonoBehaviour:
   toadIcon: {fileID: 427436744, guid: 2535030baf54b254a8c1fa4fa521ca87, type: 3}
   toadSprite: {fileID: 1426768971, guid: 2535030baf54b254a8c1fa4fa521ca87, type: 3}
   toadScale: 0.8
-  toadSound: {fileID: 8300000, guid: 7821d11a42eae4b839cc23092fd00c9f, type: 3}
+  toadSound: {fileID: 8300000, guid: ae80b2ec92233914fa22b2b2cd81b74e, type: 3}
   toadFlashColor: {r: 0.4, g: 0.85, b: 1, a: 0.7}
   stunnedTint: {r: 0.6, g: 0.8, b: 1, a: 1}
   superNetStorable: 1
@@ -857,7 +875,7 @@ MonoBehaviour:
   foodDamage: 0.3
   foodMoveSpeed: 0.15
   foodIcon: {fileID: 831620145, guid: 2535030baf54b254a8c1fa4fa521ca87, type: 3}
-  foodSound: {fileID: 8300000, guid: 39d592abb1ae943778436337fe27c5d6, type: 3}
+  foodSound: {fileID: 8300000, guid: abe7d326c34ac3b4889f1bc663c55a32, type: 3}
   showStatPanel: 1
   statPanelAlpha: 0.4
   statPanelOffset: {x: -10, y: -208}
@@ -1066,7 +1084,46 @@ MonoBehaviour:
     height: 154
   dodgeDustSize: 1.3
   dodgeSound: {fileID: 8300000, guid: 6ba53cdd4b6df41789f95e65da62da69, type: 3}
+  chestDropHeight: 1.8
+  chestDropTime: 0.32
+  chestBounceHeight: 0.3
+  chestBounceTime: 0.2
+  chestGlowRange: 3
+  chestGlowSize: 2.65
+  chestGlowOffsetY: 0.15
+  chestGlowPulse: 0.3
+  chestGlowPulseSpeed: 3
+  chestDustSize: 2.4
+  chestSparkleInterval: 0.35
+  chestShakeTime: 0.4
+  chestShakeWidth: 0.05
+  chestShakeAngle: 4
+  chestCoinFlyTime: 0.3
+  chestCoinFlyHeight: 0.9
+  coinHudPop: 1.25
+  coinHudPopTime: 0.2
+  pickupSparkSize: 0.4
+  pickupSparkLimit: 6
+  levelPushRadius: 2.5
+  levelPushDistance: 0.8
+  levelPushTime: 0.18
+  levelRingColor: {r: 1, g: 0.85, b: 0.4, a: 1}
+  uiGlowColor: {r: 1, g: 0.85, b: 0.35, a: 1}
+  uiGlowTime: 0.45
+  uiGlowWidth: 6
+  morningPickDelay: 0.2
+  shopFailShake: 10
+  shopFailShakeTime: 0.35
+  shopCoinCountTime: 0.4
+  buildTickInterval: 0.4
+  buildDustSize: 2.4
+  baseLowHpRatio: 0.3
+  colonyDebrisSize: 3
+  dodgeGhostInterval: 0.04
+  dodgeGhostLife: 0.2
+  skillReadyFxScale: 1.5
   nightBgmCutoff: 1300
+  nightBgmVolume: 0.6
   growthIcon: {fileID: 24012700, guid: 55db89b978772694eb700a709ce23487, type: 3}
   challengeIcon: {fileID: -1060804080, guid: 55db89b978772694eb700a709ce23487, type: 3}
   hellIcon: {fileID: 949155578, guid: 55db89b978772694eb700a709ce23487, type: 3}

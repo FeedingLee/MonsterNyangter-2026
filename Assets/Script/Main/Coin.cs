@@ -71,6 +71,31 @@ public class Coin : MonoBehaviour
     private float popTime;
     private Vector3 baseScale;
     private bool picked;
+    private float flyTime = -1f;                             // 상자에서 튀어나오는 중 (0보다 작으면 아님)
+    private Vector3 flyPath;
+
+    // 보물상자: from에서 튀어나와 to에 떨어짐
+    public static void Burst(Vector3 from, Vector3 to)
+    {
+        if (RunConfig.Instance.chestCoinFlyTime <= 0f) { Drop(to, 1); return; }
+        Coin coin = Spawn();
+        coin.transform.position = from;
+        coin.Begin();
+        coin.flyPath = CampZone.FreeSpot(to, 0.25f) - from;
+        coin.flyTime = 0f;
+    }
+
+    // 남은 길만큼 더해 움직임 (끌려오는 중이어도 이어짐). 상자를 여는 것은 플레이어라 시간 정지 중에도 나옴
+    private void Fly()
+    {
+        RunConfig c = RunConfig.Instance;
+        float before = Mathf.Clamp01(flyTime / c.chestCoinFlyTime);
+        flyTime += Time.deltaTime;
+        float now = Mathf.Clamp01(flyTime / c.chestCoinFlyTime);
+        float lift = (Mathf.Sin(now * Mathf.PI) - Mathf.Sin(before * Mathf.PI)) * c.chestCoinFlyHeight;
+        transform.position += flyPath * (now - before) + Vector3.up * lift;
+        if (now >= 1f) flyTime = -1f;
+    }
 
     public static void Drop(Vector3 position, int count)
     {
@@ -150,6 +175,7 @@ public class Coin : MonoBehaviour
     private void Begin()
     {
         fadeTime = -1f;
+        flyTime = -1f;
         age = 0f;
         popTime = 0f;
         picked = false;
@@ -189,6 +215,8 @@ public class Coin : MonoBehaviour
             return;
         }
 
+        if (flyTime >= 0f) Fly();
+
         // 떨어진 직후 튀어나오는 효과 + 반짝임
         float spawnPop = Mathf.Clamp01(age / 0.15f);
         float shine = 1f + Mathf.Sin(age * 8f) * 0.06f;
@@ -215,15 +243,7 @@ public class Coin : MonoBehaviour
         CoinWallet.Add(1);
         SpriteFx.GoldSpark(transform.position, 0.55f);                    // 금빛 반짝임
 
-        AudioClip clip = RunConfig.Instance.coinSound;
-        if (clip != null)
-        {
-            AudioManager.instance.PlayClip(clip);
-        }
-        else
-        {
-            AudioManager.instance.PlaySfx(AudioManager.Sfx.Exe_Get);
-        }
+        AudioManager.instance.PlayPickup(RunConfig.Instance.coinSound);   // 이어서 주울수록 높아짐
     }
 
     private void Release()

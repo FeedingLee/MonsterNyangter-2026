@@ -25,6 +25,8 @@ public class Player : MonoBehaviour
     [Min(0f)] public float dodgeCooldown = 3f;          // 회피 쿨타임(초)
 
     private bool isDodging;                   // 회피 이동 중인지 여부
+    private bool rolling;                     // 그중 구르기 (메인무기 강제 이동 제외): 잔상을 남김
+    private float nextGhost;
     private float dodgeSpeed;                 // 이번 회피의 이동 속도
     private float dodgeRemaining;             // 이번 회피의 남은 이동 거리
     private Vector2 dodgeDir;                 // 이번 회피의 이동 방향
@@ -162,6 +164,11 @@ public class Player : MonoBehaviour
             float step = Mathf.Min(dodgeSpeed * Time.fixedDeltaTime, dodgeRemaining);
             rigid.MovePosition(rigid.position + dodgeDir * step);   // 일반 이동과 같은 방식이라 벽 등의 충돌 판정은 유지됨
             dodgeRemaining -= step;
+            if (rolling && Time.time >= nextGhost)
+            {
+                nextGhost = Time.time + RunConfig.Instance.dodgeGhostInterval;
+                SynergyAwakening.Afterimage(spriter, RunConfig.Instance.dodgeGhostLife);
+            }
 
             if (dodgeRemaining <= 0f)
             {
@@ -347,6 +354,8 @@ public class Player : MonoBehaviour
             return;
 
         isDodging = true;
+        rolling = true;
+        nextGhost = 0f;
         dodgeDir = lastMoveDir;               // 입력이 있으면 현재 방향, 없으면 마지막 이동 방향
         // 지옥 '가벼운 무장': 쿨타임 고정값(감소 효과 무시, 리스크 증가만 곱함)·거리 배율·무적 시간 변경
         bool light = MorningChoice.LightArmor;
@@ -415,6 +424,7 @@ public class Player : MonoBehaviour
             return;
 
         isDodging = false;
+        rolling = false;
         dodgeRemaining = 0f;
         rigid.collisionDetectionMode = defaultCollisionMode;
     }

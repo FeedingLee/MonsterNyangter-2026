@@ -70,6 +70,8 @@ public class DayNightCycle : MonoBehaviour
     private Vector3 mapCenter;
     private float baseMaxHealth;
     private int pendingLevels;
+    public static int PendingLevels => Instance != null ? Instance.pendingLevels : 0;
+    private int shownCoins;                                  // 화면 코인 수치 (늘면 커졌다 돌아옴)
     private int nextMorningPicks = 1;
     private float darkness;
 
@@ -121,6 +123,7 @@ public class DayNightCycle : MonoBehaviour
 
         // 화면 왼쪽 능력치 현황 + 보관 슬롯
         gameObject.AddComponent<StatPanel>();
+        gameObject.AddComponent<ActionFeedback>();           // 레벨업 창이 닫힌 뒤 연출
         gameObject.AddComponent<NightDefense>();             // 밤 웨이브·기지 체력·귀환 준비 표시
         gameObject.AddComponent<TurretSystem>();             // 포탑 발판·건설
         gameObject.AddComponent<ColonySystem>();             // 낮 외곽 군락 (2~4일 차)
@@ -274,6 +277,7 @@ public class DayNightCycle : MonoBehaviour
         phaseTime = 0f;
         nightIndex++;
         MorningQuest.OnNightStart();                         // 밤 시작 시 해제되는 의뢰 조건 (엘리트 토벌)
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Night_Start);
         ShowBanner(endless ? "끝없는 밤이 이어진다냥..." : dayCount + "일차 밤이 찾아왔다냥!");
     }
 
@@ -288,6 +292,7 @@ public class DayNightCycle : MonoBehaviour
         if (!bossStarted) DayMonsterStash.RestoreAll();       // 숨겨 둔 낮 몬스터·중간보스가 카메라 밖에서 다시 등장
         NightEnded?.Invoke();
         DaySky.NewDay();                              // 아침마다 해 방향이 바뀜
+        AudioManager.instance.PlaySfx(AudioManager.Sfx.Morning_Start);
 
         bool questNotice = MorningQuest.OnMorning();  // 밤 끝 의뢰 판정 후 지난 의뢰 줄 삭제
         MorningChoice.OnMorning();                    // 양동 작전: 아침마다 리롤
@@ -603,6 +608,8 @@ public class DayNightCycle : MonoBehaviour
         }
 
         coinLabel.text = "x " + CoinWallet.Coins;
+        if (CoinWallet.Coins > shownCoins) UiPop.Play(coinLabel.rectTransform, config.coinHudPop, config.coinHudPopTime);
+        shownCoins = CoinWallet.Coins;
 
         questLabel.text = questActive
             ? "토벌 의뢰 " + Mathf.Min(gm.kill - questStartKills, config.questKillGoal) + "/" + config.questKillGoal

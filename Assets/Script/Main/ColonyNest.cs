@@ -185,6 +185,9 @@ public class ColonyNest : MonoBehaviour
         Vector3 pos = transform.position;
         SpriteFx.Explosion(pos + Vector3.up * 0.4f, rc.colonyBreakFxSize);
         SpriteFx.EnemyPop(pos);
+        SpriteFx.KillShards(pos, true);                      // 큰 파편
+        SpriteFx.RockBurst(pos, rc.colonyDebrisSize);
+        if (SynergyAwakening.OnScreen(pos, 0.5f)) HitFeedback.Shake(WeaponSynergy.Data.shakeStrongPower);
         if (rc.colonyBreakSound != null && AudioManager.instance != null) AudioManager.instance.PlayClip(rc.colonyBreakSound);
 
         ColonySystem.OnNestBroken();                         // 둥지 습격 의뢰 진행

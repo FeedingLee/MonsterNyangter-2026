@@ -276,6 +276,7 @@ public class LevelUpView : MonoBehaviour
             Confirm();
             return;
         }
+        if (selected != index) UiGlow.Play(v.frame);                 // 고른 카드 테두리가 빛남
         selected = index;                                            // 레벨업 카드는 클릭음 없음
     }
 

@@ -442,6 +442,19 @@ public class Enemy : MonoBehaviour
     private float nextKnockTime;
     private bool pushing;
 
+    // 레벨업 밀어내기: 낮 일반 몬스터만 (엘리트·대장·밤 웨이브·추격 몬스터 제외). 밀었으면 true
+    public bool PushAway(Vector2 from, float distance, float time)
+    {
+        if (!isLive || hiding || Stopped || isStunTinted || BossUnit || IsElite || NightWave || FeintChaser)
+            return false;
+        Vector2 away = (rigid.position - from).normalized;
+        if (away == Vector2.zero) away = Random.insideUnitCircle.normalized;
+        pushedUntil = Clock.time + time;
+        pushing = true;
+        rigid.linearVelocity = away * distance / time;
+        return true;
+    }
+
     // direction: 밀리는 방향 (없으면 플레이어 반대쪽). 밤 웨이브는 언제나 길을 거슬러 밀림
     private void TryKnockback(float chance, Vector2? direction = null)
     {

@@ -239,7 +239,11 @@ public class TurretSystem : MonoBehaviour
             bool rich = CoinWallet.Coins >= cost;
             p.price.color = rich ? cfg.priceColor : cfg.pricePoorColor;   // 코인 부족 시 붉게
             bool on = Mathf.Abs(pos.x - p.center.x) <= cfg.padHalfSize && Mathf.Abs(pos.y - p.center.y) <= cfg.padHalfSize;
+            float before = p.stay;
             p.stay = on && rich ? p.stay + Time.deltaTime : 0f;         // 벗어나거나 코인이 모자라면 초기화
+            float tick = RunConfig.Instance.buildTickInterval;
+            if (p.stay > 0f && p.stay < cfg.buildStayTime && Mathf.FloorToInt(p.stay / tick) > Mathf.FloorToInt(before / tick))
+                AudioManager.instance.PlaySfx(AudioManager.Sfx.Build_Tick);
             p.gauge.fillAmount = Mathf.Clamp01(p.stay / cfg.buildStayTime);
             if (p.stay >= cfg.buildStayTime && CoinWallet.TrySpend(cost))
                 Build(p, true);
@@ -253,6 +257,7 @@ public class TurretSystem : MonoBehaviour
         p.turret.SetAwake(active);
         if (p.marker != null) p.marker.SetActive(false);
         SetTiles(p, false);                                  // 건설 완료: 아래 발판 타일 제거
+        if (sound) SpriteFx.BuildDust(p.center, RunConfig.Instance.buildDustSize);
         if (sound && cfg.buildSound != null && AudioManager.instance != null) AudioManager.instance.PlayClip(cfg.buildSound);
     }
 
