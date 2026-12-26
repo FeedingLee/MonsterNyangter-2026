@@ -13,17 +13,17 @@ MonoBehaviour:
   m_Name: BgmCatalog
   m_EditorClassIdentifier: Assembly-CSharp::BgmCatalog
   battle:
-  - clip: {fileID: 8300000, guid: 774021d7f9369f049bd3f4a15d23638c, type: 3}
-    start: 0.45
-    end: 173.9
-    volume: 0.88
-  - clip: {fileID: 8300000, guid: 4b12a7c38289c8442912b892a912fbe2, type: 3}
+  - clip: {fileID: 8300000, guid: 93029dd44a5a3c647bcb60ab8c8b87a9, type: 3}
     start: 0.05
-    end: 159.9
-    volume: 1
-  - clip: {fileID: 8300000, guid: 4caa27fb446d39642a86624d9a0977d9, type: 3}
+    end: 179.2
+    volume: 0.84
+  - clip: {fileID: 8300000, guid: 753419397d0061b4dba67f6fbd5a8127, type: 3}
     start: 0.1
-    end: 178.55
+    end: 174.65
+    volume: 0.85
+  - clip: {fileID: 8300000, guid: 4a3cba526b2b41549b1dc437cefc76e6, type: 3}
+    start: 0.05
+    end: 178.05
     volume: 0.83
   boss:
     clip: {fileID: 8300000, guid: 0e803de62dbd2bb4a8d7414006f3b7b0, type: 3}
@@ -44,7 +44,7 @@ MonoBehaviour:
     volume: 0.84
   title:
     clip: {fileID: 8300000, guid: 6d11087f29250ad4cac73b84ba06943e, type: 3}
-    start: 0.05
-    end: 175.8
-    volume: 0.86
+    start: 0.6
+    end: 169.2
+    volume: 0.78
   titleLoopDelay: 3

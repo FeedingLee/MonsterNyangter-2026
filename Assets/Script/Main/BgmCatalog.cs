@@ -12,7 +12,7 @@ public class BgmCatalog : ScriptableObject
         public AudioClip clip;
         [Min(0f)] public float start;                        // 실제 소리가 시작되는 때 (초)
         [Min(0f)] public float end;                          // 실제 소리가 끝나는 때 (초, 0 = 파일 끝)
-        [Range(0f, 1f)] public float volume = 1f;            // 곡마다 체감 음량(LUFS)을 맞추는 배율 (가장 조용한 전투 2번 곡 = 1)
+        [Range(0f, 1f)] public float volume = 1f;            // 곡마다 체감 음량(LUFS)을 맞추는 배율 (-13.4 LUFS = 1)
 
         public float End => clip == null ? 0f : end > start ? Mathf.Min(end, clip.length) : clip.length;
 
