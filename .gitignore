@@ -40,9 +40,45 @@ mono_crash.*
 # 플레이 녹화 영상 (Gemini 검토용, 공유하지 않음)
 /Recordings/
 
-# 재배포가 금지된 에셋 (게임에는 쓰지만 저장소에는 올리지 않음. 파일은 각자 PC에 따로 보관)
-/Assets/Audio/SFX/CozyUI/
-/Assets/Audio/SFX/CozyUI.meta
+# 재배포가 금지됐거나 조건을 모르는 외부 에셋 (게임에는 쓰지만 저장소에는 올리지 않음. 원본 파일은 각자 PC에 따로 보관)
+# .meta(유니티 연결 정보)와 우리가 만들거나 고친 파일은 올림 → 다른 PC에서는 같은 폴더에 원본만 넣으면 이어짐
+/Assets/Audio/SFX/CozyUI/**
+!/Assets/Audio/SFX/CozyUI/**/
+!/Assets/Audio/SFX/CozyUI/**/*.meta
+
+/Assets/Assets Folder/8bit SFX/**
+!/Assets/Assets Folder/8bit SFX/**/
+!/Assets/Assets Folder/8bit SFX/**/*.meta
+# 8bit SFX를 섞어 만든 되감기 소리
+/Assets/Assets Folder/MHS Asset/MHS SFX/*Rewind*.wav
+
+/Assets/Assets Folder/Pixel Art Town Asset/**
+!/Assets/Assets Folder/Pixel Art Town Asset/**/
+!/Assets/Assets Folder/Pixel Art Town Asset/**/*.meta
+!/Assets/Assets Folder/Pixel Art Town Asset/Pixel Art Top Down - Basic/Tile Palette/Grass Path/*.asset
+!/Assets/Assets Folder/Pixel Art Town Asset/Pixel Art Top Down - Basic/Tile Palette/TP Grass.prefab
+!/Assets/Assets Folder/Pixel Art Town Asset/Pixel Art Top Down - Basic/Tile Palette/TP Stone Ground.prefab
+
+/Assets/Assets Folder/Pixel BG Object Asset/**
+!/Assets/Assets Folder/Pixel BG Object Asset/**/
+!/Assets/Assets Folder/Pixel BG Object Asset/**/*.meta
+!/Assets/Assets Folder/Pixel BG Object Asset/Atlas.spriteatlas
+
+/Assets/Assets Folder/Undead Survivor Asset/**
+!/Assets/Assets Folder/Undead Survivor Asset/**/
+!/Assets/Assets Folder/Undead Survivor Asset/**/*.meta
+# 설정 파일, 우리가 만든 애니메이터·팔레트, 글꼴(네오둥근모, SIL OFL이라 올려도 됨)
+!/Assets/Assets Folder/Undead Survivor Asset/URP*.asset
+!/Assets/Assets Folder/Undead Survivor Asset/Player.inputactions
+!/Assets/Assets Folder/Undead Survivor Asset/Animations/Boss/AcBoss 0.controller
+!/Assets/Assets Folder/Undead Survivor Asset/Animations/Enemy/AcEnemy 0.controller
+!/Assets/Assets Folder/Undead Survivor Asset/Tiles/Pal.prefab
+!/Assets/Assets Folder/Undead Survivor Asset/Fonts/neodgm.ttf
+
+# 소리 파일은 전부 올리지 않음 (사용자 결정, .meta만 올림)
+/Assets/**/*.wav
+/Assets/**/*.mp3
+/Assets/**/*.ogg
 
 # Claude Code 훅·이름 목록 (개인정보와 PC 경로가 있어 올리지 않음)
 .claude/

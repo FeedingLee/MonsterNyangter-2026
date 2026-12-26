@@ -81,6 +81,7 @@ Unity 6000.7 (Unity 6.7) 2D 프로젝트. 스크립트는 `Assets/Script/Main`, 
 - push 하지 않는다 (사용자가 지시할 때만)
 - 저장소 구분: 이 프로젝트(2026 버전)는 원격 `nyang2026`(FeedingLee/MonsterNyangter-2026)에만 push한다. `origin`(FeedingLee/MonsterNyangter-2025)은 별개의 2025 버전 저장소이므로 절대 push하지 않는다. `beom`(peter3703/MSproject)도 사용자가 이름을 들어 지시할 때만.
 - 메시지: [MMDD_작업명] 변경 요약 한 줄
+- 소리 파일(wav·mp3·ogg)은 출처와 상관없이 전부 커밋·push하지 않는다(사용자 결정, `.gitignore`에 있음). `.meta`는 올린다.
 - 저작권: 재배포가 금지됐거나 사용 조건을 모르는 외부 에셋은 push에 넣지 않는다. 한 번 커밋하면 기록에 남으므로 새 에셋은 커밋 전에 사용 조건을 확인하고, 걸리면 파일은 두고 `.gitignore`에 넣는다. push 전에는 아직 올리지 않은 커밋에 그런 파일이 없는지 확인해 보고한다.
 
 ## HANDOFF 기록 규칙
